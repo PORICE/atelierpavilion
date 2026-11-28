@@ -194,6 +194,8 @@ interface MarketplaceContextValue {
  addProduct: (product: Omit<RentalProduct, 'id'>) => void;
  updateProduct: (id: string, patch: Partial<RentalProduct>) => void;
  deleteProduct: (id: string) => void;
+ bulkUpdateProductsStatus: (ids: string[], isActive: boolean) => boolean;
+ bulkDeleteProducts: (ids: string[]) => boolean;
  saveSellerQuote: (
  quoteId: string,
  lineItems: QuoteLineItem[],
@@ -994,7 +996,9 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  ).length;
 
  let shouldPublish = productData.isActive;
- let reasonMessage = `Published "${productData.name}" to catalog`;
+ let reasonMessage = shouldPublish
+ ? `Published "${productData.name}" to catalog`
+ : `Saved "${productData.name}" as draft`;
 
  if (vendor?.kycStatus !== 'verified') {
  shouldPublish = false;
@@ -1066,6 +1070,99 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  quoteBag: prev.quoteBag.filter((item) => item.productId !== id),
  }));
  showToast('Removed listing from inventory');
+ },
+ [requireCapability, state.products, showToast]
+ );
+
+ const bulkUpdateProductsStatus = useCallback(
+ (ids: string[], isActive: boolean): boolean => {
+ const uniqueIds = Array.from(new Set(ids));
+ if (uniqueIds.length === 0) return false;
+ const targets = state.products.filter((p) => uniqueIds.includes(p.id));
+ if (targets.length === 0) return false;
+
+ const vendorId = targets[0].vendorId;
+ if (
+ !requireCapability(
+ vendorId,
+ 'manage_inventory',
+ isActive ? 'publish products' : 'archive products'
+ )
+ ) {
+ return false;
+ }
+
+ const toChange = targets.filter((p) => p.isActive !== isActive);
+ if (toChange.length === 0) {
+ showToast(
+ isActive
+ ? 'Selected listings are already published'
+ : 'Selected listings are already drafts'
+ );
+ return true;
+ }
+
+ if (isActive) {
+ const vendor = state.vendors.find((v) => v.id === vendorId);
+ if (vendor?.kycStatus !== 'verified') {
+ showToast('Complete or approve Shop KYC before publishing items');
+ return false;
+ }
+ const plan = getListingPlan(vendor.planId);
+ const activeCount = state.products.filter(
+ (p) => p.vendorId === vendorId && p.isActive
+ ).length;
+ if (
+ plan.maxActiveProducts !== null &&
+ activeCount + toChange.length > plan.maxActiveProducts
+ ) {
+ const remaining = Math.max(0, plan.maxActiveProducts - activeCount);
+ showToast(
+ `${plan.name} allows ${plan.maxActiveProducts} active products (${remaining} slot${remaining === 1 ? '' : 's'} left). Upgrade plan or select fewer items`
+ );
+ return false;
+ }
+ }
+
+ const changeSet = new Set(toChange.map((p) => p.id));
+ setState((prev) => ({
+ ...prev,
+ products: prev.products.map((p) =>
+ changeSet.has(p.id) ? { ...p, isActive } : p
+ ),
+ }));
+ showToast(
+ isActive
+ ? `Published ${toChange.length} listing${toChange.length === 1 ? '' : 's'} to catalog`
+ : `Moved ${toChange.length} listing${toChange.length === 1 ? '' : 's'} to drafts`
+ );
+ return true;
+ },
+ [requireCapability, state.products, state.vendors, showToast]
+ );
+
+ const bulkDeleteProducts = useCallback(
+ (ids: string[]): boolean => {
+ const uniqueIds = Array.from(new Set(ids));
+ if (uniqueIds.length === 0) return false;
+ const targets = state.products.filter((p) => uniqueIds.includes(p.id));
+ if (targets.length === 0) return false;
+
+ const vendorId = targets[0].vendorId;
+ if (!requireCapability(vendorId, 'manage_inventory', 'delete products')) {
+ return false;
+ }
+
+ const idSet = new Set(targets.map((p) => p.id));
+ setState((prev) => ({
+ ...prev,
+ products: prev.products.filter((p) => !idSet.has(p.id)),
+ quoteBag: prev.quoteBag.filter((item) => !idSet.has(item.productId)),
+ }));
+ showToast(
+ `Removed ${targets.length} listing${targets.length === 1 ? '' : 's'} from inventory`
+ );
+ return true;
  },
  [requireCapability, state.products, showToast]
  );
@@ -2226,6 +2323,8 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  addProduct,
  updateProduct,
  deleteProduct,
+ bulkUpdateProductsStatus,
+ bulkDeleteProducts,
  saveSellerQuote,
  unlockQuoteRequest,
  createShop,

@@ -643,3 +643,466 @@ export function downloadQuotePdf(
  doc.save(filename);
  return filename;
 }
+
+export interface QuoteSelectionSummaryPdfInput {
+ filterLabel: string;
+ searchQuery?: string;
+ quotes: QuoteRequest[];
+ activeQuote: QuoteRequest | null;
+ vendors: Vendor[];
+ summary: {
+ quoteCount: number;
+ filteredLineItems: number;
+ filteredUnits: number;
+ filteredTotalValue: number;
+ minStartDate: string;
+ maxEndDate: string;
+ activeLineItems: number;
+ activeUnits: number;
+ activeValue: number;
+ activeDays: number;
+ };
+}
+
+export function downloadSelectionSummaryPdf(
+ input: QuoteSelectionSummaryPdfInput
+): string {
+ const { filterLabel, searchQuery, quotes, activeQuote, vendors, summary } =
+ input;
+ const doc = new jsPDF({
+ orientation: 'portrait',
+ unit: 'pt',
+ format: 'a4',
+ });
+
+ const vendorMap = new Map<string, Vendor>();
+ for (const v of vendors) vendorMap.set(v.id, v);
+
+ const pageWidth = doc.internal.pageSize.getWidth();
+ const pageHeight = doc.internal.pageSize.getHeight();
+ const marginX = 40;
+ const contentWidth = pageWidth - marginX * 2;
+
+ const brandNavy: [number, number, number] = [30, 58, 95];
+ const slate900: [number, number, number] = [15, 23, 42];
+ const slate600: [number, number, number] = [71, 85, 105];
+ const slate400: [number, number, number] = [148, 163, 184];
+ const slate200: [number, number, number] = [226, 232, 240];
+ const surfaceSlate: [number, number, number] = [248, 250, 252];
+ const skyAccent: [number, number, number] = [56, 189, 248];
+
+ let y = 0;
+
+ const ensureSpace = (needed: number) => {
+ if (y + needed > pageHeight - 52) {
+ doc.addPage();
+ y = 44;
+ }
+ };
+
+ // Top Branded Banner
+ const bannerH = 86;
+ doc.setFillColor(...brandNavy);
+ doc.rect(0, 0, pageWidth, bannerH, 'F');
+
+ doc.setFillColor(...skyAccent);
+ doc.rect(0, bannerH, pageWidth, 3, 'F');
+
+ // Monogram Crest
+ doc.setFillColor(255, 255, 255);
+ doc.roundedRect(marginX, 22, 40, 40, 6, 6, 'F');
+ doc.setFont('times', 'bold');
+ doc.setFontSize(15);
+ doc.setTextColor(...brandNavy);
+ doc.text('AP', marginX + 20, 47, { align: 'center' });
+
+ doc.setFont('helvetica', 'bold');
+ doc.setFontSize(8);
+ doc.setTextColor(186, 230, 253);
+ doc.text('ATELIER PAVILION · CLIENT QUOTATION SUMMARY', marginX + 52, 33);
+
+ doc.setFont('times', 'bold');
+ doc.setFontSize(20);
+ doc.setTextColor(255, 255, 255);
+ doc.text(
+ activeQuote
+ ? activeQuote.eventContext.eventName
+ : 'Event Quote Selection Summary',
+ marginX + 52,
+ 54
+ );
+
+ doc.setFont('helvetica', 'normal');
+ doc.setFontSize(8.2);
+ doc.setTextColor(226, 232, 240);
+ const filterMeta = searchQuery?.trim()
+ ? `Filter: ${filterLabel} · Search: "${searchQuery.trim()}"`
+ : `Filter: ${filterLabel}`;
+ doc.text(filterMeta, marginX + 52, 69);
+
+ // Right Banner Meta
+ doc.setFont('helvetica', 'bold');
+ doc.setFontSize(9);
+ doc.setTextColor(255, 255, 255);
+ doc.text(
+ `${summary.quoteCount} ${summary.quoteCount === 1 ? 'Quote' : 'Quotes'}`,
+ pageWidth - marginX,
+ 37,
+ { align: 'right' }
+ );
+ doc.setFont('helvetica', 'normal');
+ doc.setFontSize(8);
+ doc.setTextColor(203, 213, 225);
+ const generatedLabel = new Intl.DateTimeFormat('en-GB', {
+ day: 'numeric',
+ month: 'short',
+ year: 'numeric',
+ }).format(new Date());
+ doc.text(`Generated ${generatedLabel}`, pageWidth - marginX, 52, {
+ align: 'right',
+ });
+
+ y = bannerH + 22;
+
+ // 3 Summary Metric Cards (matching Selection Summary block)
+ const cardGap = 10;
+ const cardW = (contentWidth - cardGap * 2) / 3;
+ const cardH = 68;
+
+ const drawMetricCard = (
+ idx: number,
+ title: string,
+ primaryValue: string,
+ subtext: string,
+ highlight = false
+ ) => {
+ const x = marginX + idx * (cardW + cardGap);
+ doc.setFillColor(...surfaceSlate);
+ doc.setDrawColor(...slate200);
+ doc.setLineWidth(0.8);
+ doc.roundedRect(x, y, cardW, cardH, 5, 5, 'FD');
+
+ doc.setFont('helvetica', 'bold');
+ doc.setFontSize(7.3);
+ doc.setTextColor(...slate600);
+ doc.text(title.toUpperCase(), x + 10, y + 16);
+
+ doc.setFont('courier', 'bold');
+ doc.setFontSize(12);
+ doc.setTextColor(...(highlight ? brandNavy : slate900));
+ doc.text(primaryValue, x + 10, y + 36);
+
+ doc.setFont('helvetica', 'normal');
+ doc.setFontSize(7.3);
+ doc.setTextColor(...slate600);
+ const wrappedSub = doc.splitTextToSize(subtext, cardW - 20);
+ doc.text(wrappedSub.slice(0, 2), x + 10, y + 50);
+ };
+
+ drawMetricCard(
+ 0,
+ 'Total Items (Selected)',
+ `${summary.activeUnits.toLocaleString('en-KE')} units`,
+ `${summary.activeLineItems} line items · ${summary.filteredUnits.toLocaleString('en-KE')} units in selection`
+ );
+
+ drawMetricCard(
+ 1,
+ 'Total Value (Selected)',
+ formatCurrency(summary.activeValue),
+ `Selection total: ${formatCurrency(summary.filteredTotalValue)}`,
+ true
+ );
+
+ const activeRangeText = activeQuote
+ ? `${formatDateShort(activeQuote.eventContext.startDate)} - ${formatDateShort(
+ activeQuote.eventContext.endDate
+ )}`
+ : '—';
+ const overallSpanText =
+ summary.minStartDate && summary.maxEndDate
+ ? `${summary.activeDays}d · Span ${formatDateShort(
+ summary.minStartDate
+ )} - ${formatDateShort(summary.maxEndDate)}`
+ : '—';
+ drawMetricCard(2, 'Date Range (Selected)', activeRangeText, overallSpanText);
+
+ y += cardH + 20;
+
+ // Section 1: Filtered Quotes Schedule Table
+ doc.setFont('helvetica', 'bold');
+ doc.setFontSize(9);
+ doc.setTextColor(...brandNavy);
+ doc.text('QUOTATION SELECTION SCHEDULE', marginX, y);
+ y += 10;
+
+ const colId = marginX + 6;
+ const colEvent = marginX + 74;
+ const colSupplier = marginX + 216;
+ const colDates = marginX + 324;
+ const colQty = marginX + 414;
+ const colAmt = pageWidth - marginX - 6;
+
+ const drawScheduleHeader = () => {
+ doc.setFillColor(...surfaceSlate);
+ doc.rect(marginX, y, contentWidth, 21, 'F');
+ doc.setDrawColor(...slate200);
+ doc.line(marginX, y, pageWidth - marginX, y);
+ doc.line(marginX, y + 21, pageWidth - marginX, y + 21);
+
+ doc.setFont('helvetica', 'bold');
+ doc.setFontSize(7.2);
+ doc.setTextColor(...slate600);
+ const ty = y + 13.5;
+ doc.text('QUOTE ID', colId, ty);
+ doc.text('EVENT & STATUS', colEvent, ty);
+ doc.text('SUPPLIER', colSupplier, ty);
+ doc.text('RENTAL DATES', colDates, ty);
+ doc.text('UNITS', colQty, ty, { align: 'right' });
+ doc.text('TOTAL (KES)', colAmt, ty, { align: 'right' });
+ y += 26;
+ };
+
+ drawScheduleHeader();
+
+ for (const q of quotes) {
+ const v = vendorMap.get(q.vendorId);
+ const unitCount = q.lineItems.reduce((s, li) => s + li.quantity, 0);
+ const qTotal =
+ q.status === 'estimate_requested'
+ ? q.estimateSummary.estimatedTotal
+ : calculateSellerQuoteTotals(q.lineItems, q.sellerQuote).finalTotal;
+
+ const eventLines = doc.splitTextToSize(q.eventContext.eventName, 134);
+ const rowH = Math.max(28, eventLines.length * 10 + 16);
+
+ if (y + rowH > pageHeight - 60) {
+ doc.addPage();
+ y = 44;
+ drawScheduleHeader();
+ }
+
+ if (activeQuote?.id === q.id) {
+ doc.setFillColor(240, 249, 255);
+ doc.rect(marginX, y - 4, contentWidth, rowH, 'F');
+ }
+
+ doc.setFont('courier', 'bold');
+ doc.setFontSize(8);
+ doc.setTextColor(...brandNavy);
+ doc.text(q.id, colId, y + 6);
+
+ doc.setFont('helvetica', 'bold');
+ doc.setFontSize(8.2);
+ doc.setTextColor(...slate900);
+ doc.text(eventLines, colEvent, y + 6);
+
+ doc.setFont('helvetica', 'normal');
+ doc.setFontSize(7);
+ doc.setTextColor(...slate600);
+ doc.text(
+ STATUS_TEXT[q.status],
+ colEvent,
+ y + 6 + eventLines.length * 10
+ );
+
+ const supplierLines = doc.splitTextToSize(v?.name ?? 'Verified Supplier', 100);
+ doc.setFont('helvetica', 'normal');
+ doc.setFontSize(8);
+ doc.setTextColor(...slate900);
+ doc.text(supplierLines.slice(0, 2), colSupplier, y + 6);
+
+ doc.setFontSize(7.5);
+ doc.setTextColor(...slate600);
+ doc.text(
+ `${formatDateShort(q.eventContext.startDate)}`,
+ colDates,
+ y + 6
+ );
+ doc.text(
+ `to ${formatDateShort(q.eventContext.endDate)}`,
+ colDates,
+ y + 16
+ );
+
+ doc.setFont('courier', 'normal');
+ doc.setFontSize(8.2);
+ doc.setTextColor(...slate900);
+ doc.text(`${unitCount} (${q.lineItems.length})`, colQty, y + 6, {
+ align: 'right',
+ });
+
+ doc.setFont('courier', 'bold');
+ doc.text(formatCurrency(qTotal), colAmt, y + 6, { align: 'right' });
+
+ y += rowH;
+ doc.setDrawColor(...slate200);
+ doc.line(marginX, y - 4, pageWidth - marginX, y - 4);
+ }
+
+ // Section 2: Highlighted Selected Quote Line Items
+ if (activeQuote && activeQuote.lineItems.length > 0) {
+ y += 14;
+ ensureSpace(120);
+
+ const activeVendor = vendorMap.get(activeQuote.vendorId);
+ const activeTotals = calculateSellerQuoteTotals(
+ activeQuote.lineItems,
+ activeQuote.sellerQuote
+ );
+
+ doc.setFont('helvetica', 'bold');
+ doc.setFontSize(9);
+ doc.setTextColor(...brandNavy);
+ doc.text(
+ `SELECTED QUOTE BREAKDOWN · ${activeQuote.id} (${
+ activeVendor?.name ?? 'Supplier'
+ })`,
+ marginX,
+ y
+ );
+ y += 10;
+
+ const itemColName = marginX + 6;
+ const itemColQty = marginX + 295;
+ const itemColDays = marginX + 350;
+ const itemColRate = marginX + 425;
+ const itemColTotal = pageWidth - marginX - 6;
+
+ const drawItemHeader = () => {
+ doc.setFillColor(...surfaceSlate);
+ doc.rect(marginX, y, contentWidth, 20, 'F');
+ doc.setDrawColor(...slate200);
+ doc.line(marginX, y, pageWidth - marginX, y);
+ doc.line(marginX, y + 20, pageWidth - marginX, y + 20);
+
+ doc.setFont('helvetica', 'bold');
+ doc.setFontSize(7.2);
+ doc.setTextColor(...slate600);
+ const ty = y + 13;
+ doc.text('ITEM', itemColName, ty);
+ doc.text('QTY', itemColQty, ty, { align: 'right' });
+ doc.text('DAYS', itemColDays, ty, { align: 'right' });
+ doc.text('RATE', itemColRate, ty, { align: 'right' });
+ doc.text('NET TOTAL', itemColTotal, ty, { align: 'right' });
+ y += 25;
+ };
+
+ drawItemHeader();
+
+ for (const li of activeQuote.lineItems) {
+ const nameLines = doc.splitTextToSize(li.productName, 245);
+ const rowH = Math.max(24, nameLines.length * 10 + 12);
+
+ if (y + rowH > pageHeight - 70) {
+ doc.addPage();
+ y = 44;
+ drawItemHeader();
+ }
+
+ doc.setFont('helvetica', 'bold');
+ doc.setFontSize(8.2);
+ doc.setTextColor(...slate900);
+ doc.text(nameLines, itemColName, y + 5);
+
+ doc.setFont('helvetica', 'normal');
+ doc.setFontSize(7);
+ doc.setTextColor(...slate600);
+ doc.text(li.category, itemColName, y + 5 + nameLines.length * 10);
+
+ const lineNet = Math.max(
+ 0,
+ li.quotedRate * li.quantity * li.days - li.discountAmount
+ );
+ doc.setFont('courier', 'normal');
+ doc.setFontSize(8.2);
+ doc.setTextColor(...slate900);
+ doc.text(String(li.quantity), itemColQty, y + 5, { align: 'right' });
+ doc.text(String(li.days), itemColDays, y + 5, { align: 'right' });
+ doc.text(formatCurrency(li.quotedRate), itemColRate, y + 5, {
+ align: 'right',
+ });
+ doc.setFont('courier', 'bold');
+ doc.text(formatCurrency(lineNet), itemColTotal, y + 5, { align: 'right' });
+
+ y += rowH;
+ doc.setDrawColor(...slate200);
+ doc.line(marginX, y - 4, pageWidth - marginX, y - 4);
+ }
+
+ // Selected Quote Cost Footer Box
+ ensureSpace(80);
+ y += 6;
+ doc.setFillColor(...surfaceSlate);
+ doc.setDrawColor(...slate200);
+ doc.roundedRect(marginX, y, contentWidth, 58, 4, 4, 'FD');
+
+ const boxTop = y + 16;
+ doc.setFont('helvetica', 'normal');
+ doc.setFontSize(8);
+ doc.setTextColor(...slate600);
+ doc.text(
+ `Venue: ${activeQuote.eventContext.venueAddress} (${activeQuote.eventContext.guestCount} guests)`,
+ marginX + 10,
+ boxTop
+ );
+ doc.text(
+ `Equipment Net: ${formatCurrency(activeTotals.itemsNet)} · Logistics: ${formatCurrency(
+ activeTotals.logisticsSubtotal
+ )} · Deposit: ${formatCurrency(activeTotals.depositDue)}`,
+ marginX + 10,
+ boxTop + 16
+ );
+ const contactText =
+ canRevealSupplierContacts(activeQuote.status) && activeVendor
+ ? `Supplier Contact: ${activeVendor.contactEmail} · ${activeVendor.phone}`
+ : 'Supplier direct contacts unlock upon booking confirmation';
+ doc.text(contactText, marginX + 10, boxTop + 31);
+
+ doc.setFont('helvetica', 'bold');
+ doc.setFontSize(8);
+ doc.setTextColor(...slate600);
+ doc.text('SELECTED TOTAL', pageWidth - marginX - 10, boxTop, {
+ align: 'right',
+ });
+ doc.setFont('courier', 'bold');
+ doc.setFontSize(12);
+ doc.setTextColor(...brandNavy);
+ doc.text(
+ formatCurrency(summary.activeValue),
+ pageWidth - marginX - 10,
+ boxTop + 18,
+ { align: 'right' }
+ );
+ }
+
+ // Page Footers
+ const pageCount = doc.getNumberOfPages();
+ for (let i = 1; i <= pageCount; i++) {
+ doc.setPage(i);
+ doc.setDrawColor(...slate200);
+ doc.setLineWidth(0.5);
+ doc.line(marginX, pageHeight - 34, pageWidth - marginX, pageHeight - 34);
+ doc.setFont('helvetica', 'normal');
+ doc.setFontSize(7.5);
+ doc.setTextColor(...slate400);
+ doc.text(
+ `Atelier Pavilion · Client Selection Summary · ${filterLabel}`,
+ marginX,
+ pageHeight - 20
+ );
+ doc.text(
+ `Page ${i} of ${pageCount}`,
+ pageWidth - marginX,
+ pageHeight - 20,
+ { align: 'right' }
+ );
+ }
+
+ const baseName = activeQuote
+ ? sanitizeFilename(`${activeQuote.id}_${activeQuote.eventContext.eventName}`)
+ : sanitizeFilename(filterLabel) || 'All_Quotes';
+ const filename = `Atelier_Summary_${baseName}.pdf`;
+ doc.save(filename);
+ return filename;
+}

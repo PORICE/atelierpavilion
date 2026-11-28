@@ -71,7 +71,7 @@ const AppShell: React.FC = () => {
  }, [openQuoteBagDrawer]);
 
  return (
- <div className="flex min-h-screen flex-col bg-transparent text-[#191714] dark:text-[#F2EEE7] dark:bg-[#161412] dark:text-[#F2EEE7] transition-colors duration-200">
+ <div className="flex min-h-screen flex-col bg-transparent text-slate-900 dark:bg-[#09090B] dark:text-zinc-100 transition-colors duration-200">
  <a
  href="#main-content"
  className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-[#1E3A5F] focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"
@@ -100,92 +100,92 @@ const AppShell: React.FC = () => {
 
  <QuoteBagDrawer />
 
- {toastMessage && (
- <div
- role="status"
- aria-live="polite"
- className="no-print fixed bottom-5 right-5 z-50 rounded-md border border-[#1E3A5F]/20 bg-[#191714] px-4 py-2.5 text-xs font-medium text-white dark:border-[#37332E] dark:bg-[#26231F] dark:text-[#F2EEE7]"
- >
- {toastMessage}
- </div>
- )}
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="no-print fixed bottom-5 right-5 z-50 rounded-lg border border-slate-700/60 bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+        >
+          {toastMessage}
+        </div>
+      )}
 
- {!sellerMode && (
- <footer className="no-print border-t border-[#DCD3C6] bg-[#EDE7DC] dark:border-[#37332E] dark:bg-[#161412] text-[#635B50] dark:text-[#B3A89A]">
- <div className="mx-auto flex max-w-[1200px] flex-col items-start justify-between gap-4 px-6 py-7 text-xs text-[#635B50] dark:text-[#B3A89A] sm:flex-row sm:items-center">
- <div>
- <span className="font-editorial text-base font-semibold text-[#191714] dark:text-[#F2EEE7]">
- Atelier Pavilion
- </span>
- <span aria-hidden="true"> · </span>
- <span>Nairobi Event Rentals · Quotations powered by Ata</span>
- </div>
+      {!sellerMode && (
+        <footer className="no-print border-t border-slate-200 bg-slate-50 dark:border-zinc-800 dark:bg-zinc-950 text-slate-600 dark:text-zinc-400">
+          <div className="mx-auto flex max-w-[1200px] flex-col items-start justify-between gap-4 px-6 py-7 text-xs text-slate-600 dark:text-zinc-400 sm:flex-row sm:items-center">
+            <div>
+              <span className="font-editorial text-base font-semibold text-slate-900 dark:text-zinc-100">
+                Atelier Pavilion
+              </span>
+              <span aria-hidden="true"> · </span>
+              <span>Nairobi Event Rentals · Quotations powered by Ata</span>
+            </div>
 
- <div className="flex flex-wrap items-center gap-5">
- <a
- href="#/catalog"
- onClick={(e) => { e.preventDefault(); setActiveView('catalog'); }}
- className="hover:text-[#191714] dark:text-[#F2EEE7] dark:hover:text-white transition-colors cursor-pointer"
- >
- Catalog
- </a>
- <a
- href="#/terms"
- className="hover:text-[#191714] dark:hover:text-white transition-colors cursor-pointer"
- >
- Terms
- </a>
- <a
- href="#/privacy"
- className="hover:text-[#191714] dark:hover:text-white transition-colors cursor-pointer"
- >
- Privacy
- </a>
- <a
- href="#/quotes"
- onClick={(e) => { e.preventDefault(); setActiveView('my_quotes'); }}
- className="hover:text-[#191714] dark:text-[#F2EEE7] dark:hover:text-white transition-colors cursor-pointer"
- >
- My Quotes
- </a>
- <a
- href="#/create-shop"
- onClick={(e) => { e.preventDefault(); setActiveView('create_shop'); }}
- className="hover:text-[#191714] dark:text-[#F2EEE7] dark:hover:text-white transition-colors cursor-pointer"
- >
- Open a Shop
- </a>
- <a
- href="#/seller"
- onClick={(e) => { e.preventDefault(); setActiveView('seller_studio'); }}
- className="hover:text-[#191714] dark:text-[#F2EEE7] dark:hover:text-white transition-colors cursor-pointer"
- >
- Seller Studio
- </a>
- {showDemoChip && (
- <span className="inline-flex items-center gap-2 rounded-sm border border-[#DCD3C6] dark:border-[#37332E] bg-[#FAF7F2] dark:bg-[#1C1A18] px-3 py-1 text-[11px]">
- <span className="text-[#635B50] dark:text-[#B3A89A]">Demo catalog</span>
- <button
- type="button"
- onClick={resetDemoData}
- className="font-medium text-[#1E3A5F] hover:underline dark:text-blue-300 cursor-pointer"
- >
- Load full demo
- </button>
- <button
- type="button"
- aria-label="Dismiss demo notice"
- onClick={dismissDemoChip}
- className="text-[#7E7367] hover:text-[#191714] dark:text-[#F2EEE7] dark:hover:text-white cursor-pointer"
- >
- <X className="h-3 w-3" />
- </button>
- </span>
- )}
- </div>
- </div>
- </footer>
- )}
+            <div className="flex flex-wrap items-center gap-5">
+              <a
+                href="#/catalog"
+                onClick={(e) => { e.preventDefault(); setActiveView('catalog'); }}
+                className="hover:text-slate-900 dark:text-zinc-300 dark:hover:text-white transition-colors cursor-pointer"
+              >
+                Catalog
+              </a>
+              <a
+                href="#/terms"
+                className="hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+              >
+                Terms
+              </a>
+              <a
+                href="#/privacy"
+                className="hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+              >
+                Privacy
+              </a>
+              <a
+                href="#/quotes"
+                onClick={(e) => { e.preventDefault(); setActiveView('my_quotes'); }}
+                className="hover:text-slate-900 dark:text-zinc-300 dark:hover:text-white transition-colors cursor-pointer"
+              >
+                My Quotes
+              </a>
+              <a
+                href="#/create-shop"
+                onClick={(e) => { e.preventDefault(); setActiveView('create_shop'); }}
+                className="hover:text-slate-900 dark:text-zinc-300 dark:hover:text-white transition-colors cursor-pointer"
+              >
+                Open a Shop
+              </a>
+              <a
+                href="#/seller"
+                onClick={(e) => { e.preventDefault(); setActiveView('seller_studio'); }}
+                className="hover:text-slate-900 dark:text-zinc-300 dark:hover:text-white transition-colors cursor-pointer"
+              >
+                Seller Studio
+              </a>
+              {showDemoChip && (
+                <span className="inline-flex items-center gap-2 rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-1 text-[11px]">
+                  <span className="text-slate-500 dark:text-zinc-400">Demo catalog</span>
+                  <button
+                    type="button"
+                    onClick={resetDemoData}
+                    className="font-medium text-[#1E3A5F] hover:underline dark:text-sky-400 cursor-pointer"
+                  >
+                    Load full demo
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Dismiss demo notice"
+                    onClick={dismissDemoChip}
+                    className="text-slate-400 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white cursor-pointer"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              )}
+            </div>
+          </div>
+        </footer>
+      )}
  </div>
  );
 };

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
  ArrowUpDown,
- Calendar,
  Check,
  ChevronDown,
  MapPin,
@@ -22,9 +21,6 @@ import {
 } from '../utils/pricing';
 import { ProductVisual } from './ProductVisual';
 import { useFocusTrap } from '../utils/focusTrap';
-import heroImage from '../assets/images/hero_sailcloth_marquee_1795818237776.webp';
-import heroImage720 from '../assets/images/hero_sailcloth_720.webp';
-import heroImage1100 from '../assets/images/hero_sailcloth_1100.webp';
 
 const CITY_OPTIONS = [
  'Nairobi',
@@ -51,7 +47,6 @@ export const CatalogView: React.FC = () => {
  openProductPage,
  openVendorProfile,
  openQuoteBagDrawer,
- updateEventContext,
  } = useMarketplace();
 
  const [selectedCategory, setSelectedCategory] = useState<'All' | ProductCategory>('All');
@@ -71,7 +66,6 @@ export const CatalogView: React.FC = () => {
  const [compareIds, setCompareIds] = useState<string[]>([]);
  const [isCompareOpen, setIsCompareOpen] = useState(false);
  const [selectedCity, setSelectedCity] = useState('');
- const [isDatePopoverOpen, setIsDatePopoverOpen] = useState(false);
  const [isInitialLoading, setIsInitialLoading] = useState(true);
  const [showBackToTop, setShowBackToTop] = useState(false);
  const [searchHidden, setSearchHidden] = useState(false);
@@ -96,7 +90,6 @@ export const CatalogView: React.FC = () => {
  const pricePopoverRef = useRef<HTMLDivElement>(null);
  const filtersButtonRef = useRef<HTMLButtonElement>(null);
  const filtersDrawerRef = useRef<HTMLDivElement>(null);
- const datePopoverRef = useRef<HTMLDivElement>(null);
 
  useEffect(() => {
  const t = window.setTimeout(() => setIsInitialLoading(false), 200);
@@ -123,21 +116,6 @@ export const CatalogView: React.FC = () => {
 
  const closeFilters = useCallback(() => setIsFiltersOpen(false), []);
  useFocusTrap(isFiltersOpen, filtersDrawerRef, closeFilters, filtersButtonRef);
-
- useEffect(() => {
- if (!isDatePopoverOpen) return;
- const handleClickOutside = (event: MouseEvent | TouchEvent) => {
- if (datePopoverRef.current && !datePopoverRef.current.contains(event.target as Node)) {
- setIsDatePopoverOpen(false);
- }
- };
- document.addEventListener('mousedown', handleClickOutside);
- document.addEventListener('touchstart', handleClickOutside);
- return () => {
- document.removeEventListener('mousedown', handleClickOutside);
- document.removeEventListener('touchstart', handleClickOutside);
- };
- }, [isDatePopoverOpen]);
 
  useEffect(() => {
  if (!isPricePopoverOpen) return;
@@ -367,10 +345,8 @@ export const CatalogView: React.FC = () => {
  defaultDuration,
  eventContext.startDate,
  eventContext.endDate,
- quoteRequests,
+  quoteRequests,
  ]);
-
- const datesInvalid = eventContext.endDate < eventContext.startDate;
 
  return (
  <div id="rental-catalog-grid" className="w-full">
@@ -380,32 +356,25 @@ export const CatalogView: React.FC = () => {
  ? 'Loading rentals'
  : `${filteredProducts.length} rentals found${selectedCity ? ` in ${selectedCity}` : ''}`}
  </p>
- {/* Search-first hero with full-bleed background image */}
- <div className="relative -mx-4 -mt-5 mb-6 overflow-visible sm:-mx-6">
- <picture className="absolute inset-0 block">
- <source media="(max-width: 719px)" srcSet={heroImage720} />
- <source media="(max-width: 1199px)" srcSet={heroImage1100} />
- <img
- src={heroImage}
- alt=""
- aria-hidden="true"
- className="h-full w-full object-cover"
- fetchPriority="high"
- />
- </picture>
- <div className="absolute inset-0 bg-gradient-to-b from-black/65 via-black/50 to-black/80" />
- <div className="relative z-10 px-4 py-12 sm:px-6 sm:py-16">
- <div className="mb-6">
- <h1 className="font-editorial text-4xl sm:text-5xl font-medium leading-[1.05] tracking-tight text-white text-balance">
- Curated event rentals in Nairobi. Get an instant quote.
+ {/* Editorial Header */}
+ <div className="pt-6 pb-6 text-center max-w-2xl mx-auto px-4">
+ <div className="inline-flex items-center gap-2 rounded-full border border-[#E4DDD3] dark:border-[#37332E] bg-white/70 dark:bg-[#1C1A18]/70 backdrop-blur-md px-3.5 py-1 text-[10px] font-mono tracking-widest uppercase text-stone-600 dark:text-stone-400 shadow-xs mb-3">
+ <span>Atelier Pavilion</span>
+ <span className="h-1 w-1 rounded-full bg-stone-500 dark:bg-stone-400" />
+ <span>Nairobi Event Rentals</span>
+ </div>
+ <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-medium tracking-tight text-[#191714] dark:text-[#F2EEE7] text-balance">
+ Curated Event Furnishings
  </h1>
- <p className="mt-3 text-base text-white/85 max-w-2xl">
- Tents, seating, tables, lighting and more from verified rental houses.
+ <p className="mt-2 text-xs sm:text-sm text-[#7E7367] dark:text-[#A89E90] max-w-lg mx-auto font-light leading-relaxed">
+ Tents, bespoke seating, architectural lighting, and tableware for distinguished gatherings in Nairobi.
  </p>
  </div>
- <div className={`sticky top-20 z-30 w-full rounded-sm border border-[#DCD3C6] bg-[#FAF7F2] dark:border-[#37332E] dark:bg-[#1C1A18] transition-transform duration-300 ${searchHidden ? '-translate-y-[140%]' : 'translate-y-0'}`}>
- <div className="flex items-center gap-1 px-3 py-1.5">
- <Search className="h-4 w-4 shrink-0 text-[#7E7367]" />
+
+ {/* Streamlined Minimalist Search */}
+ <div className={`sticky top-20 z-30 mx-auto max-w-xl w-full mb-4 transition-transform duration-300 ${searchHidden ? '-translate-y-[140%]' : 'translate-y-0'}`}>
+ <div className="flex items-center gap-2 rounded-full border border-[#E4DDD3] dark:border-[#37332E] bg-white/95 dark:bg-[#1C1A18]/95 backdrop-blur-xl px-4 py-1.5 shadow-[0_8px_30px_rgb(0,0,0,0.06)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.4)]">
+ <Search className="h-4 w-4 shrink-0 text-stone-600 dark:text-stone-400" aria-hidden="true" />
  <input
  type="text"
  aria-label="Search catalog"
@@ -414,146 +383,49 @@ export const CatalogView: React.FC = () => {
  setSearchQuery(e.target.value);
  setHasSearched(true);
  }}
- placeholder="Search tents, chairs, tables, lighting..."
- className="h-11 min-w-0 flex-1 bg-transparent px-2 text-sm text-[#191714] dark:text-[#F2EEE7] placeholder:text-[#7E7367] focus:outline-none dark:text-[#F2EEE7]"
+ placeholder="Search tents, seating, lighting, tableware..."
+ className="h-9 min-w-0 flex-1 bg-transparent text-sm text-[#191714] dark:text-[#F2EEE7] placeholder:text-[#9A9084] focus:outline-none"
  />
  {searchQuery && (
  <button
  type="button"
  aria-label="Clear search"
  onClick={() => setSearchQuery('')}
- className="shrink-0 text-[#7E7367] hover:text-[#191714] dark:text-[#F2EEE7] dark:hover:text-white cursor-pointer"
+ className="shrink-0 p-1 text-[#7E7367] hover:text-[#191714] dark:text-[#B3A89A] dark:hover:text-white cursor-pointer rounded-full transition-colors"
  >
- <X className="h-4 w-4" />
+ <X className="h-3.5 w-3.5" />
  </button>
  )}
- <kbd className="hidden rounded border border-[#DCD3C6] dark:border-[#37332E] px-1.5 py-0.5 font-mono text-[10px] text-[#7E7367] sm:inline">
+ <kbd className="hidden sm:inline-flex items-center rounded border border-[#E4DDD3] dark:border-[#37332E] px-1.5 py-0.5 font-mono text-[10px] text-[#7E7367] dark:text-[#8C8275]">
  /
  </kbd>
- <span className="h-6 w-px shrink-0 bg-[#DCD3C6] dark:bg-[#37332E]" aria-hidden="true" />
- <div className="relative shrink-0">
- <MapPin className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#7E7367]" />
- <input
- type="text"
- list="city-options"
- value={selectedCity}
- onChange={(e) => {
- setSelectedCity(e.target.value);
- setHasSearched(true);
- }}
- placeholder="Locating..."
- aria-label="Filter by city"
- className="h-9 w-28 rounded-full bg-transparent pl-7 pr-2 text-xs text-[#191714] dark:text-[#F2EEE7] placeholder:text-[#7E7367] focus:outline-none dark:text-[#F2EEE7]"
- />
- <datalist id="city-options">
- {CITY_OPTIONS.map((c) => (
- <option key={c} value={c} />
- ))}
- </datalist>
- </div>
- <span className="h-6 w-px shrink-0 bg-[#DCD3C6] dark:bg-[#37332E]" aria-hidden="true" />
- <div className="relative shrink-0" ref={datePopoverRef}>
- <button
- type="button"
- onClick={() => setIsDatePopoverOpen((v) => !v)}
- aria-expanded={isDatePopoverOpen}
- className="inline-flex h-9 items-center gap-1.5 rounded-full bg-transparent px-2 text-xs font-medium text-[#635B50] hover:text-[#191714] dark:text-[#B3A89A] dark:hover:text-white cursor-pointer"
- >
- <Calendar className="h-3.5 w-3.5 text-[#7A5D34] dark:text-[#D4B27C]" aria-hidden="true" />
- <span className="tabular-nums">
- {formatDateShort(eventContext.startDate)} to {formatDateShort(eventContext.endDate)}
- </span>
- </button>
- {isDatePopoverOpen && (
- <div className="absolute right-0 top-full mt-2 w-64 rounded-2xl border border-[#DCD3C6] dark:border-[#37332E] bg-[#FAF7F2] dark:bg-[#1C1A18] p-4 z-30 dark:border-[#37332E] dark:bg-[#1C1A18] space-y-3">
- <label className="flex flex-col gap-1 text-[11px] text-[#635B50] dark:text-[#B3A89A]">
- Start date
- <input
- type="date"
- value={eventContext.startDate}
- onChange={(e) => {
- updateEventContext({ startDate: e.target.value });
- setHasSearched(true);
- }}
- className="rounded-sm border border-[#DCD3C6] dark:border-[#37332E] bg-[#F6F2EC] dark:bg-[#26231F] px-2.5 py-1.5 text-xs text-[#191714] dark:text-[#F2EEE7] focus:border-[#1E3A5F] focus:outline-none dark:border-[#37332E] dark:bg-[#26231F] dark:text-[#F2EEE7]"
- />
- </label>
- <label className="flex flex-col gap-1 text-[11px] text-[#635B50] dark:text-[#B3A89A]">
- End date
- <input
- type="date"
- min={eventContext.startDate}
- value={eventContext.endDate}
- onChange={(e) => {
- updateEventContext({ endDate: e.target.value });
- setHasSearched(true);
- }}
- className="rounded-sm border border-[#DCD3C6] dark:border-[#37332E] bg-[#F6F2EC] dark:bg-[#26231F] px-2.5 py-1.5 text-xs text-[#191714] dark:text-[#F2EEE7] focus:border-[#1E3A5F] focus:outline-none dark:border-[#37332E] dark:bg-[#26231F] dark:text-[#F2EEE7]"
- />
- </label>
- <p className="text-[10px] text-[#635B50] dark:text-[#B3A89A]">
- Dates use YYYY-MM-DD. End date must be on or after start date.
- </p>
- {datesInvalid && (
- <p id="date-range-error" role="alert" className="text-[11px] text-[#991B1B]">
- End date must be on or after the start date.
- </p>
- )}
- <button
- type="button"
- onClick={() => setIsDatePopoverOpen(false)}
- disabled={datesInvalid}
- className="w-full rounded-sm bg-[#1E3A5F] py-1.5 text-xs font-semibold text-white hover:bg-[#162D4A] disabled:opacity-50 cursor-pointer"
- >
- Apply
- </button>
- </div>
- )}
- </div>
- {(hasSearched || hasActiveFilters) && (
- <>
- <span className="h-6 w-px shrink-0 bg-[#DCD3C6] dark:bg-[#37332E]" aria-hidden="true" />
+ <span className="h-4 w-px shrink-0 bg-[#E4DDD3] dark:bg-[#37332E]" aria-hidden="true" />
  <button
  ref={filtersButtonRef}
  type="button"
  onClick={() => setIsFiltersOpen((v) => !v)}
  aria-expanded={isFiltersOpen}
  aria-controls="catalog-filters-drawer"
- className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-sm bg-[#1E3A5F] px-3.5 text-xs font-semibold text-white hover:bg-[#162D4A] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A5F]"
+ className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all cursor-pointer ${
+ isFiltersOpen || hasActiveFilters
+ ? 'bg-[#191714] text-white dark:bg-[#F2EEE7] dark:text-[#191714]'
+ : 'text-[#635B50] dark:text-[#B3A89A] hover:bg-[#F6F2EC] dark:hover:bg-[#26231F] hover:text-[#191714] dark:hover:text-white'
+ }`}
  >
  <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
  <span>Filters</span>
  {hasActiveFilters && (
- <span className="ml-0.5 rounded-full bg-[#1E3A5F] px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
- {filteredProducts.length}
- </span>
+ <span className="h-1.5 w-1.5 rounded-full bg-stone-900 dark:bg-stone-100" />
  )}
  </button>
- </>
- )}
- </div>
- </div>
  </div>
  </div>
 
- {/* Collapsible filters drawer */}
- {isFiltersOpen && (
- <div
- ref={filtersDrawerRef}
- tabIndex={-1}
- id="catalog-filters-drawer"
- role="dialog"
- aria-modal="true"
- aria-labelledby="catalog-filters-title"
- className="mb-6 rounded-2xl border border-[#DCD3C6] dark:border-[#37332E] bg-[#FAF7F2] dark:bg-[#1C1A18] p-4 sm:p-5 dark:border-[#37332E] dark:bg-[#1C1A18] space-y-4"
- >
- <h2 id="catalog-filters-title" className="sr-only">
- Catalog filters
- </h2>
+ {/* Category Navigation Pills */}
  <div
  role="tablist"
  aria-label="Filter equipment categories"
- className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none"
+ className="mb-6 flex items-center justify-start sm:justify-center gap-1.5 overflow-x-auto pb-1 scrollbar-none"
  >
  {(['All', ...PRODUCT_CATEGORIES] as const).map((cat) => {
  const active = selectedCategory === cat;
@@ -567,14 +439,14 @@ export const CatalogView: React.FC = () => {
  onClick={() => setSelectedCategory(cat)}
  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all whitespace-nowrap shrink-0 cursor-pointer ${
  active
- ? 'bg-[#1E3A5F] text-white '
- : 'border border-[#DCD3C6] dark:border-[#37332E] bg-[#FAF7F2] dark:bg-[#1C1A18] text-[#635B50] dark:text-[#B3A89A] hover:border-[#1E3A5F]/50 hover:text-[#191714] dark:text-[#F2EEE7] dark:border-[#37332E] dark:bg-[#1C1A18] dark:text-[#B3A89A] dark:hover:text-white'
+ ? 'bg-[#191714] text-white dark:bg-[#F2EEE7] dark:text-[#191714] shadow-xs'
+ : 'border border-[#E4DDD3] dark:border-[#37332E] bg-white/70 dark:bg-[#1C1A18]/70 text-[#635B50] dark:text-[#B3A89A] hover:border-stone-400 hover:text-[#191714] dark:hover:text-white'
  }`}
  >
  <span>{cat}</span>
  <span
  className={`font-mono text-[10px] tabular-nums ${
- active ? 'text-white/80' : 'text-[#7E7367]'
+ active ? 'text-white/80 dark:text-[#191714]/80' : 'text-[#7E7367]'
  }`}
  >
  {count}
@@ -584,7 +456,59 @@ export const CatalogView: React.FC = () => {
  })}
  </div>
 
+ {/* Collapsible filters drawer */}
+ {isFiltersOpen && (
+ <div
+ ref={filtersDrawerRef}
+ tabIndex={-1}
+ id="catalog-filters-drawer"
+ role="dialog"
+ aria-modal="true"
+ aria-labelledby="catalog-filters-title"
+ className="mb-6 rounded-2xl border border-[#E4DDD3] dark:border-[#37332E] bg-white/95 dark:bg-[#1C1A18]/95 p-4 sm:p-5 shadow-lg dark:border-[#37332E] dark:bg-[#1C1A18] space-y-4"
+ >
+ <div className="flex items-center justify-between pb-2 border-b border-[#E4DDD3] dark:border-[#37332E]">
+ <h2 id="catalog-filters-title" className="text-xs font-mono uppercase tracking-widest text-stone-600 dark:text-stone-400">
+ Refine Catalog
+ </h2>
+ {hasActiveFilters && (
+ <button
+ type="button"
+ onClick={() => {
+ setSelectedCategory('All');
+ setCatalogVendorFilter('all');
+ setSelectedCity('');
+ setSearchQuery('');
+ setMinPriceInput('');
+ setMaxPriceInput('');
+ setOnlyAvailable(false);
+ setSortBy('featured');
+ }}
+ className="text-xs text-stone-600 dark:text-stone-400 hover:underline cursor-pointer font-medium"
+ >
+ Reset all filters
+ </button>
+ )}
+ </div>
  <div className="flex flex-wrap items-center gap-2">
+ <div className="relative">
+ <select
+ aria-label="Filter by location"
+ value={selectedCity}
+ onChange={(e) => {
+ setSelectedCity(e.target.value);
+ setHasSearched(true);
+ }}
+ className="h-9 rounded-full border border-[#DCD3C6] dark:border-[#37332E] bg-[#FAF7F2] dark:bg-[#1C1A18] pl-8 pr-8 text-xs font-medium text-[#191714] dark:text-[#F2EEE7] hover:border-stone-400 focus:border-stone-900 dark:focus:border-stone-100 focus:outline-none transition-colors cursor-pointer appearance-none"
+ >
+ <option value="">All Locations</option>
+ {CITY_OPTIONS.map((c) => (
+ <option key={c} value={c}>{c}</option>
+ ))}
+ </select>
+ <MapPin className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#7E7367]" />
+ <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#635B50] dark:text-[#B3A89A]" />
+ </div>
  <div className="relative">
  <select
  aria-label="Sort furnishings"
@@ -653,7 +577,7 @@ export const CatalogView: React.FC = () => {
  : 'border-[#DCD3C6] dark:border-[#37332E] bg-[#FAF7F2] dark:bg-[#1C1A18] text-[#635B50] dark:text-[#B3A89A] hover:text-[#191714] dark:text-[#F2EEE7] hover:border-[#1E3A5F]/50 dark:border-[#37332E] dark:bg-[#1C1A18] dark:text-[#B3A89A]'
  }`}
  >
- <SlidersHorizontal className="h-3 w-3 text-[#7A5D34] dark:text-[#D4B27C]" />
+ <SlidersHorizontal className="h-3 w-3 text-stone-600 dark:text-stone-400" />
  <span>
  {parsedMinPrice !== null || parsedMaxPrice !== null
  ? `${parsedMinPrice ? `> ${parsedMinPrice}` : ''} ${parsedMaxPrice ? `< ${parsedMaxPrice}` : ''}`
@@ -675,7 +599,7 @@ export const CatalogView: React.FC = () => {
  setMinPriceInput('');
  setMaxPriceInput('');
  }}
- className="text-[11px] text-[#1E3A5F] dark:text-blue-300 hover:underline cursor-pointer"
+ className="text-[11px] text-stone-600 dark:text-stone-400 hover:underline cursor-pointer"
  >
  Clear
  </button>
@@ -742,7 +666,7 @@ export const CatalogView: React.FC = () => {
  <button
  type="button"
  onClick={() => setIsPricePopoverOpen(false)}
- className="mt-3.5 w-full rounded-sm bg-[#1E3A5F] py-1.5 text-xs font-semibold text-white hover:bg-[#162D4A] transition-colors cursor-pointer"
+ className="mt-3.5 w-full rounded-sm bg-[#191714] py-1.5 text-xs font-semibold text-white hover:bg-black dark:bg-[#F2EEE7] dark:text-[#191714] dark:hover:bg-white transition-colors cursor-pointer"
  >
  Apply
  </button>
@@ -759,7 +683,7 @@ export const CatalogView: React.FC = () => {
  Filtered by:
  </span>
  {selectedCategory !== 'All' && (
- <span className="inline-flex items-center gap-1 rounded-full bg-[#1E3A5F]/10 border border-[#1E3A5F]/20 px-2.5 py-0.5 text-[11px] font-medium text-[#1E3A5F] dark:text-blue-300">
+ <span className="inline-flex items-center gap-1 rounded-full bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-2.5 py-0.5 text-[11px] font-medium text-stone-800 dark:text-stone-200">
  {selectedCategory}
  <button
  type="button"
@@ -771,7 +695,7 @@ export const CatalogView: React.FC = () => {
  </span>
  )}
  {catalogVendorFilter !== 'all' && (
- <span className="inline-flex items-center gap-1 rounded-full bg-[#1E3A5F]/10 border border-[#1E3A5F]/20 px-2.5 py-0.5 text-[11px] font-medium text-[#1E3A5F] dark:text-blue-300">
+ <span className="inline-flex items-center gap-1 rounded-full bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-2.5 py-0.5 text-[11px] font-medium text-stone-800 dark:text-stone-200">
  {vendorMap.get(catalogVendorFilter)?.name}
  <button
  type="button"
@@ -831,7 +755,7 @@ export const CatalogView: React.FC = () => {
 
  {/* Product grid */}
  {isInitialLoading ? (
- <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+ <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
  {Array.from({ length: 8 }).map((_, i) => (
  <div
  key={i}
@@ -871,7 +795,7 @@ export const CatalogView: React.FC = () => {
  </button>
  </div>
  ) : (
- <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 animate-in fade-in duration-300">
+ <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 animate-in fade-in duration-300">
  {filteredProducts.map((product) => {
  const vendor = vendorMap.get(product.vendorId);
  const available = getAvailableStockForDates(
@@ -1014,7 +938,7 @@ export const CatalogView: React.FC = () => {
  <h2 className="font-editorial text-xl font-semibold text-[#191714] dark:text-[#F2EEE7]">
  Recently viewed
  </h2>
- <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+ <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-5">
  {recentlyViewedIds
  .map((id) => products.find((p) => p.id === id))
  .filter(Boolean)

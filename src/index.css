@@ -7,15 +7,15 @@
  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
- --color-canvas: #F6F2EC;
- --color-surface: #FAF7F2;
- --color-linen: #EDE7DC;
- --color-hairline: #DCD3C6;
- --color-ink: #191714;
- --color-muted: #635B50;
+ --color-canvas: #F8FAFC;
+ --color-surface: #FFFFFF;
+ --color-linen: #F1F5F9;
+ --color-hairline: #E2E8F0;
+ --color-ink: #0F172A;
+ --color-muted: #64748B;
  --color-navy: #1E3A5F;
  --color-navy-hover: #162D4A;
- --color-brass: #7A5D34;
+ --color-brass: #334155;
 }
 
 @layer base {
@@ -24,6 +24,11 @@
  background: var(--color-canvas);
  color: var(--color-ink);
  min-height: 100%;
+ }
+
+ html.dark {
+ background: #09090B;
+ color: #F4F4F5;
  }
 
  h1, h2, h3, .font-editorial {
@@ -46,7 +51,7 @@
  color: #A8CCF5;
 }
 .dark .text-\[\#7A5D34\]:not([class*="dark:text-"]) {
- color: #D4B27C;
+ color: #94A3B8;
 }
 
 ::view-transition-old(root),
