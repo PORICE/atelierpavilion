@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+ --font-display: "Cormorant Garamond", Georgia, serif;
+ --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+ --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+ --color-canvas: #F6F2EC;
+ --color-surface: #FAF7F2;
+ --color-linen: #EDE7DC;
+ --color-hairline: #DCD3C6;
+ --color-ink: #191714;
+ --color-muted: #635B50;
+ --color-navy: #1E3A5F;
+ --color-navy-hover: #162D4A;
+ --color-brass: #7A5D34;
+}
+
+@layer base {
+ html {
+ font-family: var(--font-sans);
+ background: var(--color-canvas);
+ color: var(--color-ink);
+ min-height: 100%;
+ }
+
+ h1, h2, h3, .font-editorial {
+ font-family: var(--font-display);
+ font-weight: 500;
+ letter-spacing: -0.025em;
+ }
+
+ h1, h2 {
+ line-height: 1.08;
+ }
+}
+
+.dark {
+ color-scheme: dark;
+}
+
+/* Navy and brass need lighter values on dark surfaces. Explicit dark: variants win. */
+.dark .text-\[\#1E3A5F\]:not([class*="dark:text-"]) {
+ color: #A8CCF5;
+}
+.dark .text-\[\#7A5D34\]:not([class*="dark:text-"]) {
+ color: #D4B27C;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+ animation: none;
+ mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+ z-index: 9999;
+}
+
+::view-transition-old(root) {
+ z-index: 1;
+}
+
+/* Feedback on interactive elements only, colour changes only. */
+button, a, input, select, textarea {
+ transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+}
+
+*:focus-visible {
+ outline: 2px solid #1E3A5F;
+ outline-offset: 2px;
+}
+
+.dark *:focus-visible {
+ outline-color: #93C5FD;
+}
+
+@media (prefers-reduced-motion: reduce) {
+ *,
+ *::before,
+ *::after {
+ animation-duration: 0.01ms !important;
+ animation-iteration-count: 1 !important;
+ transition-duration: 0.01ms !important;
+ scroll-behavior: auto !important;
+ }
+}
+
+@media print {
+ @page {
+ margin: 14mm;
+ }
+ body {
+ background: #FFFFFF !important;
+ color: #191714 !important;
+ }
+ .no-print {
+ display: none !important;
+ }
+ .print-only-container {
+ position: static !important;
+ overflow: visible !important;
+ background: #FFFFFF !important;
+ padding: 0 !important;
+ margin: 0 !important;
+ width: 100% !important;
+ max-width: 100% !important;
+ height: auto !important;
+ border: none !important;
+ }
+ .print-sheet {
+ border: none !important;
+ padding: 0 !important;
+ margin: 0 !important;
+ width: 100% !important;
+ max-width: 100% !important;
+ break-inside: avoid-page;
+ }
+}
