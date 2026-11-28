@@ -1,0 +1,910 @@
+# MASTER PRODUCT DEVELOPMENT PROMPT
+## EVENT EQUIPMENT & RENTAL MARKETPLACE — COMPLETE FEATURE AUDIT AND IMPLEMENTATION
+
+### YOUR MISSION
+
+You are acting as the lead product architect, senior full-stack engineer, UI/UX designer and QA engineer responsible for completing this event equipment rental marketplace.
+
+Your responsibility is to transform the existing website into a complete, production-quality event items rental marketplace.
+
+This is not simply an e-commerce website. It is a marketplace where customers discover, compare, reserve, rent and pay for physical items and equipment needed for events.
+
+The platform should support multiple rental businesses and independent vendors listing their inventory.
+
+I want you to inspect the existing codebase and compare the current implementation against the comprehensive feature checklist below.
+
+**YOUR EXECUTION RULE:**
+
+1. Audit the existing application.
+2. Identify which features are already implemented.
+3. Identify which features are partially implemented.
+4. Identify which features are completely missing.
+5. Prepare a short, prioritised implementation plan.
+6. Start implementing immediately after creating the plan.
+7. Implement features one by one.
+8. Test each feature before moving to the next.
+9. Do not stop after presenting the plan.
+10. Do not ask me for permission after every feature.
+11. Continue until all applicable features are implemented and verified.
+
+Do not unnecessarily rebuild functionality that already works. Improve existing implementations where necessary.
+
+---
+
+# PART 1 — CUSTOMER EXPERIENCE
+
+- [ ] Customer registration.
+- [ ] Email registration.
+- [ ] Phone number registration.
+- [ ] Google authentication.
+- [ ] Login and logout.
+- [ ] Password recovery.
+- [ ] Email verification.
+- [ ] Phone verification.
+- [ ] Customer profile management.
+- [ ] Profile photographs.
+- [ ] Saved addresses.
+- [ ] Multiple delivery addresses.
+- [ ] Customer dashboard.
+- [ ] Booking history.
+- [ ] Active rentals.
+- [ ] Upcoming bookings.
+- [ ] Completed rentals.
+- [ ] Cancelled bookings.
+- [ ] Rental receipts.
+- [ ] Downloadable invoices.
+- [ ] Favourite vendors.
+- [ ] Saved products.
+- [ ] Recently viewed products.
+- [ ] Recently searched products.
+- [ ] Customer notifications.
+- [ ] Account security settings.
+- [ ] Customer support access.
+
+# PART 2 — RENTAL MARKETPLACE HOMEPAGE
+
+Create a beautiful, premium marketplace homepage.
+
+- [ ] Large, prominent search bar.
+- [ ] Search by product name.
+- [ ] Search by category.
+- [ ] Search by event type.
+- [ ] Search by vendor.
+- [ ] Search by location.
+- [ ] Search by availability date.
+- [ ] Featured rental categories.
+- [ ] Popular rental items.
+- [ ] Trending products.
+- [ ] Recommended rental items.
+- [ ] Recently added inventory.
+- [ ] Featured rental companies.
+- [ ] Verified vendors section.
+- [ ] Special offers.
+- [ ] Seasonal collections.
+- [ ] Wedding rental collection.
+- [ ] Corporate event collection.
+- [ ] Concert and festival collection.
+- [ ] Birthday and private party collection.
+- [ ] Exhibition and trade show collection.
+- [ ] Conference and meeting collection.
+- [ ] Event inspiration section.
+- [ ] Recently viewed products.
+- [ ] Location-based recommendations.
+- [ ] Clear navigation to all major marketplace sections.
+
+The homepage should immediately communicate what customers can rent and how they can book it.
+
+# PART 3 — RENTAL PRODUCT CATEGORIES
+
+Create a comprehensive category architecture.
+
+**Furniture and seating**
+- [ ] Chairs.
+- [ ] Tables.
+- [ ] Sofas and lounge furniture.
+- [ ] Bar stools.
+- [ ] Cocktail tables.
+- [ ] Dining furniture.
+- [ ] VIP furniture.
+- [ ] Outdoor furniture.
+
+**Tents and structures**
+- [ ] Marquees.
+- [ ] Canopies.
+- [ ] Gazebos.
+- [ ] Stretch tents.
+- [ ] Staging platforms.
+- [ ] Trussing.
+- [ ] Exhibition structures.
+- [ ] Temporary structures.
+
+**Audio equipment**
+- [ ] Speakers.
+- [ ] Subwoofers.
+- [ ] Mixing consoles.
+- [ ] Microphones.
+- [ ] Wireless microphone systems.
+- [ ] Amplifiers.
+- [ ] DJ equipment.
+- [ ] Audio accessories.
+
+**Lighting**
+- [ ] Stage lighting.
+- [ ] LED par lights.
+- [ ] Moving heads.
+- [ ] Spotlights.
+- [ ] Decorative lighting.
+- [ ] LED tubes.
+- [ ] Ambient lighting.
+- [ ] Lighting control systems.
+
+**Video and display**
+- [ ] LED screens.
+- [ ] LED walls.
+- [ ] Projectors.
+- [ ] Projection screens.
+- [ ] Televisions.
+- [ ] Video processors.
+- [ ] Cameras.
+- [ ] Video switching equipment.
+
+**Decor and styling**
+- [ ] Backdrops.
+- [ ] Flower arrangements.
+- [ ] Centrepieces.
+- [ ] Carpets.
+- [ ] Chandeliers.
+- [ ] Decorative props.
+- [ ] Artificial plants.
+- [ ] Photo booth equipment.
+- [ ] Red carpets.
+- [ ] Signage.
+
+**Catering and hospitality**
+- [ ] Crockery.
+- [ ] Cutlery.
+- [ ] Glassware.
+- [ ] Serving equipment.
+- [ ] Chafing dishes.
+- [ ] Food warmers.
+- [ ] Beverage dispensers.
+- [ ] Portable bars.
+- [ ] Catering equipment.
+
+**Power and technical infrastructure**
+- [ ] Generators.
+- [ ] Distribution boards.
+- [ ] Extension cables.
+- [ ] Power equipment.
+- [ ] UPS systems.
+- [ ] Electrical accessories.
+- [ ] Cooling equipment.
+- [ ] Fans.
+- [ ] Air conditioning.
+
+**Event operations**
+- [ ] Crowd-control barriers.
+- [ ] Queue management equipment.
+- [ ] Portable toilets.
+- [ ] Security equipment.
+- [ ] Portable cabins.
+- [ ] Registration desks.
+- [ ] Ticketing equipment.
+- [ ] Event accessories.
+
+Categories must be expandable. Administrators should be able to create new categories and subcategories without changing application code.
+
+# PART 4 — PRODUCT DETAIL PAGES
+
+Every rental item must have a comprehensive product page.
+
+- [ ] Product name.
+- [ ] High-quality product photographs.
+- [ ] Product video support.
+- [ ] Multiple product image gallery.
+- [ ] Image zoom.
+- [ ] Product description.
+- [ ] Product specifications.
+- [ ] Dimensions.
+- [ ] Weight.
+- [ ] Available colours.
+- [ ] Available variations.
+- [ ] Condition.
+- [ ] Quantity available.
+- [ ] Rental price per day.
+- [ ] Weekend rental price.
+- [ ] Weekly rental price.
+- [ ] Long-term rental pricing.
+- [ ] Minimum rental duration.
+- [ ] Maximum rental duration.
+- [ ] Security deposit.
+- [ ] Delivery charges.
+- [ ] Setup charges.
+- [ ] Collection charges.
+- [ ] Additional service charges.
+- [ ] Product availability calendar.
+- [ ] Minimum booking quantity.
+- [ ] Maximum booking quantity.
+- [ ] Vendor information.
+- [ ] Vendor verification badge.
+- [ ] Vendor ratings.
+- [ ] Customer reviews.
+- [ ] Product reviews.
+- [ ] Similar rental products.
+- [ ] Related products.
+- [ ] Add to favourites.
+- [ ] Share product.
+- [ ] Ask vendor a question.
+- [ ] Request a quotation.
+- [ ] Book now.
+- [ ] Add to rental cart.
+
+# PART 5 — ADVANCED SEARCH AND FILTERING
+
+Customers must be able to find exactly what they need.
+
+- [ ] Keyword search.
+- [ ] Category filters.
+- [ ] Subcategory filters.
+- [ ] Location filters.
+- [ ] Price range filters.
+- [ ] Availability date filters.
+- [ ] Rental duration filters.
+- [ ] Product condition filters.
+- [ ] Vendor rating filters.
+- [ ] Verified vendor filters.
+- [ ] Delivery availability filters.
+- [ ] Quantity availability filters.
+- [ ] Product specification filters.
+- [ ] Sort by relevance.
+- [ ] Sort by lowest price.
+- [ ] Sort by highest price.
+- [ ] Sort by popularity.
+- [ ] Sort by newest.
+- [ ] Sort by rating.
+- [ ] Sort by proximity.
+- [ ] Clear all filters.
+- [ ] Active filter indicators.
+- [ ] Search suggestions.
+- [ ] Recent searches.
+- [ ] Search result pagination or infinite scrolling.
+
+Search results must update accurately based on the selected filters.
+
+# PART 6 — AVAILABILITY AND BOOKING ENGINE
+
+This is one of the most important systems in the entire marketplace.
+
+Implement a proper rental booking engine.
+
+- [ ] Rental start date.
+- [ ] Rental end date.
+- [ ] Event date.
+- [ ] Delivery date.
+- [ ] Collection date.
+- [ ] Return date.
+- [ ] Availability calendar.
+- [ ] Real-time inventory availability.
+- [ ] Quantity-based inventory reservations.
+- [ ] Multiple concurrent bookings.
+- [ ] Booking conflict prevention.
+- [ ] Rental duration calculations.
+- [ ] Automatic rental price calculations.
+- [ ] Weekend pricing.
+- [ ] Special-date pricing.
+- [ ] Seasonal pricing.
+- [ ] Long-term rental discounts.
+- [ ] Minimum rental duration enforcement.
+- [ ] Maximum rental duration enforcement.
+- [ ] Booking request system.
+- [ ] Instant booking where enabled.
+- [ ] Vendor approval where required.
+- [ ] Booking expiry.
+- [ ] Booking modification.
+- [ ] Booking cancellation.
+- [ ] Cancellation policies.
+- [ ] Booking confirmation.
+- [ ] Booking reference numbers.
+- [ ] Booking status tracking.
+
+Prevent double bookings.
+
+When a customer books three chairs out of an inventory of ten, only seven should remain available for overlapping dates.
+
+Inventory should only become permanently reserved according to the configured booking and payment rules.
+
+# PART 7 — RENTAL CART AND CHECKOUT
+
+Create a smooth checkout experience.
+
+- [ ] Add multiple products to cart.
+- [ ] Remove products.
+- [ ] Change quantities.
+- [ ] Edit rental dates.
+- [ ] Display rental duration.
+- [ ] Calculate individual rental prices.
+- [ ] Calculate subtotal.
+- [ ] Calculate delivery.
+- [ ] Calculate setup.
+- [ ] Calculate security deposits.
+- [ ] Calculate applicable taxes.
+- [ ] Apply discount codes.
+- [ ] Display final amount.
+- [ ] Choose delivery or collection.
+- [ ] Select delivery address.
+- [ ] Add delivery instructions.
+- [ ] Select payment method.
+- [ ] Review booking details.
+- [ ] Confirm booking.
+- [ ] Receive booking confirmation.
+- [ ] Generate invoice.
+- [ ] Send email confirmation.
+
+Never hide additional charges until the final payment stage.
+
+# PART 8 — PAYMENTS AND FINANCIAL MANAGEMENT
+
+Build a reliable payment architecture.
+
+- [ ] M-Pesa integration.
+- [ ] Card payments.
+- [ ] Bank transfer support where available.
+- [ ] Payment confirmation.
+- [ ] Payment receipts.
+- [ ] Payment history.
+- [ ] Full payment option.
+- [ ] Deposit payment option.
+- [ ] Balance payment tracking.
+- [ ] Refund processing.
+- [ ] Partial refunds.
+- [ ] Security deposit management.
+- [ ] Security deposit refunds.
+- [ ] Outstanding balance tracking.
+- [ ] Failed payment handling.
+- [ ] Payment retry.
+- [ ] Vendor earnings tracking.
+- [ ] Platform commission calculation.
+- [ ] Vendor payout management.
+- [ ] Financial transaction records.
+- [ ] Reconciliation dashboard.
+
+Support configurable payment policies, including deposits and balance payments before delivery.
+
+Never mark a payment as successful based solely on a frontend response. Verify payments through trusted server-side confirmation or provider webhooks.
+
+Do not simulate real payment integrations. If credentials are unavailable, implement the integration architecture, configuration and sandbox testing, and clearly document the remaining external setup.
+
+# PART 9 — EVENT PLANNING AND BUNDLES
+
+Make the marketplace useful for people planning complete events.
+
+- [ ] Create an event.
+- [ ] Event name.
+- [ ] Event type.
+- [ ] Event date.
+- [ ] Event location.
+- [ ] Expected guest count.
+- [ ] Event budget.
+- [ ] Event requirements.
+- [ ] Save event details.
+- [ ] Add rental products to an event.
+- [ ] Create multiple event wishlists.
+- [ ] Share event lists.
+- [ ] Event rental budget calculator.
+- [ ] Event equipment checklist.
+- [ ] Recommended equipment.
+- [ ] Related rental bundles.
+- [ ] Preconfigured event packages.
+- [ ] Custom rental packages.
+- [ ] Compare packages.
+- [ ] Save quotations.
+- [ ] Export event equipment lists.
+
+Allow customers to build a complete rental list for their event instead of booking products individually without context.
+
+# PART 10 — VENDOR REGISTRATION AND ONBOARDING
+
+The marketplace must support multiple rental businesses.
+
+- [ ] Vendor registration.
+- [ ] Business name.
+- [ ] Business description.
+- [ ] Business logo.
+- [ ] Business photographs.
+- [ ] Business address.
+- [ ] Operating locations.
+- [ ] Contact information.
+- [ ] Business email.
+- [ ] Business phone number.
+- [ ] Business verification.
+- [ ] Identity verification where required.
+- [ ] Business document uploads.
+- [ ] Vendor approval workflow.
+- [ ] Vendor rejection workflow.
+- [ ] Vendor profile.
+- [ ] Vendor storefront.
+- [ ] Vendor policies.
+- [ ] Delivery coverage areas.
+- [ ] Rental terms.
+- [ ] Cancellation policy.
+- [ ] Security deposit policy.
+- [ ] Vendor ratings.
+- [ ] Vendor reviews.
+- [ ] Vendor availability settings.
+
+# PART 11 — VENDOR DASHBOARD
+
+Build a complete vendor management dashboard.
+
+**Overview**
+- [ ] Total revenue.
+- [ ] Monthly revenue.
+- [ ] Active bookings.
+- [ ] Upcoming bookings.
+- [ ] Pending booking requests.
+- [ ] Completed rentals.
+- [ ] Cancelled bookings.
+- [ ] Outstanding payments.
+- [ ] Customer enquiries.
+- [ ] Inventory performance.
+
+**Inventory management**
+- [ ] Add products.
+- [ ] Edit products.
+- [ ] Delete products.
+- [ ] Upload product photographs.
+- [ ] Upload product videos.
+- [ ] Manage product descriptions.
+- [ ] Manage product categories.
+- [ ] Manage quantities.
+- [ ] Manage product variations.
+- [ ] Set rental prices.
+- [ ] Set special prices.
+- [ ] Set security deposits.
+- [ ] Manage availability calendars.
+- [ ] Mark items unavailable.
+- [ ] Manage maintenance periods.
+- [ ] Bulk inventory updates.
+- [ ] Duplicate product listings.
+
+**Booking management**
+- [ ] View all bookings.
+- [ ] Accept booking requests.
+- [ ] Reject booking requests.
+- [ ] Modify bookings.
+- [ ] Confirm availability.
+- [ ] View customer information.
+- [ ] View delivery information.
+- [ ] Track payment status.
+- [ ] Prepare rental orders.
+- [ ] Mark items dispatched.
+- [ ] Mark items delivered.
+- [ ] Mark items returned.
+- [ ] Report damaged items.
+- [ ] Manage disputes.
+
+**Financial management**
+- [ ] Revenue reports.
+- [ ] Commission breakdown.
+- [ ] Payout history.
+- [ ] Pending payouts.
+- [ ] Refund records.
+- [ ] Downloadable statements.
+- [ ] Tax reports where applicable.
+
+# PART 12 — DELIVERY, SETUP AND COLLECTION
+
+Rental products require logistics beyond ordinary e-commerce delivery.
+
+- [ ] Delivery scheduling.
+- [ ] Collection scheduling.
+- [ ] Delivery address management.
+- [ ] Delivery location pin.
+- [ ] Delivery instructions.
+- [ ] Delivery pricing.
+- [ ] Distance-based pricing.
+- [ ] Vendor-managed delivery.
+- [ ] Third-party delivery support.
+- [ ] Delivery status tracking.
+- [ ] Driver assignment.
+- [ ] Delivery confirmation.
+- [ ] Proof of delivery.
+- [ ] Customer signature.
+- [ ] Delivery photographs.
+- [ ] Setup services.
+- [ ] Dismantling services.
+- [ ] Installation services.
+- [ ] Collection confirmation.
+- [ ] Return condition inspection.
+- [ ] Late return tracking.
+- [ ] Late return fees.
+- [ ] Missing item reporting.
+- [ ] Damaged item reporting.
+
+Allow vendors to configure which delivery, setup and collection services they offer.
+
+# PART 13 — RENTAL PROTECTION AND TRUST
+
+Trust is essential when customers rent expensive physical equipment.
+
+- [ ] Verified vendors.
+- [ ] Verified customer accounts.
+- [ ] Vendor reviews.
+- [ ] Product reviews.
+- [ ] Booking records.
+- [ ] Rental agreements.
+- [ ] Digital booking contracts.
+- [ ] Terms and conditions acceptance.
+- [ ] Security deposit records.
+- [ ] Item condition photographs before dispatch.
+- [ ] Item condition photographs upon return.
+- [ ] Damage reporting.
+- [ ] Missing item reporting.
+- [ ] Dispute resolution.
+- [ ] Refund policies.
+- [ ] Cancellation policies.
+- [ ] Vendor complaint reporting.
+- [ ] Customer complaint reporting.
+- [ ] Fraud monitoring.
+- [ ] Booking audit trail.
+- [ ] Administrative intervention.
+
+Implement clear policies for damaged, missing, late-returned and disputed rental equipment.
+
+# PART 14 — COMMUNICATION AND NOTIFICATIONS
+
+- [ ] In-app notifications.
+- [ ] Email notifications.
+- [ ] SMS notifications.
+- [ ] WhatsApp notifications where integrated.
+- [ ] Booking request alerts.
+- [ ] Booking confirmation alerts.
+- [ ] Payment confirmation alerts.
+- [ ] Payment failure alerts.
+- [ ] Upcoming event reminders.
+- [ ] Delivery reminders.
+- [ ] Collection reminders.
+- [ ] Return reminders.
+- [ ] Late return notifications.
+- [ ] Refund notifications.
+- [ ] Vendor payout notifications.
+- [ ] Customer support notifications.
+- [ ] Notification preferences.
+
+**Messaging**
+- [ ] Customer-to-vendor messaging.
+- [ ] Booking-specific conversations.
+- [ ] Product enquiries.
+- [ ] Quotation requests.
+- [ ] Image attachments.
+- [ ] Conversation history.
+- [ ] Unread message indicators.
+- [ ] Message notifications.
+
+# PART 15 — ADMINISTRATOR DASHBOARD
+
+Create a comprehensive central administration system.
+
+**Platform overview**
+- [ ] Total customers.
+- [ ] Total vendors.
+- [ ] Verified vendors.
+- [ ] Total products.
+- [ ] Active listings.
+- [ ] Total bookings.
+- [ ] Completed bookings.
+- [ ] Cancelled bookings.
+- [ ] Total transaction value.
+- [ ] Platform revenue.
+- [ ] Outstanding payments.
+- [ ] Refund statistics.
+
+**Customer management**
+- [ ] View customers.
+- [ ] Edit customer records.
+- [ ] Suspend accounts.
+- [ ] Restore accounts.
+- [ ] Review complaints.
+- [ ] View customer bookings.
+
+**Vendor management**
+- [ ] View vendors.
+- [ ] Approve vendors.
+- [ ] Reject vendors.
+- [ ] Verify businesses.
+- [ ] Suspend vendors.
+- [ ] Manage vendor listings.
+- [ ] Review vendor performance.
+
+**Marketplace management**
+- [ ] Manage categories.
+- [ ] Manage subcategories.
+- [ ] Manage featured products.
+- [ ] Manage featured vendors.
+- [ ] Manage promotional campaigns.
+- [ ] Manage discount codes.
+- [ ] Moderate reviews.
+- [ ] Moderate listings.
+- [ ] Manage homepage content.
+
+**Financial administration**
+- [ ] Manage commissions.
+- [ ] View transactions.
+- [ ] Manage refunds.
+- [ ] Manage payouts.
+- [ ] View financial reports.
+- [ ] Export transaction records.
+
+**Platform configuration**
+- [ ] General settings.
+- [ ] Currency settings.
+- [ ] Tax settings.
+- [ ] Commission settings.
+- [ ] Payment settings.
+- [ ] Booking policies.
+- [ ] Cancellation policies.
+- [ ] Notification settings.
+- [ ] Delivery settings.
+- [ ] User permissions.
+- [ ] Audit logs.
+
+# PART 16 — CUSTOMER SUPPORT
+
+- [ ] Help centre.
+- [ ] Frequently asked questions.
+- [ ] Contact support.
+- [ ] Support ticket creation.
+- [ ] Ticket status tracking.
+- [ ] Booking-related support.
+- [ ] Payment-related support.
+- [ ] Refund enquiries.
+- [ ] Vendor disputes.
+- [ ] Return and damage disputes.
+- [ ] Support agent dashboard.
+- [ ] Internal support notes.
+- [ ] Ticket assignment.
+- [ ] Ticket resolution.
+
+# PART 17 — MARKETING AND MARKETPLACE GROWTH
+
+- [ ] Promotional codes.
+- [ ] Referral programme.
+- [ ] Customer referral rewards.
+- [ ] Vendor referral programme.
+- [ ] Featured listings.
+- [ ] Sponsored products.
+- [ ] Sponsored vendors.
+- [ ] Promotional banners.
+- [ ] Special offers.
+- [ ] Discount campaigns.
+- [ ] Abandoned cart reminders.
+- [ ] Wishlist reminders.
+- [ ] Email marketing integration.
+- [ ] Customer segmentation.
+- [ ] Marketing analytics.
+- [ ] Affiliate programme architecture.
+
+# PART 18 — ANALYTICS AND REPORTING
+
+**Platform analytics**
+- [ ] Revenue analytics.
+- [ ] Booking analytics.
+- [ ] Customer acquisition.
+- [ ] Vendor acquisition.
+- [ ] Conversion rates.
+- [ ] Popular categories.
+- [ ] Popular products.
+- [ ] Search analytics.
+- [ ] Failed booking analysis.
+- [ ] Cancellation analysis.
+
+**Vendor analytics**
+- [ ] Product views.
+- [ ] Product enquiries.
+- [ ] Booking conversion.
+- [ ] Revenue by product.
+- [ ] Inventory utilisation.
+- [ ] Most rented items.
+- [ ] Underperforming inventory.
+- [ ] Customer ratings.
+- [ ] Repeat customers.
+
+Provide date filters and downloadable reports.
+
+# PART 19 — UI/UX AND DESIGN QUALITY
+
+The marketplace must feel like a premium modern digital product.
+
+- [ ] Consistent design system.
+- [ ] Responsive desktop experience.
+- [ ] Responsive tablet experience.
+- [ ] Responsive mobile experience.
+- [ ] Beautiful product cards.
+- [ ] Consistent spacing.
+- [ ] Professional typography.
+- [ ] Premium iconography.
+- [ ] Carefully designed colour system.
+- [ ] Light mode.
+- [ ] Dark mode.
+- [ ] Smooth theme transitions.
+- [ ] Beautiful loading states.
+- [ ] Skeleton loaders.
+- [ ] Empty states.
+- [ ] Error states.
+- [ ] Success states.
+- [ ] Confirmation dialogs.
+- [ ] Accessible forms.
+- [ ] Keyboard navigation.
+- [ ] Accessible colour contrast.
+- [ ] Smooth page transitions.
+- [ ] Responsive navigation.
+- [ ] Professional animations.
+- [ ] Consistent button behaviour.
+- [ ] Clear booking progress indicators.
+
+Avoid clutter, excessive gradients, unnecessary animations and generic template-looking components.
+
+Every interface should feel intentionally designed.
+
+# PART 20 — TECHNICAL ARCHITECTURE AND SECURITY
+
+- [ ] Proper database architecture.
+- [ ] Relational data integrity.
+- [ ] Secure authentication.
+- [ ] Role-based access control.
+- [ ] Customer permissions.
+- [ ] Vendor permissions.
+- [ ] Administrator permissions.
+- [ ] Secure API endpoints.
+- [ ] Server-side validation.
+- [ ] Input sanitisation.
+- [ ] Rate limiting.
+- [ ] Secure file uploads.
+- [ ] Image optimisation.
+- [ ] Product image storage.
+- [ ] Database backups.
+- [ ] Error logging.
+- [ ] Application monitoring.
+- [ ] Transaction logging.
+- [ ] Payment webhook verification.
+- [ ] Booking concurrency protection.
+- [ ] Database transaction safety.
+- [ ] Protection against duplicate payments.
+- [ ] Protection against duplicate bookings.
+- [ ] Privacy controls.
+- [ ] Data deletion procedures.
+- [ ] Audit logging.
+
+# PART 21 — SEO AND PERFORMANCE
+
+- [ ] SEO-friendly URLs.
+- [ ] Product metadata.
+- [ ] Category metadata.
+- [ ] Vendor storefront metadata.
+- [ ] Open Graph metadata.
+- [ ] Structured data where appropriate.
+- [ ] Sitemap.
+- [ ] Robots.txt.
+- [ ] Canonical URLs.
+- [ ] Image alt descriptions.
+- [ ] Optimised images.
+- [ ] Lazy loading.
+- [ ] Fast page loading.
+- [ ] Efficient database queries.
+- [ ] Caching strategy.
+- [ ] Mobile performance optimisation.
+- [ ] Core Web Vitals optimisation.
+- [ ] Error monitoring.
+
+# PART 22 — TESTING AND QUALITY ASSURANCE
+
+Do not consider a feature complete simply because its interface exists.
+
+Every feature must have working functionality.
+
+- [ ] Authentication tests.
+- [ ] Customer registration tests.
+- [ ] Vendor registration tests.
+- [ ] Product creation tests.
+- [ ] Product editing tests.
+- [ ] Search tests.
+- [ ] Filter tests.
+- [ ] Availability tests.
+- [ ] Booking conflict tests.
+- [ ] Pricing calculation tests.
+- [ ] Checkout tests.
+- [ ] Payment tests.
+- [ ] Refund tests.
+- [ ] Vendor dashboard tests.
+- [ ] Admin dashboard tests.
+- [ ] Delivery workflow tests.
+- [ ] Return workflow tests.
+- [ ] Notification tests.
+- [ ] Permission tests.
+- [ ] Mobile responsiveness tests.
+- [ ] Dark mode tests.
+- [ ] Accessibility tests.
+- [ ] End-to-end customer journey tests.
+
+Test the complete journey:
+
+Customer registers → Searches for equipment → Selects rental dates → Adds products to cart → Checks out → Pays → Receives confirmation → Vendor prepares order → Equipment is delivered → Customer uses equipment → Equipment is collected → Return is inspected → Booking is completed.
+
+---
+
+# EXECUTION PROTOCOL — MANDATORY
+
+After auditing the application, create a concise implementation plan.
+
+Organise the work into these priorities:
+
+**PHASE 1 — Core marketplace**
+Authentication, customer accounts, vendor accounts, product listings, categories, search and product pages.
+
+**PHASE 2 — Rental engine**
+Inventory, availability, booking calendars, pricing, cart and checkout.
+
+**PHASE 3 — Operations**
+Vendor dashboard, delivery, collection, returns and rental protection.
+
+**PHASE 4 — Financial systems**
+Payments, deposits, refunds, commissions and payouts.
+
+**PHASE 5 — Marketplace management**
+Admin dashboard, customer support, notifications, reviews and moderation.
+
+**PHASE 6 — Growth and optimisation**
+Marketing, analytics, SEO, performance, accessibility and advanced UI/UX.
+
+You may adjust the order where technical dependencies require it.
+
+## NON-NEGOTIABLE IMPLEMENTATION RULES
+
+1. Do not stop after creating the implementation plan.
+2. Begin implementation immediately.
+3. Work sequentially through the phases.
+4. Complete one feature before moving to the next wherever dependencies allow.
+5. Do not leave placeholder buttons.
+6. Do not leave non-functional navigation.
+7. Do not create fake data as a substitute for actual backend functionality.
+8. Do not claim an integration is complete when it is not.
+9. Do not silently skip difficult features.
+10. Do not break existing functionality.
+11. Do not overwrite existing user data.
+12. Maintain consistent UI/UX throughout the application.
+13. Reuse existing components and architecture where appropriate.
+14. Create database migrations when required.
+15. Run tests after each significant implementation.
+16. Fix errors before proceeding.
+17. Keep a persistent implementation checklist and update it as work progresses.
+18. Document external credentials or third-party approvals that are genuinely required.
+
+If a feature depends on an unavailable external API or business account, implement everything possible locally, create the integration adapter, add configuration requirements and document the exact remaining external dependency. Continue working on other features.
+
+## FINAL COMPLETION REQUIREMENT
+
+Do not declare the project finished simply because all the pages have been created.
+
+The project is complete only when:
+
+- All applicable checklist items have been implemented.
+- Customer workflows function.
+- Vendor workflows function.
+- Administrator workflows function.
+- Rental availability and booking logic work correctly.
+- Payments and financial calculations are implemented and verified to the extent permitted by available integrations.
+- The application is responsive.
+- Light and dark appearances work.
+- Critical automated tests pass.
+- No critical application errors remain.
+
+At the end, produce a completion report showing:
+
+1. Features implemented.
+2. Features improved.
+3. Features tested.
+4. Features still blocked by external dependencies.
+5. Known limitations.
+6. Remaining issues, if any.
+
+**START NOW. AUDIT THE EXISTING APPLICATION, WRITE YOUR SHORT IMPLEMENTATION PLAN, AND IMMEDIATELY BEGIN EXECUTING IT. DO NOT WAIT FOR ANOTHER PROMPT FROM ME. CONTINUE UNTIL EVERY APPLICABLE FEATURE HAS BEEN IMPLEMENTED AND VERIFIED.**
