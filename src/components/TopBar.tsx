@@ -1,8 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   Bell,
   Heart,
-  Keyboard,
   LogIn,
   LogOut,
   MapPin,
@@ -10,7 +9,6 @@ import {
   Moon,
   Palette,
   ShoppingBag,
-  Store,
   Sun,
   X,
 } from 'lucide-react';
@@ -18,7 +16,6 @@ import { useFirebaseAuth } from '../context/FirebaseAuthContext';
 import { SellerStudioTab, useMarketplace } from '../context/MarketplaceContext';
 import { AtelierBrandMark } from './AtelierBrandMark';
 import { NotificationCenterModal } from './NotificationCenterModal';
-import { ShortcutsHelpModal } from './ShortcutsHelpModal';
 
 export const TopBar: React.FC = () => {
   const {
@@ -45,14 +42,11 @@ export const TopBar: React.FC = () => {
   } = useMarketplace();
 
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
-  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const notificationsTriggerRef = useRef<HTMLButtonElement>(null);
-  const shortcutsTriggerRef = useRef<HTMLButtonElement>(null);
 
   const closeNotifications = useCallback(() => setIsNotificationOpen(false), []);
-  const closeShortcuts = useCallback(() => setIsShortcutsOpen(false), []);
 
   const readyQuotesCount = quoteRequests.filter(
     (q) => q.vendorId === activeVendorId && q.status === 'quote_ready'
@@ -81,23 +75,6 @@ export const TopBar: React.FC = () => {
     setIsMobileMenuOpen(false);
   };
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== '?' || event.metaKey || event.ctrlKey || event.altKey)
-        return;
-      const target = event.target as HTMLElement | null;
-      if (
-        target?.isContentEditable ||
-        ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName ?? '')
-      )
-        return;
-      event.preventDefault();
-      setIsShortcutsOpen(true);
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, []);
-
   const isHomeActive = activeView === 'home';
   const isCatalogActive =
     activeView === 'catalog' ||
@@ -112,7 +89,7 @@ export const TopBar: React.FC = () => {
       <header className="no-print sticky top-0 z-40 w-full border-b border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827]">
         <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6">
           {/* Left: Brand Wordmark & City */}
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex shrink-0 items-center gap-2.5">
             <button
               type="button"
               onClick={() => handleNav('home')}
@@ -122,7 +99,7 @@ export const TopBar: React.FC = () => {
               <span>Atelier Pavilion</span>
             </button>
 
-            <span className="hidden xl:inline-flex items-center gap-1 rounded-[var(--ap-radius-sm,4px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#090D16] px-2 py-0.5 text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">
+            <span className="hidden md:inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[var(--ap-radius-sm,4px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#090D16] px-2 py-0.5 text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">
               <MapPin className="h-3 w-3 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
               <span>Nairobi</span>
             </span>
@@ -211,28 +188,6 @@ export const TopBar: React.FC = () => {
                 )}
               </button>
 
-              <button
-                type="button"
-                onClick={() => handleNav('seller_studio', 'dashboard')}
-                className="ml-1 inline-flex items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#090D16] px-3 py-1.5 text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] hover:border-[#0F766E] hover:text-[#0F766E] dark:hover:border-[#14B8A6] dark:hover:text-[#2DD4BF] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-              >
-                <Store className="h-3.5 w-3.5 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
-                <span>Seller Studio</span>
-                {activeVendorAlertCount > 0 && (
-                  <span className="inline-flex items-center rounded-full bg-[#D97706] px-1.5 py-0.2 font-mono text-[10px] font-bold text-white tabular-nums">
-                    {activeVendorAlertCount}
-                  </span>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleNav('superadmin')}
-                className="ml-1 inline-flex items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#090D16] px-3 py-1.5 text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] hover:border-[#0F766E] hover:text-[#0F766E] dark:hover:border-[#14B8A6] dark:hover:text-[#2DD4BF] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-              >
-                Superadmin
-              </button>
-
               <a
                 href="/design"
                 onClick={(e) => {
@@ -263,17 +218,6 @@ export const TopBar: React.FC = () => {
                 </span>
               </button>
             )}
-
-            {/* Keyboard shortcuts */}
-            <button
-              ref={shortcutsTriggerRef}
-              type="button"
-              onClick={() => setIsShortcutsOpen(true)}
-              aria-label="Keyboard shortcuts"
-              className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-[var(--ap-radius-md,8px)] border border-transparent text-[#475569] dark:text-[#94A3B8] hover:border-[#E2E8F0] hover:bg-[#F1F5F9] hover:text-[#0F172A] dark:hover:border-[#1F2937] dark:hover:bg-[#1F2937] dark:hover:text-[#F8FAFC] transition-colors cursor-pointer"
-            >
-              <Keyboard className="h-4 w-4" aria-hidden="true" />
-            </button>
 
             {/* Notifications */}
             <button
@@ -451,21 +395,6 @@ export const TopBar: React.FC = () => {
             >
               Become a supplier
             </button>
-            <button
-              type="button"
-              onClick={() => handleNav('seller_studio', 'dashboard')}
-              className="flex w-full items-center justify-between rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#090D16] px-3.5 py-2.5 text-left text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] cursor-pointer"
-            >
-              <span className="inline-flex items-center gap-1.5">
-                <Store className="h-3.5 w-3.5 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
-                Seller Studio
-              </span>
-              {activeVendorAlertCount > 0 && (
-                <span className="rounded-full bg-[#D97706] px-2 py-0.5 font-mono text-[10px] font-bold text-white">
-                  {activeVendorAlertCount}
-                </span>
-              )}
-            </button>
             <a
               href="/design"
               onClick={(e) => {
@@ -525,11 +454,6 @@ export const TopBar: React.FC = () => {
         isOpen={isNotificationOpen}
         onClose={closeNotifications}
         returnFocusRef={notificationsTriggerRef}
-      />
-      <ShortcutsHelpModal
-        isOpen={isShortcutsOpen}
-        onClose={closeShortcuts}
-        returnFocusRef={shortcutsTriggerRef}
       />
     </>
   );

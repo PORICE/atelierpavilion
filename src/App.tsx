@@ -329,7 +329,7 @@ const AppShell: React.FC = () => {
                 href="/superadmino"
                 className="font-medium hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors cursor-pointer"
               >
-                Admin
+                Super Admin
               </a>
             </div>
           </div>
