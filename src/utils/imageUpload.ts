@@ -56,7 +56,7 @@ export async function readAndResizeImageFile(
  }
 
  if (options.mimeType === 'image/jpeg') {
- ctx.fillStyle = '#FAF7F2';
+ ctx.fillStyle = '#FFFFFF';
  ctx.fillRect(0, 0, targetWidth, targetHeight);
  }
 

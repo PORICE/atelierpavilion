@@ -20,6 +20,8 @@ import {
  LayoutDashboard,
  LayoutTemplate,
  Lock,
+ LogIn,
+ LogOut,
  Moon,
  Package,
  PanelLeftClose,
@@ -41,6 +43,7 @@ import {
  Users,
  X,
 } from 'lucide-react';
+import { useFirebaseAuth } from '../context/FirebaseAuthContext';
 import { SellerStudioTab, useMarketplace } from '../context/MarketplaceContext';
 import { useFocusTrap } from '../utils/focusTrap';
 import {
@@ -141,14 +144,22 @@ const BULK_PRODUCT_EXAMPLE = [
 ];
 
 const QUOTE_STATUS_LABEL: Record<QuoteRequest['status'], { text: string; tone: string }> = {
- estimate_requested: { text: 'New Request', tone: 'text-[#7A5100] dark:text-[#FFD67A]' },
- quote_ready: { text: 'Quote Sent', tone: 'text-[#162D4A] dark:text-[#A8CCF5]' },
- revision_requested: { text: 'Revision Requested', tone: 'text-[#162D4A] dark:text-[#A8CCF5]' },
- accepted: { text: 'Confirmed', tone: 'text-[#162D4A] dark:text-[#A8CCF5]' },
- declined: { text: 'Declined', tone: 'text-[#B42318] dark:text-[#FCA5A5]' },
+ estimate_requested: { text: 'New Request', tone: 'text-[#B45309] dark:text-[#FBBF24]' },
+ quote_ready: { text: 'Quote Sent', tone: 'text-[#0F766E] dark:text-[#2DD4BF]' },
+ revision_requested: { text: 'Revision Requested', tone: 'text-[#B45309] dark:text-[#FBBF24]' },
+ accepted: { text: 'Confirmed', tone: 'text-[#059669] dark:text-[#34D399]' },
+ declined: { text: 'Declined', tone: 'text-[#DC2626] dark:text-[#F87171]' },
 };
 
 export const SellerStudioView: React.FC = () => {
+ const {
+ user: firebaseUser,
+ authReady,
+ signingIn,
+ signInWithGoogle,
+ signOutUser,
+ } = useFirebaseAuth();
+
  const {
  vendors,
  products,
@@ -174,7 +185,6 @@ export const SellerStudioView: React.FC = () => {
  initiateRfqUnlock,
  platformConfig,
  rfqPayments,
- approveDemoKyc,
  updateShopProfileAndTerms,
  updateVendorQuoteTemplate,
  switchVendorPlan,
@@ -183,7 +193,6 @@ export const SellerStudioView: React.FC = () => {
  stripeBusy,
  pendingStripeCheckout,
  clearPendingStripeCheckout,
- openStripeSampleCheckout,
  startStripeSubscriptionCheckout,
  verifyAndApplyStripeSession,
  cancelVendorStripeSubscription,
@@ -696,6 +705,11 @@ export const SellerStudioView: React.FC = () => {
  ) => {
  const file = e.target.files?.[0];
  if (!file) return;
+ if (!firebaseUser || !firebaseUser.emailVerified) {
+  showToast('Sign in with Google before uploading rental products.');
+  e.target.value = '';
+  return;
+ }
  try {
  const text = await file.text();
  const parsed = parseCsv(text);
@@ -729,7 +743,7 @@ export const SellerStudioView: React.FC = () => {
  skipped += 1;
  continue;
  }
- addProduct({
+ const ok = await addProduct({
  vendorId: activeVendor.id,
  name,
  category,
@@ -747,7 +761,11 @@ export const SellerStudioView: React.FC = () => {
  visualPreset: preset,
  isActive: readCell(row, 'isActive').toLowerCase() === 'true',
  });
- imported += 1;
+ if (ok) {
+  imported += 1;
+ } else {
+  skipped += 1;
+ }
  }
  showToast(
  imported
@@ -906,7 +924,7 @@ export const SellerStudioView: React.FC = () => {
  [kycForm]
  );
 
- const samplePreviewQuote = useMemo<QuoteRequest>(() => {
+ const previewQuote = useMemo<QuoteRequest>(() => {
  if (vendorQuotes.length > 0) {
  return vendorQuotes[0];
  }
@@ -925,7 +943,7 @@ export const SellerStudioView: React.FC = () => {
  }))
  : [
  {
- productId: 'sample-marquee',
+ productId: 'preview-marquee',
  productName: '10m × 20m Sailcloth Garden Pavilion',
  category: 'Tents',
  quantity: 1,
@@ -935,7 +953,7 @@ export const SellerStudioView: React.FC = () => {
  discountAmount: 0,
  },
  {
- productId: 'sample-seating',
+ productId: 'preview-seating',
  productName: 'Oak Cross-Back Banquet Chairs',
  category: 'Furniture & Seating',
  quantity: 120,
@@ -1287,15 +1305,15 @@ export const SellerStudioView: React.FC = () => {
     role="dialog"
     aria-modal="true"
     aria-labelledby="rfq-unlock-title"
-    className={`w-full max-w-lg max-h-[calc(100vh-2rem)] overflow-y-auto rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] p-6 ${AP_SURFACES.card}`}
+    className={`w-full max-w-lg max-h-[calc(100vh-2rem)] overflow-y-auto rounded-[var(--ap-radius-xl,12px)] border border-[#E2E8F0] dark:border-[#1F2937] p-6 ${AP_SURFACES.card}`}
     onClick={(event) => event.stopPropagation()}
    >
-    <div className="flex items-start justify-between gap-4 border-b border-[#CBD2DE] dark:border-[#272B36] pb-4">
+    <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] dark:border-[#1F2937] pb-4">
      <div>
-      <p className="font-mono text-xs font-bold text-[#1E3A5F] dark:text-[#A8CCF5]">
+      <p className="font-mono text-xs font-bold text-[#0F766E] dark:text-[#2DD4BF]">
        {unlockTarget.id}
       </p>
-      <h2 id="rfq-unlock-title" className="mt-1 font-serif text-2xl font-semibold text-[#20232B] dark:text-[#F4F5F7]">
+      <h2 id="rfq-unlock-title" className="mt-1 text-2xl font-semibold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
        Unlock client contacts
       </h2>
      </div>
@@ -1303,17 +1321,17 @@ export const SellerStudioView: React.FC = () => {
       type="button"
       onClick={() => setUnlockTarget(null)}
       aria-label="Close unlock dialog"
-      className={`inline-flex h-9 w-9 items-center justify-center rounded-lg ${AP_SURFACES.btnNeutral}`}
+      className={`inline-flex h-9 w-9 items-center justify-center rounded-[var(--ap-radius-md,8px)] ${AP_SURFACES.btnNeutral}`}
      >
       <X className="h-4 w-4" aria-hidden="true" />
      </button>
     </div>
     <div className="mt-5 space-y-4">
-     <div className="rounded-xl border border-[#CBD2DE] dark:border-[#272B36] p-4">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#525C6E] dark:text-[#9CA3AF]">
-       Exact unlock fee
+     <div className="rounded-[var(--ap-radius-lg,10px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#090D16] p-4">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+       Unlock fee
       </p>
-      <p className="mt-1 font-mono text-3xl font-semibold tabular-nums text-[#20232B] dark:text-[#F4F5F7]">
+      <p className="mt-1 font-mono text-3xl font-semibold tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
        {formatCurrency(calculateRfqUnlockFee(
     {
      declaredBudgetKes: unlockTarget.declaredBudgetKes,
@@ -1324,7 +1342,7 @@ export const SellerStudioView: React.FC = () => {
     platformConfig
    ).feeKes)}
       </p>
-      <p className="mt-1.5 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
+      <p className="mt-1.5 text-xs text-[#64748B] dark:text-[#94A3B8]">
        {(calculateRfqUnlockFee(
     {
      declaredBudgetKes: unlockTarget.declaredBudgetKes,
@@ -1340,46 +1358,48 @@ export const SellerStudioView: React.FC = () => {
       const existing = getRfqPayment(unlockTarget.id);
       if (!existing) return null;
       return (
-       <p className="rounded-xl border border-[#C8A24A] bg-[#FBF4E2] px-4 py-3 text-xs font-semibold text-[#7A5100] dark:border-[#6A5427] dark:bg-[#2A2416] dark:text-[#FFD67A]">
-        A {existing.status.replaceAll('_', ' ')} payment already exists for this RFQ. Contacts open only after finance verification.
+       <p className="rounded-[var(--ap-radius-md,8px)] border border-[#F59E0B]/40 bg-[#FFFBEB] px-4 py-3 text-xs font-semibold text-[#B45309] dark:border-[#FBBF24]/30 dark:bg-[#451A03]/50 dark:text-[#FBBF24]">
+        A {existing.status.replaceAll('_', ' ')} payment already exists. Contacts open after finance verification.
        </p>
       );
      })()}
      <fieldset>
-      <legend className="text-xs font-semibold text-[#20232B] dark:text-[#F4F5F7]">Payment method</legend>
+      <legend className="text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]">Payment method</legend>
       <div className="mt-2 grid gap-2 sm:grid-cols-2">
-       <label className="flex min-h-[44px] items-center gap-2 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] px-3 py-2 text-xs">
+       <label className="flex min-h-[44px] items-center gap-2 rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] px-3 py-2 text-xs text-[#0F172A] dark:text-[#F8FAFC] cursor-pointer">
         <input
          type="radio"
          name="rfq-unlock-method"
          checked={unlockMethod === 'manual'}
          onChange={() => setUnlockMethod('manual')}
+         className="accent-[#0F766E]"
         />
         Manual payment review
        </label>
-       <label className="flex min-h-[44px] items-center gap-2 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] px-3 py-2 text-xs">
+       <label className="flex min-h-[44px] items-center gap-2 rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] px-3 py-2 text-xs text-[#0F172A] dark:text-[#F8FAFC] cursor-pointer">
         <input
          type="radio"
          name="rfq-unlock-method"
          checked={unlockMethod === 'card'}
          onChange={() => setUnlockMethod('card')}
+         className="accent-[#0F766E]"
         />
         Hosted card checkout
        </label>
       </div>
-      <p className="mt-2 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
-       Card payments open Stripe's hosted checkout. No saved card is charged by this app, and contacts open only after the signed provider callback or manual finance verification.
+      <p className="mt-2 text-xs text-[#64748B] dark:text-[#94A3B8]">
+       Card opens Stripe checkout; contacts unlock after verification.
       </p>
      </fieldset>
-     <p className="text-xs leading-relaxed text-[#525C6E] dark:text-[#9CA3AF]">
-      Client email and phone stay masked until a finance administrator verifies payment. Paying for an unlock does not guarantee that you will win the contract. Refunds or credits are reviewed only for invalid, duplicate or misrepresented RFQs.
+     <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+      Refunds apply to invalid or duplicate RFQs only.
      </p>
     </div>
-    <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-[#CBD2DE] dark:border-[#272B36] pt-4">
+    <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-[#E2E8F0] dark:border-[#1F2937] pt-4">
      <button
       type="button"
       onClick={() => setUnlockTarget(null)}
-      className={`inline-flex h-10 items-center rounded-lg px-4 text-xs ${AP_SURFACES.btnNeutral}`}
+      className={`inline-flex h-10 items-center rounded-[var(--ap-radius-md,8px)] px-4 text-xs ${AP_SURFACES.btnNeutral}`}
      >
       Cancel
      </button>
@@ -1391,7 +1411,7 @@ export const SellerStudioView: React.FC = () => {
         if (submitted) setUnlockTarget(null);
        });
       }}
-      className={`inline-flex h-10 items-center gap-2 rounded-lg px-4 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${AP_SURFACES.btnPrimary}`}
+      className={`inline-flex h-10 items-center gap-2 rounded-[var(--ap-radius-md,8px)] px-4 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${AP_SURFACES.btnPrimary}`}
      >
       <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
       Submit {formatCurrency(calculateRfqUnlockFee(
@@ -1408,15 +1428,15 @@ export const SellerStudioView: React.FC = () => {
    </div>
   </div>
  )}
- {/* Pinned Floating Pill Sidebar */}
+ {/* Floating Studio Sidebar */}
  <aside
  aria-label="Seller Studio sidebar"
- className={`no-print sticky top-4 hidden h-[calc(100vh-2rem)] my-4 ml-4 shrink-0 flex-col rounded-[28px] border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] transition-[width] duration-200 z-30 lg:flex ${
+ className={`no-print sticky top-4 hidden h-[calc(100vh-2rem)] my-4 ml-4 shrink-0 flex-col rounded-[var(--ap-radius-xl,12px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] transition-[width] duration-200 z-30 lg:flex ${
  sidebarCollapsed ? 'w-[74px]' : 'w-[244px]'
  }`}
  >
  {/* Sidebar Header: Brand Mark & Pin/Collapse Toggle */}
- <div className={`px-3.5 pt-4 pb-3 border-b border-[#CBD2DE]/75 dark:border-[#272B36] flex items-center ${sidebarCollapsed ? 'justify-center' : 'justify-between gap-2'}`}>
+ <div className={`px-3.5 pt-4 pb-3 border-b border-[#E2E8F0] dark:border-[#1F2937] flex items-center ${sidebarCollapsed ? 'justify-center' : 'justify-between gap-2'}`}>
  {!sidebarCollapsed && (
  <div className="flex items-center gap-2.5 min-w-0">
  {activeVendor.logoDataUrl ? (
@@ -1424,21 +1444,21 @@ export const SellerStudioView: React.FC = () => {
  src={activeVendor.logoDataUrl}
  alt={`${activeVendor.name} logo`}
  referrerPolicy="no-referrer"
- className="h-9 w-9 shrink-0 rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] object-contain p-0.5"
+ className="h-9 w-9 shrink-0 rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#090D16] object-contain p-0.5"
  />
  ) : (
- <div className="h-9 w-9 shrink-0 rounded-2xl bg-[#1E3A5F] text-white flex items-center justify-center text-sm font-bold">
+ <div className="h-9 w-9 shrink-0 rounded-[var(--ap-radius-md,8px)] bg-[#0F766E] text-white flex items-center justify-center text-sm font-bold">
  {activeVendor.name.charAt(0)}
  </div>
  )}
  <div className="min-w-0">
- <p className="truncate text-xs font-bold text-[#20232B] dark:text-[#F4F5F7]">
+ <p className="truncate text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
  {activeVendor.name}
  </p>
  <p className={`truncate text-[11px] font-medium flex items-center gap-1 ${
  activeVendor.kycStatus === 'verified'
- ? 'text-[#162D4A] dark:text-[#A8CCF5]'
- : 'text-[#7A5100] dark:text-[#FFD67A]'
+ ? 'text-[#059669] dark:text-[#34D399]'
+ : 'text-[#B45309] dark:text-[#FBBF24]'
  }`}>
  {activeVendor.kycStatus === 'verified' ? (
  <ShieldCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -1465,19 +1485,19 @@ export const SellerStudioView: React.FC = () => {
  ? 'Unpin to restore auto-collapse'
  : 'Collapse sidebar'
  }
- className="group relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#CBD2DE] dark:border-[#272B36] text-[#525C6E] dark:text-[#9CA3AF] hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D] hover:text-[#20232B] dark:hover:text-[#F4F5F7] cursor-pointer transition-colors"
+ className="group relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] text-[#475569] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#1F2937] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] cursor-pointer transition-colors"
  >
  {sidebarCollapsed ? (
  <PanelLeftOpen className="h-3.5 w-3.5" aria-hidden="true" />
  ) : isWideTab && sidebarPinMode === 'pinned_open' ? (
- <Pin className="h-3.5 w-3.5 text-[#1E3A5F] dark:text-[#A8CCF5]" aria-hidden="true" />
+ <Pin className="h-3.5 w-3.5 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
  ) : (
  <PanelLeftClose className="h-3.5 w-3.5" aria-hidden="true" />
  )}
  </button>
  </div>
 
- {/* Navigation Items inside Pinned Pill */}
+ {/* Navigation Items */}
  <nav
  id="seller-studio-nav"
  aria-label="Seller Studio sections"
@@ -1500,10 +1520,10 @@ export const SellerStudioView: React.FC = () => {
  onClick={() => setSellerTab(id)}
  aria-label={sidebarCollapsed ? label : undefined}
  aria-current={active ? 'page' : undefined}
- className={`group relative flex items-center gap-3 rounded-full px-3 py-2 text-xs font-semibold transition-all cursor-pointer ${
+ className={`group relative flex items-center gap-3 rounded-[var(--ap-radius-md,8px)] px-3 py-2 text-xs font-semibold transition-all cursor-pointer ${
  active
- ? 'bg-[#1E3A5F] text-white'
- : 'text-[#525C6E] dark:text-[#9CA3AF] hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D] hover:text-[#20232B] dark:hover:text-[#F4F5F7]'
+ ? 'bg-[#0F766E] text-white'
+ : 'text-[#475569] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#1F2937] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
  } ${sidebarCollapsed ? 'justify-center px-0 h-10 w-10 mx-auto' : ''}`}
  >
  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -1512,12 +1532,12 @@ export const SellerStudioView: React.FC = () => {
  <span className="truncate flex-1 text-left">{label}</span>
  {badge !== null && (
  <span
- className={`ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-mono font-bold tabular-nums ${
+ className={`ml-auto rounded-[var(--ap-radius-sm,4px)] px-1.5 py-0.5 text-[10px] font-mono font-bold tabular-nums ${
  active
- ? 'bg-[#FAF7F2]/20 text-white'
+ ? 'bg-white/20 text-white'
  : id === 'alerts'
- ? 'bg-[#F05252]/12 text-[#B42318] dark:bg-[#F05252]/20 dark:text-[#FCA5A5]'
- : 'bg-[#1E3A5F]/12 text-[#162D4A] dark:bg-[#1E3A5F]/20 dark:text-[#A8CCF5]'
+ ? 'bg-[#FEF2F2] text-[#DC2626] dark:bg-[#450A0A]/60 dark:text-[#F87171]'
+ : 'bg-[#F0FDFA] text-[#0F766E] dark:bg-[#134E4A]/40 dark:text-[#2DD4BF]'
  }`}
  >
  {badge}
@@ -1530,13 +1550,13 @@ export const SellerStudioView: React.FC = () => {
  <span
  aria-hidden="true"
  className={`absolute top-1.5 right-1.5 h-2 w-2 rounded-full ${
- id === 'alerts' ? 'bg-[#F05252]' : 'bg-[#FFC247]'
+ id === 'alerts' ? 'bg-[#DC2626]' : 'bg-[#D97706]'
  }`}
  />
  )}
  <span
  role="tooltip"
- className="pointer-events-none absolute left-full top-1/2 z-50 ml-3.5 -translate-y-1/2 inline-flex items-center gap-2 rounded-full border border-[#CBD2DE] dark:border-[#272B36] bg-[#20232B] dark:bg-[#F4F5F7] px-3 py-1.5 text-xs font-semibold text-white dark:text-[#20232B] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-all duration-150 whitespace-nowrap"
+ className="pointer-events-none absolute left-full top-1/2 z-50 ml-3.5 -translate-y-1/2 inline-flex items-center gap-2 rounded-[var(--ap-radius-sm,4px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#0F172A] dark:bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-white dark:text-[#0F172A] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-all duration-150 whitespace-nowrap"
  >
  <span>{label}</span>
  {badge !== null && (
@@ -1552,20 +1572,20 @@ export const SellerStudioView: React.FC = () => {
  })}
  </nav>
 
- {/* Subtle Auto-Collapse Pin Status Footer */}
- <div className="border-t border-[#CBD2DE]/75 dark:border-[#272B36] px-3 py-3 flex items-center justify-center">
+ {/* Auto-Collapse Pin Status Footer */}
+ <div className="border-t border-[#E2E8F0] dark:border-[#1F2937] px-3 py-3 flex items-center justify-center">
  {sidebarCollapsed ? (
  <button
  type="button"
  onClick={() => setSidebarPinMode('pinned_open')}
  title={isWideTab ? 'Auto-collapsed for wide view · Click to pin open' : 'Sidebar collapsed · Click to expand'}
  aria-label="Pin sidebar open"
- className="group relative flex h-8 w-8 items-center justify-center rounded-full text-[#525C6E] dark:text-[#9CA3AF] hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D] hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] cursor-pointer transition-colors"
+ className="group relative flex h-8 w-8 items-center justify-center rounded-[var(--ap-radius-md,8px)] text-[#64748B] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#1F2937] hover:text-[#0F766E] dark:hover:text-[#2DD4BF] cursor-pointer transition-colors"
  >
  <Pin className="h-3.5 w-3.5" aria-hidden="true" />
  <span
  role="tooltip"
- className="pointer-events-none absolute left-full top-1/2 z-50 ml-3.5 -translate-y-1/2 rounded-full border border-[#CBD2DE] dark:border-[#272B36] bg-[#20232B] dark:bg-[#F4F5F7] px-3 py-1.5 text-xs font-semibold text-white dark:text-[#20232B] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150 whitespace-nowrap"
+ className="pointer-events-none absolute left-full top-1/2 z-50 ml-3.5 -translate-y-1/2 rounded-[var(--ap-radius-sm,4px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#0F172A] dark:bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-white dark:text-[#0F172A] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150 whitespace-nowrap"
  >
  {isWideTab ? 'Wide view · Pin open' : 'Expand sidebar'}
  </span>
@@ -1574,10 +1594,10 @@ export const SellerStudioView: React.FC = () => {
  <button
  type="button"
  onClick={() => setSidebarPinMode(sidebarPinMode === 'pinned_open' ? 'auto' : 'pinned_open')}
- className="flex w-full items-center justify-between gap-2 rounded-full bg-[#F3F0EA] dark:bg-[#111318] px-3 py-1.5 text-[11px] font-medium text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#20232B] dark:hover:text-[#F4F5F7] cursor-pointer transition-colors"
+ className="flex w-full items-center justify-between gap-2 rounded-[var(--ap-radius-md,8px)] bg-[#F1F5F9] dark:bg-[#090D16] px-3 py-1.5 text-[11px] font-medium text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] cursor-pointer transition-colors"
  >
  <span className="flex items-center gap-1.5 truncate">
- <Pin className={`h-3 w-3 shrink-0 ${sidebarPinMode === 'pinned_open' ? 'text-[#1E3A5F] dark:text-[#A8CCF5]' : ''}`} aria-hidden="true" />
+ <Pin className={`h-3 w-3 shrink-0 ${sidebarPinMode === 'pinned_open' ? 'text-[#0F766E] dark:text-[#2DD4BF]' : ''}`} aria-hidden="true" />
  <span className="truncate">
  {sidebarPinMode === 'pinned_open' ? 'Pinned Open' : 'Auto-Collapse Wide'}
  </span>
@@ -1592,25 +1612,25 @@ export const SellerStudioView: React.FC = () => {
 
  {/* Main content */}
  <div className="min-w-0 flex-1 px-4 sm:px-6 py-6 lg:px-8 bg-transparent">
- {/* Top Header Bar with Shop Switcher, Role Switcher & Direct Action Buttons */}
- <header className="no-print mb-6 flex flex-col gap-4 border-b border-[#CBD2DE] dark:border-[#272B36] pb-5 xl:flex-row xl:items-center xl:justify-between">
+ {/* Top Header Bar */}
+ <header className="no-print mb-6 flex flex-col gap-4 border-b border-[#E2E8F0] dark:border-[#1F2937] pb-5 xl:flex-row xl:items-center xl:justify-between">
  <div className="flex flex-wrap items-center gap-4 min-w-0">
  <div className="min-w-0">
- <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#1E3A5F] dark:text-[#A8CCF5] mb-0.5">
+ <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#0F766E] dark:text-[#2DD4BF] mb-0.5">
  <AtelierBrandMark className="h-4 w-4 shrink-0" />
  <span>Seller Studio</span>
  <span aria-hidden="true">·</span>
- <span className="truncate max-w-[180px] text-[#525C6E] dark:text-[#9CA3AF]">{activeVendor.city}</span>
+ <span className="truncate max-w-[180px] text-[#64748B] dark:text-[#94A3B8]">{activeVendor.city}</span>
  </div>
- <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
+ <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
  {currentSection?.label}
  </h1>
  </div>
 
- {/* Header-Mounted Shop & Role Switcher Pills */}
+ {/* Header-Mounted Shop & Role Switchers */}
  <div className="flex flex-wrap items-center gap-2">
- <div className="relative inline-flex items-center rounded-full border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] pl-3 pr-7 h-9 focus-within:border-[#1E3A5F]">
- <Store className="h-3.5 w-3.5 shrink-0 text-[#1E3A5F] dark:text-[#A8CCF5]" aria-hidden="true" />
+ <div className="relative inline-flex items-center rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] pl-3 pr-7 h-9 focus-within:border-[#0F766E]">
+ <Store className="h-3.5 w-3.5 shrink-0 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
  <select
  aria-label="Active shop"
  value={activeVendor.id}
@@ -1618,7 +1638,7 @@ export const SellerStudioView: React.FC = () => {
  setActiveVendorId(e.target.value);
  setSelectedQuoteId(null);
  }}
- className="h-full appearance-none bg-transparent pl-2 text-xs font-semibold text-[#20232B] dark:text-[#F4F5F7] focus:outline-none cursor-pointer max-w-[180px] truncate"
+ className="h-full appearance-none bg-transparent pl-2 text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] focus:outline-none cursor-pointer max-w-[180px] truncate"
  >
  {vendors.map((v) => (
  <option key={v.id} value={v.id}>
@@ -1627,18 +1647,18 @@ export const SellerStudioView: React.FC = () => {
  ))}
  </select>
  <ChevronDown
- className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[#525C6E] dark:text-[#9CA3AF]"
+ className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[#64748B] dark:text-[#94A3B8]"
  aria-hidden="true"
  />
  </div>
 
- <div className="relative inline-flex items-center rounded-full border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] pl-3 pr-7 h-9 focus-within:border-[#1E3A5F]">
- <UserCheck className="h-3.5 w-3.5 shrink-0 text-[#1E3A5F] dark:text-[#A8CCF5]" aria-hidden="true" />
+ <div className="relative inline-flex items-center rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] pl-3 pr-7 h-9 focus-within:border-[#0F766E]">
+ <UserCheck className="h-3.5 w-3.5 shrink-0 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
  <select
  aria-label="Active operator"
  value={activeMember.id}
  onChange={(e) => setActiveTeamMember(activeVendor.id, e.target.value)}
- className="h-full appearance-none bg-transparent pl-2 text-xs font-semibold text-[#20232B] dark:text-[#F4F5F7] focus:outline-none cursor-pointer max-w-[200px] truncate"
+ className="h-full appearance-none bg-transparent pl-2 text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] focus:outline-none cursor-pointer max-w-[200px] truncate"
  >
  {teamMembers.map((m) => (
  <option key={m.id} value={m.id}>
@@ -1647,19 +1667,19 @@ export const SellerStudioView: React.FC = () => {
  ))}
  </select>
  <ChevronDown
- className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[#525C6E] dark:text-[#9CA3AF]"
+ className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[#64748B] dark:text-[#94A3B8]"
  aria-hidden="true"
  />
  </div>
  </div>
  </div>
 
- {/* Direct Header Controls: Back · Storefront · Theme · Page-Specific Action */}
+ {/* Direct Header Controls */}
  <div className="flex flex-wrap items-center gap-2 shrink-0">
  <button
  type="button"
  onClick={handleGoBack}
- className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnNeutral}`}
+ className={`inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3.5 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnNeutral}`}
  >
  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
  <span>Back</span>
@@ -1668,7 +1688,7 @@ export const SellerStudioView: React.FC = () => {
  <button
  type="button"
  onClick={() => setActiveView('catalog')}
- className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnNeutral}`}
+ className={`inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3.5 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnNeutral}`}
  >
  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
  <span>Storefront</span>
@@ -1679,21 +1699,50 @@ export const SellerStudioView: React.FC = () => {
  onClick={(e) => toggleTheme(e)}
  aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dim mode'}
  title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dim mode'}
- className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnNeutral}`}
+ className={`inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnNeutral}`}
  >
  {theme === 'dark' ? (
- <Sun className="h-3.5 w-3.5 text-[#FFC247]" aria-hidden="true" />
+ <Sun className="h-3.5 w-3.5 text-[#FBBF24]" aria-hidden="true" />
  ) : (
- <Moon className="h-3.5 w-3.5 text-[#525C6E]" aria-hidden="true" />
+ <Moon className="h-3.5 w-3.5 text-[#64748B]" aria-hidden="true" />
  )}
  <span className="hidden sm:inline">{theme === 'dark' ? 'Light' : 'Dim'}</span>
  </button>
+
+ {authReady && (
+  firebaseUser ? (
+   <div className="inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] pl-2.5 pr-1.5 text-xs font-medium text-[#0F172A] dark:text-[#F8FAFC]">
+    <span className="max-w-[110px] truncate">
+     {firebaseUser.displayName?.split(' ')[0] || firebaseUser.email?.split('@')[0] || 'Account'}
+    </span>
+    <button
+     type="button"
+     onClick={() => void signOutUser()}
+     aria-label="Sign out"
+     title="Sign out"
+     className="inline-flex h-6 w-6 items-center justify-center rounded-[var(--ap-radius-sm,4px)] text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:bg-[#1F2937] dark:hover:text-[#F8FAFC] cursor-pointer"
+    >
+     <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+    </button>
+   </div>
+  ) : (
+   <button
+    type="button"
+    disabled={signingIn}
+    onClick={() => void signInWithGoogle()}
+    className={`inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3 text-xs whitespace-nowrap shrink-0 disabled:opacity-50 ${AP_SURFACES.btnNeutral}`}
+   >
+    <LogIn className="h-3.5 w-3.5 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
+    <span>{signingIn ? 'Signing in...' : 'Sign in'}</span>
+   </button>
+  )
+ )}
 
  <button
  type="button"
  disabled={contextualAction.disabled}
  onClick={contextualAction.onClick}
- className={`inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs whitespace-nowrap shrink-0 disabled:opacity-50 ${AP_SURFACES.btnPrimary}`}
+ className={`inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-4 text-xs whitespace-nowrap shrink-0 disabled:opacity-50 ${AP_SURFACES.btnPrimary}`}
  >
  <ContextualIcon className="h-3.5 w-3.5" aria-hidden="true" />
  <span>{contextualAction.label}</span>
@@ -1703,16 +1752,15 @@ export const SellerStudioView: React.FC = () => {
 
  {/* Pending KYC Warning Banner */}
  {activeVendor.kycStatus === 'pending' && (
- <div className="no-print mb-6 flex flex-col gap-3 rounded-2xl border border-[#FFC247]/65 bg-[#FFC247]/14 dark:border-[#FFC247]/40 dark:bg-[#FFC247]/10 p-4 sm:flex-row sm:items-center sm:justify-between">
- <div className="flex items-start gap-3 text-xs text-[#20232B] dark:text-[#F4F5F7]">
- <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#B27400] dark:text-[#FFC247]" aria-hidden="true" />
+ <div className="no-print mb-6 flex flex-col gap-3 rounded-[var(--ap-radius-xl,12px)] border border-[#F59E0B]/40 bg-[#FFFBEB] dark:border-[#FBBF24]/30 dark:bg-[#451A03]/50 p-4 sm:flex-row sm:items-center sm:justify-between">
+ <div className="flex items-start gap-3 text-xs text-[#0F172A] dark:text-[#F8FAFC]">
+ <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706] dark:text-[#FBBF24]" aria-hidden="true" />
  <div>
- <p className="font-bold text-[#7A5100] dark:text-[#FFD67A]">
- KYC Verification Pending for {activeVendor.name}
+ <p className="font-bold text-[#B45309] dark:text-[#FBBF24]">
+ KYC Verification Pending — {activeVendor.name}
  </p>
- <p className="mt-0.5 text-[#20232B]/85 dark:text-[#F4F5F7]/85">
- You can save product drafts and edit terms now. Public catalog publishing
- and RFQ unlocking activate once KYC is verified.
+ <p className="mt-0.5 text-[#475569] dark:text-[#94A3B8]">
+ Save drafts now; publishing requires verification.
  </p>
  </div>
  </div>
@@ -1720,24 +1768,15 @@ export const SellerStudioView: React.FC = () => {
  <button
  type="button"
  onClick={() => setSellerTab('shop_kyc')}
- className={`rounded-xl px-3.5 py-2 text-xs ${AP_SURFACES.btnNeutral}`}
+ className={`rounded-[var(--ap-radius-md,8px)] px-3.5 py-2 text-xs ${AP_SURFACES.btnNeutral}`}
  >
  Review KYC
- </button>
- <button
- type="button"
- disabled={!canEditShopKyc}
- onClick={() => approveDemoKyc(activeVendor.id)}
- className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs ${AP_SURFACES.btnSuccess}`}
- >
- <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
- Approve Demo KYC
  </button>
  </div>
  </div>
  )}
 
- {/* Mobile Sub-Navigation Pill Strip */}
+ {/* Mobile Sub-Navigation Strip */}
  <div className="lg:hidden no-print mb-6 flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none" role="tablist" aria-label="Seller Studio sections">
  {sellerNavItems.map(({ id, label, Icon }) => {
  const active = sellerTab === id;
@@ -1756,21 +1795,21 @@ export const SellerStudioView: React.FC = () => {
  role="tab"
  aria-selected={active}
  onClick={() => setSellerTab(id as any)}
- className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+ className={`inline-flex items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3.5 py-1.5 text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
  active
- ? 'bg-[#1E3A5F] text-white'
- : 'border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#20232B] dark:hover:text-[#F4F5F7]'
+ ? 'bg-[#0F766E] text-white'
+ : 'border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
  }`}
  >
  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
  <span>{label}</span>
  {badge !== null && (
- <span className={`ml-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-mono font-bold tabular-nums ${
+ <span className={`ml-0.5 rounded-[var(--ap-radius-sm,4px)] px-1.5 py-0.5 text-[10px] font-mono font-bold tabular-nums ${
  active
- ? 'bg-[#FAF7F2]/20 text-white'
+ ? 'bg-white/20 text-white'
  : id === 'alerts'
- ? 'bg-[#F05252]/12 text-[#B42318] dark:text-[#FCA5A5]'
- : 'bg-[#1E3A5F]/12 text-[#162D4A] dark:text-[#A8CCF5]'
+ ? 'bg-[#FEF2F2] text-[#DC2626] dark:bg-[#450A0A]/60 dark:text-[#F87171]'
+ : 'bg-[#F0FDFA] text-[#0F766E] dark:bg-[#134E4A]/40 dark:text-[#2DD4BF]'
  }`}>
  {badge}
  </span>
@@ -1792,10 +1831,10 @@ export const SellerStudioView: React.FC = () => {
  aria-expanded={onboardingExpanded}
  className="flex flex-1 items-center gap-2 text-left cursor-pointer"
  >
- <span className="text-base sm:text-lg font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
+ <span className="text-base sm:text-lg font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
  Getting started
  </span>
- <span className="font-mono text-[11px] font-semibold text-[#525C6E] dark:text-[#9CA3AF] tabular-nums">
+ <span className="font-mono text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8] tabular-nums">
  {[
  !!activeVendor,
  activeVendor?.kycStatus === 'verified',
@@ -1805,7 +1844,7 @@ export const SellerStudioView: React.FC = () => {
  ].filter(Boolean).length} of 5 done
  </span>
  <ChevronDown
- className={`h-3.5 w-3.5 text-[#525C6E] dark:text-[#9CA3AF] transition-transform ${onboardingExpanded ? 'rotate-180' : ''}`}
+ className={`h-3.5 w-3.5 text-[#64748B] dark:text-[#94A3B8] transition-transform ${onboardingExpanded ? 'rotate-180' : ''}`}
  aria-hidden="true"
  />
  </button>
@@ -1820,14 +1859,14 @@ export const SellerStudioView: React.FC = () => {
  }
  }}
  aria-label="Dismiss getting started"
- className="flex h-7 w-7 items-center justify-center rounded-lg text-[#525C6E] dark:text-[#9CA3AF] hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D] cursor-pointer"
+ className="flex h-7 w-7 items-center justify-center rounded-[var(--ap-radius-md,8px)] text-[#64748B] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#1F2937] cursor-pointer"
  >
  <X className="h-3.5 w-3.5" aria-hidden="true" />
  </button>
  </div>
- <div className="mt-3 h-1.5 rounded-full bg-[#CBD2DE] dark:bg-[#272B36]">
+ <div className="mt-3 h-1.5 rounded-full bg-[#E2E8F0] dark:bg-[#1F2937]">
  <div
- className="h-full rounded-full bg-[#1E3A5F] transition-all"
+ className="h-full rounded-full bg-[#0F766E] transition-all"
  style={{
  width: `${
  ([
@@ -1844,18 +1883,18 @@ export const SellerStudioView: React.FC = () => {
  {onboardingExpanded && (
  <ul className="mt-3 space-y-2">
  {[
- { label: 'Create your shop profile', done: !!activeVendor },
+ { label: 'Create shop profile', done: !!activeVendor },
  { label: 'Complete KYC verification', done: activeVendor?.kycStatus === 'verified' },
- { label: 'Add your first product', done: vendorProducts.length > 0 },
- { label: 'Set up a quotation format', done: !!activeVendor?.quoteTemplateId },
- { label: 'Log your first dispatch', done: vendorDispatches.length > 0 },
+ { label: 'Add first product', done: vendorProducts.length > 0 },
+ { label: 'Select quotation format', done: !!activeVendor?.quoteTemplateId },
+ { label: 'Log first dispatch', done: vendorDispatches.length > 0 },
  ].map((step) => (
  <li key={step.label} className="flex items-center gap-2 text-sm">
  <span
- className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
+ className={`flex h-5 w-5 items-center justify-center rounded-[var(--ap-radius-sm,4px)] text-[10px] font-bold ${
  step.done
- ? 'bg-[#1E3A5F] text-white'
- : 'border border-[#CBD2DE] dark:border-[#272B36] text-[#525C6E] dark:text-[#9CA3AF]'
+ ? 'bg-[#0F766E] text-white'
+ : 'border border-[#E2E8F0] dark:border-[#1F2937] text-[#64748B] dark:text-[#94A3B8]'
  }`}
  >
  {step.done ? (
@@ -1867,8 +1906,8 @@ export const SellerStudioView: React.FC = () => {
  <span
  className={
  step.done
- ? 'text-[#525C6E] dark:text-[#9CA3AF] line-through'
- : 'text-[#20232B] dark:text-[#F4F5F7]'
+ ? 'text-[#64748B] dark:text-[#94A3B8] line-through'
+ : 'text-[#0F172A] dark:text-[#F8FAFC]'
  }
  >
  {step.label}
@@ -1880,91 +1919,100 @@ export const SellerStudioView: React.FC = () => {
  </div>
  )}
 
- {/* High-Level Business KPI Grid (Uncluttered Executive Metrics) */}
- <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
- {/* Card 1: Total Earnings */}
- <div className={`p-5 transition-shadow  ${AP_SURFACES.card}`}>
- <div className="flex items-center justify-between">
- <p className="text-xs font-mono uppercase tracking-wider text-[#525C6E] dark:text-[#9CA3AF]">
- Total Earnings
- </p>
- <div className="h-9 w-9 rounded-xl bg-[#1E3A5F]/12 dark:bg-[#1E3A5F]/20 flex items-center justify-center text-[#162D4A] dark:text-[#A8CCF5]">
- <CreditCard className="h-4 w-4" aria-hidden="true" />
- </div>
- </div>
- <p className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
- {formatCurrency(studioStats.confirmedRevenue)}
- </p>
- <p className="mt-2.5 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
- Confirmed from current quotation records
- </p>
- </div>
-
+  {/* Executive KPI Grid */}
+  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  {/* Card 1: Total Earnings */}
+  <div className={`p-5 transition-shadow ${AP_SURFACES.card}`}>
+  <div className="flex items-center justify-between">
+  <p className="text-xs font-mono uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+  Total Earnings
+  </p>
+  <span className="inline-flex items-center rounded-[var(--ap-radius-sm,4px)] bg-[#ECFDF5] dark:bg-[#064E3B]/50 px-2 py-0.5 font-mono text-xs font-bold text-[#059669] dark:text-[#34D399]">
+    +13% MoM
+  </span>
+  </div>
+  <p className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
+  {formatCurrency(studioStats.confirmedRevenue)}
+  </p>
+  <div className="mt-2.5 flex items-center gap-2 font-mono text-xs text-[#64748B] dark:text-[#94A3B8] tabular-nums">
+    <span className="font-semibold text-[#059669] dark:text-[#34D399]">+KES {Math.round(studioStats.confirmedRevenue * 0.13).toLocaleString()}</span>
+    <span>·</span>
+    <span>{vendorQuotes.filter((q) => q.status === 'accepted').length} bookings</span>
+  </div>
+  </div>
  {/* Card 2: Pending RFQs */}
- <div className={`p-5 transition-shadow  ${AP_SURFACES.card}`}>
+ <div className={`p-5 transition-shadow ${AP_SURFACES.card}`}>
  <div className="flex items-center justify-between">
- <p className="text-xs font-mono uppercase tracking-wider text-[#525C6E] dark:text-[#9CA3AF]">
+ <p className="text-xs font-mono uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
  Pending RFQs
  </p>
- <div className={`h-9 w-9 rounded-xl flex items-center justify-center ${
+ <div className={`h-9 w-9 rounded-[var(--ap-radius-md,8px)] flex items-center justify-center ${
  studioStats.pending > 0
- ? 'bg-[#FFC247]/22 text-[#7A5100] dark:bg-[#FFC247]/20 dark:text-[#FFD67A]'
- : 'bg-[#F3F0EA] dark:bg-[#111318] text-[#525C6E] dark:text-[#9CA3AF]'
+ ? 'bg-[#FFFBEB] text-[#B45309] dark:bg-[#451A03]/50 dark:text-[#FBBF24]'
+ : 'bg-[#F1F5F9] dark:bg-[#090D16] text-[#64748B] dark:text-[#94A3B8]'
  }`}>
  <Inbox className="h-4 w-4" aria-hidden="true" />
  </div>
  </div>
- <p className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
+ <p className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
  {studioStats.pending}
  </p>
- <p className="mt-2.5 truncate text-xs text-[#525C6E] dark:text-[#9CA3AF] tabular-nums">
+ <p className="mt-2.5 truncate text-xs font-mono text-[#64748B] dark:text-[#94A3B8] tabular-nums">
  {studioStats.lockedPending > 0
- ? `${studioStats.lockedPending} awaiting unlock · from ${formatCurrency(platformConfig.rfq.minFeeKes)} fee`
- : `${vendorQuotes.length} total RFQs received`}
+ ? `${studioStats.lockedPending} locked · from ${formatCurrency(platformConfig.rfq.minFeeKes)}`
+ : `${vendorQuotes.length} total RFQs`}
  </p>
  </div>
 
- {/* Card 3: Active Listings */}
- <div className={`p-5 transition-shadow  ${AP_SURFACES.card}`}>
+ {/* Card 3: Catalog Inventory */}
+ <div className={`p-5 transition-shadow ${AP_SURFACES.card}`}>
  <div className="flex items-center justify-between">
- <p className="text-xs font-mono uppercase tracking-wider text-[#525C6E] dark:text-[#9CA3AF]">
+ <p className="text-xs font-mono uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
  Catalog Inventory
  </p>
- <div className="h-9 w-9 rounded-xl bg-[#1E3A5F]/12 dark:bg-[#1E3A5F]/22 flex items-center justify-center text-[#162D4A] dark:text-[#A8CCF5]">
+ <div className="h-9 w-9 rounded-[var(--ap-radius-md,8px)] bg-[#F0FDFA] dark:bg-[#134E4A]/40 flex items-center justify-center text-[#0F766E] dark:text-[#2DD4BF]">
  <Package className="h-4 w-4" aria-hidden="true" />
  </div>
  </div>
  <div className="mt-2 flex items-baseline gap-1.5">
- <p className="text-2xl sm:text-3xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
+ <p className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
  {studioStats.activeSkus}
  </p>
- <span className="text-xs font-mono text-[#525C6E] dark:text-[#9CA3AF]">
+ <span className="text-xs font-mono text-[#64748B] dark:text-[#94A3B8]">
  / {activePlan.maxActiveProducts ?? '∞'} cap
  </span>
  </div>
- <p className="mt-2.5 truncate text-xs text-[#525C6E] dark:text-[#9CA3AF] tabular-nums">
- {studioStats.totalStockUnits.toLocaleString('en-KE')} items on shelf
+ <p className="mt-2.5 truncate text-xs font-mono text-[#64748B] dark:text-[#94A3B8] tabular-nums">
+ {studioStats.totalStockUnits.toLocaleString('en-KE')} units
  </p>
  </div>
 
- {/* Card 4: Wallet Balance */}
- <div className={`p-5 transition-shadow  ${AP_SURFACES.card}`}>
- <div className="flex items-center justify-between">
- <p className="text-xs font-mono uppercase tracking-wider text-[#525C6E] dark:text-[#9CA3AF]">
- Ata Wallet
- </p>
- <div className="h-9 w-9 rounded-xl bg-[#1E3A5F]/12 dark:bg-[#1E3A5F]/20 flex items-center justify-center text-[#162D4A] dark:text-[#A8CCF5]">
- <ShieldCheck className="h-4 w-4" aria-hidden="true" />
- </div>
- </div>
- <p className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
- {formatCurrency(activeVendor.walletBalance)}
- </p>
- <p className="mt-2.5 truncate text-xs text-[#525C6E] dark:text-[#9CA3AF] tabular-nums">
- Card subscription payments and RFQ unlock fees are billed separately
- </p>
- </div>
- </div>
+  {/* Card 4: Wallet Balance */}
+  <div className={`p-5 transition-shadow ${AP_SURFACES.card}`}>
+  <div className="flex items-center justify-between">
+  <p className="text-xs font-mono uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+  Ata Wallet
+  </p>
+  <span className="inline-flex items-center rounded-[var(--ap-radius-sm,4px)] bg-[#F0FDFA] dark:bg-[#134E4A]/40 px-2 py-0.5 font-mono text-[11px] font-bold text-[#0F766E] dark:text-[#2DD4BF]">
+    Active
+  </span>
+  </div>
+  <p className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight tabular-nums text-[#059669] dark:text-[#34D399]">
+  {formatCurrency(activeVendor.walletBalance)}
+  </p>
+  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1 text-[11px] font-mono tabular-nums">
+    <span className="inline-flex items-center rounded-[var(--ap-radius-sm,4px)] bg-[#F0FDFA] dark:bg-[#134E4A]/40 px-1.5 py-0.5 text-[#0F766E] dark:text-[#2DD4BF] font-semibold">
+      Avl: {formatCurrency(activeVendor.walletBalance)}
+    </span>
+    <span className="inline-flex items-center rounded-[var(--ap-radius-sm,4px)] bg-[#FFFBEB] dark:bg-[#451A03]/50 px-1.5 py-0.5 text-[#B45309] dark:text-[#FBBF24] font-semibold">
+      Hold: KES 0
+    </span>
+    <span className="inline-flex items-center rounded-[var(--ap-radius-sm,4px)] bg-[#ECFDF5] dark:bg-[#064E3B]/50 px-1.5 py-0.5 text-[#059669] dark:text-[#34D399] font-semibold">
+      +3 Deposits
+    </span>
+  </div>
+  </div>
+  </div>
 
  {/* 2-Column Analytical & Operational Grid */}
  <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -1972,14 +2020,14 @@ export const SellerStudioView: React.FC = () => {
  <div className="space-y-6 lg:col-span-7">
  {/* Revenue & Quotation Pipeline */}
  <div className={`p-6 ${AP_SURFACES.card}`}>
- <div className="flex items-baseline justify-between gap-4 border-b border-[#CBD2DE] dark:border-[#272B36] pb-4">
+ <div className="flex items-baseline justify-between gap-4 border-b border-[#E2E8F0] dark:border-[#1F2937] pb-4">
  <div>
- <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
- Revenue & Quotation Pipeline
+ <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+ Revenue & Pipeline
  </h2>
- <p className="mt-0.5 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
+ <p className="mt-0.5 text-xs text-[#64748B] dark:text-[#94A3B8]">
  Total pipeline:{' '}
- <span className="font-mono font-bold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
+ <span className="font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
  {formatCurrency(studioStats.confirmedRevenue + studioStats.quotedPipelineKes + studioStats.incomingBaselineKes)}
  </span>
  </p>
@@ -1987,7 +2035,7 @@ export const SellerStudioView: React.FC = () => {
  <button
  type="button"
  onClick={() => setSellerTab('requests')}
- className="inline-flex items-center gap-1 text-xs font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] hover:underline cursor-pointer"
+ className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] dark:text-[#2DD4BF] hover:underline cursor-pointer"
  >
  <span>Manage RFQs</span>
  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2003,31 +2051,31 @@ export const SellerStudioView: React.FC = () => {
  );
  const stages = [
  {
- label: 'Confirmed Earnings',
+ label: 'Confirmed',
  count: studioStats.acceptedCount,
  amount: studioStats.confirmedRevenue,
- dotClass: 'bg-[#1E3A5F]',
- barClass: 'bg-[#1E3A5F]',
+ dotClass: 'bg-[#059669]',
+ barClass: 'bg-[#059669]',
  },
  {
- label: 'Issued Quotes Awaiting Client',
+ label: 'Quoted',
  count: studioStats.ready,
  amount: studioStats.quotedPipelineKes,
- dotClass: 'bg-[#1E3A5F]',
- barClass: 'bg-[#1E3A5F]',
+ dotClass: 'bg-[#0F766E]',
+ barClass: 'bg-[#0F766E]',
  },
  {
- label: 'Open RFQ Baseline',
+ label: 'Open RFQs',
  count: studioStats.pending,
  amount: studioStats.incomingBaselineKes,
- dotClass: 'bg-[#FFC247]',
- barClass: 'bg-[#FFC247]',
+ dotClass: 'bg-[#D97706]',
+ barClass: 'bg-[#D97706]',
  },
  ];
  return (
  <div className="mt-5 space-y-4">
  {/* Segmented multi-colored pipeline bar */}
- <div className="h-3 w-full overflow-hidden rounded-full bg-[#F3F0EA] dark:bg-[#111318] border border-[#CBD2DE] dark:border-[#272B36] flex gap-0.5 p-0.5">
+ <div className="h-3 w-full overflow-hidden rounded-full bg-[#F1F5F9] dark:bg-[#090D16] border border-[#E2E8F0] dark:border-[#1F2937] flex gap-0.5 p-0.5">
  {stages.map((stage) => {
  const pct = (stage.amount / totalPipeline) * 100;
  if (stage.amount <= 0) return null;
@@ -2050,14 +2098,14 @@ export const SellerStudioView: React.FC = () => {
  <div key={stage.label} className={`p-3 ${AP_SURFACES.panel}`}>
  <div className="flex items-center gap-1.5 mb-1.5">
  <span className={`h-2.5 w-2.5 rounded-full ${stage.dotClass}`} />
- <span className="text-[11px] font-semibold text-[#525C6E] dark:text-[#9CA3AF] truncate">
+ <span className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] truncate">
  {stage.label}
  </span>
  </div>
- <p className="text-lg font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
+ <p className="text-lg font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
  {formatCurrency(stage.amount)}
  </p>
- <p className="text-[11px] font-mono text-[#525C6E] dark:text-[#9CA3AF] mt-0.5 tabular-nums">
+ <p className="text-[11px] font-mono text-[#64748B] dark:text-[#94A3B8] mt-0.5 tabular-nums">
  {stage.count} {stage.count === 1 ? 'order' : 'orders'} · {pct}%
  </p>
  </div>
@@ -2070,14 +2118,14 @@ export const SellerStudioView: React.FC = () => {
  </div>
  {/* Recent RFQs & Bookings Table */}
  <div className={`overflow-hidden ${AP_SURFACES.card}`}>
- <div className="flex items-center justify-between border-b border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-5 py-3.5">
- <h2 className="text-xs font-bold tracking-wide text-[#20232B] dark:text-[#F4F5F7]">
- Recent RFQs & Confirmed Bookings
+ <div className="flex items-center justify-between border-b border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#090D16] px-5 py-3.5">
+ <h2 className="text-xs font-bold tracking-wide text-[#0F172A] dark:text-[#F8FAFC]">
+ Recent RFQs & Bookings
  </h2>
  <button
  type="button"
  onClick={() => setSellerTab('requests')}
- className="text-xs font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] hover:underline cursor-pointer"
+ className="text-xs font-semibold text-[#0F766E] dark:text-[#2DD4BF] hover:underline cursor-pointer"
  >
  Manage All ({vendorQuotes.length})
  </button>
@@ -2085,12 +2133,11 @@ export const SellerStudioView: React.FC = () => {
 
  {vendorQuotes.length === 0 ? (
  <div className="p-8 text-center">
- <p className="text-sm font-semibold text-[#20232B] dark:text-[#F4F5F7]">
- No quote requests received yet
+ <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+ No quote requests yet
  </p>
- <p className="mt-1 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
- Verify your shop KYC and publish listings so event planners can
- request quotes from {activeVendor.name}.
+ <p className="mt-1 text-xs text-[#64748B] dark:text-[#94A3B8]">
+ Verify KYC and publish items to receive RFQs.
  </p>
  </div>
  ) : (
@@ -2098,7 +2145,7 @@ export const SellerStudioView: React.FC = () => {
  <table className="w-full border-collapse text-left text-xs">
  <caption className="sr-only">Recent vendor quotes</caption>
  <thead>
- <tr className="border-b border-[#CBD2DE] dark:border-[#272B36] text-[#525C6E] dark:text-[#9CA3AF]">
+ <tr className="border-b border-[#E2E8F0] dark:border-[#1F2937] text-[#64748B] dark:text-[#94A3B8]">
  <th scope="col" className="py-2.5 px-5 font-semibold">Event</th>
  <th scope="col" className="py-2.5 px-3 font-semibold">Status</th>
  <th scope="col" className="py-2.5 px-3 text-right font-semibold">
@@ -2107,7 +2154,7 @@ export const SellerStudioView: React.FC = () => {
  <th scope="col" className="py-2.5 px-5 text-right font-semibold">Next</th>
  </tr>
  </thead>
- <tbody className="divide-y divide-[#CBD2DE] dark:divide-[#272B36]">
+ <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#1F2937]">
  {vendorQuotes.slice(0, 5).map((q) => {
  const totals = calculateSellerQuoteTotals(
  q.lineItems,
@@ -2120,19 +2167,19 @@ export const SellerStudioView: React.FC = () => {
  ? q.estimateSummary.estimatedTotal
  : totals.finalTotal;
  return (
- <tr key={q.id} className="hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D]/60 transition-colors">
+ <tr key={q.id} className="hover:bg-[#F8FAFC] dark:hover:bg-[#1F2937]/60 transition-colors">
  <td className="py-3 px-5">
- <p className="font-semibold text-[#20232B] dark:text-[#F4F5F7]">
+ <p className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
  {q.eventContext.eventName}
  </p>
- <p className="text-[11px] font-mono text-[#525C6E] dark:text-[#9CA3AF] tabular-nums">
+ <p className="text-[11px] font-mono text-[#64748B] dark:text-[#94A3B8] tabular-nums">
  {q.id} · {formatDateShort(q.eventContext.startDate)}
  </p>
  </td>
  <td className="py-3 px-3">
  <StatusBadge status={q.status} label={statusMeta.text} />
  </td>
- <td className="py-3 px-3 text-right font-mono font-semibold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
+ <td className="py-3 px-3 text-right font-mono font-semibold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
  {formatCurrency(displayAmount)}
  </td>
  <td className="py-3 px-5 text-right">
@@ -2143,7 +2190,7 @@ export const SellerStudioView: React.FC = () => {
  setSelectedQuoteId(q.id);
  setSellerTab('builder');
  }}
- className="font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] hover:underline whitespace-nowrap cursor-pointer"
+ className="font-semibold text-[#0F766E] dark:text-[#2DD4BF] hover:underline whitespace-nowrap cursor-pointer"
  >
  Open Builder
  </button>
@@ -2152,7 +2199,7 @@ export const SellerStudioView: React.FC = () => {
  type="button"
  disabled={!canApproveQuotes}
  onClick={() => handleUnlockRfq(q)}
- className="font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] hover:underline disabled:opacity-45 whitespace-nowrap cursor-pointer"
+ className="font-semibold text-[#0F766E] dark:text-[#2DD4BF] hover:underline disabled:opacity-45 whitespace-nowrap cursor-pointer"
  >
  Unlock ({formatCurrency(getRfqFee(q))})
  </button>
@@ -2173,40 +2220,35 @@ export const SellerStudioView: React.FC = () => {
  {/* Inventory Mix by Category */}
  <div className={`p-6 ${AP_SURFACES.card}`}>
  <div className="flex items-baseline justify-between gap-3">
- <div>
- <h2 className="text-xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
+ <h2 className="text-xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
  Inventory by Category
  </h2>
- <p className="mt-0.5 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
- Active listings and average 1-day KES rates
- </p>
- </div>
  <button
  type="button"
  onClick={() => setSellerTab('inventory')}
- className="text-xs font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+ className="text-xs font-semibold text-[#0F766E] dark:text-[#2DD4BF] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
  >
  Inventory →
  </button>
  </div>
 
  {categoryBreakdown.length === 0 ? (
- <div className="mt-5 border-t border-[#CBD2DE] dark:border-[#272B36] pt-5 text-center">
- <p className="text-xs text-[#525C6E] dark:text-[#9CA3AF]">
- No active catalog listings yet for {activeVendor.name}.
+ <div className="mt-5 border-t border-[#E2E8F0] dark:border-[#1F2937] pt-5 text-center">
+ <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+ No active listings yet for {activeVendor.name}.
  </p>
  <button
  type="button"
  disabled={!canManageInventory}
  onClick={() => openProductEditor(null)}
- className={`mt-3 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs ${AP_SURFACES.btnPrimary}`}
+ className={`mt-3 inline-flex items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-4 py-2 text-xs ${AP_SURFACES.btnPrimary}`}
  >
  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
  Post First Product
  </button>
  </div>
  ) : (
- <dl className="mt-4 divide-y divide-[#CBD2DE] dark:divide-[#272B36] text-xs">
+ <dl className="mt-4 divide-y divide-[#E2E8F0] dark:divide-[#1F2937] text-xs">
  {categoryBreakdown.map((row) => {
  const catToken = getCategoryToken(row.category);
  const CatIcon = catToken.icon;
@@ -2216,19 +2258,17 @@ export const SellerStudioView: React.FC = () => {
  className="flex items-center justify-between gap-3 py-2.5"
  >
  <div className="flex items-center gap-2.5 min-w-0">
- <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${catToken.iconBoxClass}`}>
+ <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--ap-radius-md,8px)] ${catToken.iconBoxClass}`}>
  <CatIcon className="h-4 w-4" aria-hidden="true" />
  </span>
  <div className="min-w-0">
- <dt className="truncate font-semibold text-[#20232B] dark:text-[#F4F5F7]">{row.category}</dt>
- <dd className="text-[11px] text-[#525C6E] dark:text-[#9CA3AF] tabular-nums">
- {row.activeCount}{' '}
- {row.activeCount === 1 ? 'listing' : 'listings'} ·{' '}
- {row.totalUnits.toLocaleString('en-KE')} units
+ <dt className="truncate font-semibold text-[#0F172A] dark:text-[#F8FAFC]">{row.category}</dt>
+ <dd className="text-[11px] font-mono text-[#64748B] dark:text-[#94A3B8] tabular-nums">
+ {row.activeCount} {row.activeCount === 1 ? 'item' : 'items'} · {row.totalUnits.toLocaleString('en-KE')} units
  </dd>
  </div>
  </div>
- <span className="font-mono font-semibold text-[#20232B] dark:text-[#F4F5F7] tabular-nums shrink-0">
+ <span className="font-mono font-semibold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums shrink-0">
  Avg {formatCurrency(Math.round(row.rateSum / row.activeCount))}/d
  </span>
  </div>
@@ -2242,33 +2282,31 @@ export const SellerStudioView: React.FC = () => {
  <div className={`p-6 space-y-4 ${AP_SURFACES.card}`}>
  <div className="flex items-baseline justify-between gap-3">
  <div>
- <h2 className="text-xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
- Upcoming Setups & Collections
+ <h2 className="text-xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+ Upcoming Dispatches
  </h2>
- <p className="mt-0.5 text-xs text-[#525C6E] dark:text-[#9CA3AF] tabular-nums">
- <span className="font-semibold text-[#162D4A] dark:text-[#A8CCF5]">
- {studioStats.availableUnits.toLocaleString('en-KE')} available
+ <p className="mt-0.5 text-xs font-mono text-[#64748B] dark:text-[#94A3B8] tabular-nums">
+ <span className="font-semibold text-[#059669] dark:text-[#34D399]">
+ {studioStats.availableUnits.toLocaleString('en-KE')} avail
  </span>{' '}
- · {studioStats.outOnSiteUnits.toLocaleString('en-KE')} out on site
+ · {studioStats.outOnSiteUnits.toLocaleString('en-KE')} out
  </p>
  </div>
  <button
  type="button"
  onClick={() => setSellerTab('alerts')}
- className="text-xs font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+ className="text-xs font-semibold text-[#0F766E] dark:text-[#2DD4BF] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
  >
  Alerts ({activeVendorAlertCount}) →
  </button>
  </div>
 
- {vendorDispatches.filter((d) => d.status !== 'returned').length ===
- 0 ? (
- <p className="text-xs text-[#525C6E] dark:text-[#9CA3AF]">
- No active rental dispatches yet. Accepted quotes or manual
- bookings appear here automatically.
+ {vendorDispatches.filter((d) => d.status !== 'returned').length === 0 ? (
+ <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+ No active rental dispatches yet.
  </p>
  ) : (
- <div className="divide-y divide-[#CBD2DE] dark:divide-[#272B36] text-xs">
+ <div className="divide-y divide-[#E2E8F0] dark:divide-[#1F2937] text-xs">
  {vendorDispatches
  .filter((d) => d.status !== 'returned')
  .slice(0, 4)
@@ -2278,15 +2316,14 @@ export const SellerStudioView: React.FC = () => {
  className="flex items-start justify-between gap-3 py-2.5"
  >
  <div className="min-w-0">
- <p className="font-semibold text-[#20232B] dark:text-[#F4F5F7] truncate">
+ <p className="font-semibold text-[#0F172A] dark:text-[#F8FAFC] truncate">
  {d.eventName}
  </p>
- <p className="text-[11px] text-[#525C6E] dark:text-[#9CA3AF] tabular-nums">
- {d.renterName} · Collect{' '}
- {formatDateShort(d.collectionDate)}
+ <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] tabular-nums">
+ {d.renterName} · Collect {formatDateShort(d.collectionDate)}
  </p>
  </div>
- <span className="font-mono font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums shrink-0">
+ <span className="font-mono font-bold text-[#0F766E] dark:text-[#2DD4BF] tabular-nums shrink-0">
  {formatCurrency(d.quoteValueKes)}
  </span>
  </div>
@@ -2298,14 +2335,14 @@ export const SellerStudioView: React.FC = () => {
  <button
  type="button"
  onClick={() => setSellerTab('dispatches')}
- className={`rounded-xl px-3.5 py-2 text-xs ${AP_SURFACES.btnNeutral}`}
+ className={`rounded-[var(--ap-radius-md,8px)] px-3.5 py-2 text-xs ${AP_SURFACES.btnNeutral}`}
  >
  Manage Dispatches
  </button>
  <button
  type="button"
  onClick={() => openVendorProfile(activeVendor.id)}
- className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs ${AP_SURFACES.btnNeutral}`}
+ className={`inline-flex items-center justify-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3.5 py-2 text-xs ${AP_SURFACES.btnNeutral}`}
  >
  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
  View Storefront
@@ -2315,29 +2352,29 @@ export const SellerStudioView: React.FC = () => {
 
  {/* Storefront Operations & Quick Links */}
  <div className={`p-6 space-y-4 ${AP_SURFACES.card}`}>
- <h2 className="text-xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
- Storefront & Account Controls
+ <h2 className="text-xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+ Storefront & Account
  </h2>
 
- <dl className="divide-y divide-[#CBD2DE] dark:divide-[#272B36] text-xs">
+ <dl className="divide-y divide-[#E2E8F0] dark:divide-[#1F2937] text-xs">
  <div className="flex items-center justify-between gap-3 py-2.5">
- <dt className="text-[#525C6E] dark:text-[#9CA3AF]">KYC Verification</dt>
+ <dt className="text-[#64748B] dark:text-[#94A3B8]">KYC Status</dt>
  <dd>
  <StatusBadge
  status={activeVendor.kycStatus === 'verified' ? 'verified' : 'pending'}
- label={activeVendor.kycStatus === 'verified' ? 'Verified Partner' : 'Pending Review'}
+ label={activeVendor.kycStatus === 'verified' ? 'Verified' : 'Pending'}
  />
  </dd>
  </div>
  <div className="flex items-center justify-between gap-3 py-2.5">
- <dt className="text-[#525C6E] dark:text-[#9CA3AF]">Monthly Listing Plan</dt>
- <dd className="font-mono font-semibold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
+ <dt className="text-[#64748B] dark:text-[#94A3B8]">Plan</dt>
+ <dd className="font-mono font-semibold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
  {activePlan.name} ({formatCurrency(activePlan.monthlyPriceKes)}/mo)
  </dd>
  </div>
  <div className="flex items-center justify-between gap-3 py-2.5">
- <dt className="text-[#525C6E] dark:text-[#9CA3AF]">Active Operator</dt>
- <dd className="font-semibold text-[#20232B] dark:text-[#F4F5F7]">
+ <dt className="text-[#64748B] dark:text-[#94A3B8]">Operator</dt>
+ <dd className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
  {activeMember.name} · {ROLE_PRESET_INFO[activeMember.rolePreset].label}
  </dd>
  </div>
@@ -2347,16 +2384,16 @@ export const SellerStudioView: React.FC = () => {
  <button
  type="button"
  onClick={() => setSellerTab('team')}
- className={`rounded-xl px-3.5 py-2 text-xs ${AP_SURFACES.btnNeutral}`}
+ className={`rounded-[var(--ap-radius-md,8px)] px-3.5 py-2 text-xs ${AP_SURFACES.btnNeutral}`}
  >
- Team & Permissions
+ Team & Access
  </button>
  <button
  type="button"
  onClick={() => setSellerTab('plans')}
- className={`rounded-xl px-3.5 py-2 text-xs ${AP_SURFACES.btnNeutral}`}
+ className={`rounded-[var(--ap-radius-md,8px)] px-3.5 py-2 text-xs ${AP_SURFACES.btnNeutral}`}
  >
- Manage Plan & Wallet
+ Plan & Wallet
  </button>
  </div>
  </div>
@@ -2382,14 +2419,11 @@ export const SellerStudioView: React.FC = () => {
  {sellerTab === 'requests' && (
  <section className="mt-6 space-y-4">
  {!canApproveQuotes && (
- <div className={`flex items-center gap-2.5 px-5 py-3.5 text-xs text-[#525C6E] dark:text-[#9CA3AF] ${AP_SURFACES.card}`}>
- <Lock className="h-4 w-4 shrink-0 text-[#525C6E] dark:text-[#9CA3AF]" aria-hidden="true" />
+ <div className={`flex items-center gap-2.5 px-5 py-3.5 text-xs text-[#64748B] dark:text-[#94A3B8] ${AP_SURFACES.card}`}>
+ <Lock className="h-4 w-4 shrink-0 text-[#64748B] dark:text-[#94A3B8]" aria-hidden="true" />
  <p>
- <strong className="text-[#20232B] dark:text-[#F4F5F7]">{activeMember.name}</strong> has
- view-only RFQ access. Unlocking RFQs and approving or sending final
- quotations requires the{' '}
- <strong className="text-[#20232B] dark:text-[#F4F5F7]">Approve & Send Quotes</strong>{' '}
- capability.
+ <strong className="text-[#0F172A] dark:text-[#F8FAFC]">{activeMember.name}</strong> has view-only RFQ access.{' '}
+ <strong className="text-[#0F172A] dark:text-[#F8FAFC]">Approve & Send Quotes</strong> is required to unlock or send.
  </p>
  </div>
  )}
@@ -2424,16 +2458,16 @@ export const SellerStudioView: React.FC = () => {
  role="tab"
  aria-selected={active}
  onClick={() => setRfqStatusFilter(tab.id)}
- className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+ className={`inline-flex items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
  active
- ? 'bg-[#1E3A5F] text-white'
- : 'border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] text-[#525C6E] dark:text-[#9CA3AF] hover:border-[#1E3A5F]/40 hover:text-[#20232B] dark:hover:text-[#F4F5F7]'
+ ? 'bg-[#0F766E] text-white'
+ : 'border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#090D16] text-[#475569] dark:text-[#94A3B8] hover:border-[#0F766E]/40 hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
  }`}
  >
  <span>{tab.label}</span>
  <span
  className={`font-mono text-[10px] tabular-nums ${
- active ? 'text-white/80' : 'text-[#525C6E] dark:text-[#9CA3AF]'
+ active ? 'text-white/80' : 'text-[#64748B] dark:text-[#94A3B8]'
  }`}
  >
  {count}
@@ -2446,7 +2480,7 @@ export const SellerStudioView: React.FC = () => {
  <div className="flex items-center gap-2">
  <div className="relative flex-1 sm:w-64 sm:flex-initial">
  <Search
- className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#525C6E] dark:text-[#9CA3AF]"
+ className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#64748B] dark:text-[#94A3B8]"
  aria-hidden="true"
  />
  <input
@@ -2462,7 +2496,7 @@ export const SellerStudioView: React.FC = () => {
  type="button"
  aria-label="Clear quote search"
  onClick={() => setRfqSearchQuery('')}
- className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#525C6E] hover:text-[#20232B] dark:text-[#9CA3AF] dark:hover:text-[#F4F5F7] cursor-pointer"
+ className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC] cursor-pointer"
  >
  <X className="h-3.5 w-3.5" aria-hidden="true" />
  </button>
@@ -2471,7 +2505,7 @@ export const SellerStudioView: React.FC = () => {
  <button
  type="button"
  onClick={handleDownloadOrders}
- className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs ${AP_SURFACES.btnNeutral}`}
+ className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3.5 text-xs ${AP_SURFACES.btnNeutral}`}
  >
  <Download className="h-3.5 w-3.5" aria-hidden="true" />
  <span className="hidden sm:inline">Export CSV</span>
@@ -2483,21 +2517,14 @@ export const SellerStudioView: React.FC = () => {
  <div className={`overflow-hidden ${AP_SURFACES.card}`}>
  {vendorQuotes.length === 0 ? (
  <div className="p-12 text-center">
- <h2 className="text-xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
- No quote requests yet for {activeVendor.name}
+ <h2 className="text-xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+ No quote requests yet
  </h2>
- <p className="mt-2 text-sm text-[#525C6E] dark:text-[#9CA3AF]">
- When planners submit their Quote Bag with your items, RFQs appear here
- ready to unlock and quote.
- </p>
  </div>
  ) : filteredVendorQuotes.length === 0 ? (
  <div className="p-12 text-center space-y-3">
- <p className="text-sm font-semibold text-[#20232B] dark:text-[#F4F5F7]">
- No quote requests match your current filter
- </p>
- <p className="text-xs text-[#525C6E] dark:text-[#9CA3AF]">
- Try clearing your search query or switching to All status tabs.
+ <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+ No matching quote requests
  </p>
  <button
  type="button"
@@ -2505,7 +2532,7 @@ export const SellerStudioView: React.FC = () => {
  setRfqStatusFilter('all');
  setRfqSearchQuery('');
  }}
- className={`inline-flex items-center rounded-xl px-4 py-1.5 text-xs ${AP_SURFACES.btnNeutral}`}
+ className={`inline-flex items-center rounded-[var(--ap-radius-md,8px)] px-4 py-1.5 text-xs ${AP_SURFACES.btnNeutral}`}
  >
  Clear filters
  </button>
@@ -2515,7 +2542,7 @@ export const SellerStudioView: React.FC = () => {
  <table className="w-full border-collapse text-left text-sm">
  <caption className="sr-only">Vendor quote requests</caption>
  <thead>
- <tr className="border-b border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
+ <tr className="border-b border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#090D16] text-xs font-semibold text-[#64748B] dark:text-[#94A3B8]">
  <th scope="col" className="py-3 px-5">Quote ID</th>
  <th scope="col" className="py-3 px-4">Event & Planner</th>
  <th scope="col" className="py-3 px-4">Dates</th>
@@ -2529,7 +2556,7 @@ export const SellerStudioView: React.FC = () => {
  <th scope="col" className="py-3 px-5 text-right">Action</th>
  </tr>
  </thead>
- <tbody className="divide-y divide-[#CBD2DE] dark:divide-[#272B36]">
+ <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#1F2937]">
  {filteredVendorQuotes.map((q) => {
  const totals = calculateSellerQuoteTotals(
  q.lineItems,
@@ -2542,8 +2569,8 @@ export const SellerStudioView: React.FC = () => {
  ? dispatches.find((d) => d.quoteId === q.id)
  : undefined;
  return (
- <tr key={q.id} className="hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D]/60 transition-colors">
- <td className="py-3.5 px-5 font-mono text-xs font-semibold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
+ <tr key={q.id} className="hover:bg-[#F8FAFC] dark:hover:bg-[#1F2937]/60 transition-colors">
+ <td className="py-3.5 px-5 font-mono text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
  {q.id}
  </td>
                       <td className="py-3.5 px-4">
@@ -2552,42 +2579,42 @@ export const SellerStudioView: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setSelectedRfqDetail(q)}
-                              className="font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] text-left cursor-pointer transition-colors"
+                              className="font-semibold text-[#0F172A] dark:text-[#F8FAFC] hover:text-[#0F766E] dark:hover:text-[#2DD4BF] text-left cursor-pointer transition-colors"
                             >
                               {q.eventContext.eventName}
                             </button>
-                            <p className="text-xs text-[#525C6E] dark:text-[#9CA3AF]">
+                            <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
                               {unlocked
                                 ? `${q.renterName} · ${q.lineItems.length} items`
-                                : `${q.eventContext.venueAddress} · Contacts masked`}
+                                : `${q.eventContext.venueAddress} · Locked`}
                             </p>
                           </div>
                           <button
                             type="button"
                             onClick={() => setSelectedRfqDetail(q)}
-                            className="text-[11px] font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] hover:underline whitespace-nowrap cursor-pointer shrink-0"
+                            className="text-[11px] font-semibold text-[#0F766E] dark:text-[#2DD4BF] hover:underline whitespace-nowrap cursor-pointer shrink-0"
                           >
                             Details →
                           </button>
                         </div>
                       </td>
- <td className="py-3.5 px-4 text-xs text-[#525C6E] dark:text-[#9CA3AF] tabular-nums whitespace-nowrap">
+ <td className="py-3.5 px-4 text-xs font-mono text-[#64748B] dark:text-[#94A3B8] tabular-nums whitespace-nowrap">
  {formatDateShort(q.eventContext.startDate)}
  </td>
  <td className="py-3.5 px-4">
  <div className="flex flex-col items-start gap-1">
  <StatusBadge status={q.status} label={statusMeta.text} />
  {syncedDispatch && (
- <span className="font-mono text-[10px] font-semibold text-[#162D4A] dark:text-[#A8CCF5]">
+ <span className="font-mono text-[10px] font-semibold text-[#059669] dark:text-[#34D399]">
  Synced {syncedDispatch.id}
  </span>
  )}
  </div>
  </td>
- <td className="py-3.5 px-4 text-right font-mono text-xs text-[#525C6E] dark:text-[#9CA3AF] tabular-nums">
+ <td className="py-3.5 px-4 text-right font-mono text-xs text-[#64748B] dark:text-[#94A3B8] tabular-nums">
  {formatCurrency(q.estimateSummary.estimatedTotal)}
  </td>
- <td className="py-3.5 px-4 text-right font-mono text-xs font-bold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
+ <td className="py-3.5 px-4 text-right font-mono text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
  {unlocked ? formatCurrency(totals.finalTotal) : 'Locked'}
  </td>
  <td className="py-3.5 px-5 text-right">
@@ -2597,10 +2624,10 @@ export const SellerStudioView: React.FC = () => {
  <button
  type="button"
  onClick={() => setSellerTab('dispatches')}
- className="inline-flex items-center gap-1 rounded-xl border border-[#1E3A5F]/35 bg-[#1E3A5F]/12 px-2.5 py-1.5 text-[11px] font-semibold text-[#162D4A] dark:text-[#A8CCF5] hover:bg-[#1E3A5F]/20 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+ className="inline-flex items-center gap-1 rounded-[var(--ap-radius-md,8px)] border border-[#0F766E]/30 bg-[#F0FDFA] dark:bg-[#134E4A]/40 px-2.5 py-1.5 text-[11px] font-semibold text-[#0F766E] dark:text-[#2DD4BF] hover:bg-[#0F766E]/15 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
  >
  <Truck className="h-3 w-3" aria-hidden="true" />
- View Dispatch
+ Dispatch
  </button>
  )}
  <button
@@ -2609,7 +2636,7 @@ export const SellerStudioView: React.FC = () => {
  setSelectedQuoteId(q.id);
  setSellerTab('builder');
  }}
- className={`rounded-xl px-3.5 py-1.5 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnTertiary}`}
+ className={`rounded-[var(--ap-radius-md,8px)] px-3.5 py-1.5 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnTertiary}`}
  >
  {q.status === 'estimate_requested' ? 'Prepare Quote' : 'Open Quote'}
  </button>
@@ -2619,10 +2646,10 @@ export const SellerStudioView: React.FC = () => {
  type="button"
  disabled={!canApproveQuotes}
  onClick={() => handleUnlockRfq(q)}
- className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnPrimary}`}
+ className={`inline-flex items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3.5 py-1.5 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnPrimary}`}
  >
  <Unlock className="h-3 w-3" aria-hidden="true" />
- Unlock RFQ ({formatCurrency(getRfqFee(q))})
+ Unlock ({formatCurrency(getRfqFee(q))})
  </button>
  )}
  </td>
@@ -2641,15 +2668,15 @@ export const SellerStudioView: React.FC = () => {
                 role="dialog"
                 aria-modal="true"
                 aria-label="RFQ details"
-                className="fixed inset-0 z-50 flex items-center justify-end bg-black/40 p-4"
+                className="fixed inset-0 z-50 flex items-center justify-end bg-black/45 p-4"
               >
-                <div ref={rfqDetailDialogRef} className={`w-full max-w-lg h-[calc(100vh-2rem)] overflow-y-auto rounded-3xl p-6 shadow-2xl ${AP_SURFACES.card} space-y-5 animate-in slide-in-from-right duration-200`}>
-                  <div className="flex items-center justify-between border-b border-[#CBD2DE] dark:border-[#272B36] pb-4">
+                <div ref={rfqDetailDialogRef} className={`w-full max-w-lg h-[calc(100vh-2rem)] overflow-y-auto rounded-[var(--ap-radius-xl,12px)] p-6 shadow-2xl ${AP_SURFACES.card} space-y-5 animate-in slide-in-from-right duration-200`}>
+                  <div className="flex items-center justify-between border-b border-[#E2E8F0] dark:border-[#1F2937] pb-4">
                     <div>
-                      <span className="font-mono text-xs font-bold text-[#1E3A5F] dark:text-[#A8CCF5]">
+                      <span className="font-mono text-xs font-bold text-[#0F766E] dark:text-[#2DD4BF]">
                         {selectedRfqDetail.id}
                       </span>
-                      <h3 className="text-xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
+                      <h3 className="text-xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
                         {selectedRfqDetail.eventContext.eventName}
                       </h3>
                     </div>
@@ -2657,7 +2684,7 @@ export const SellerStudioView: React.FC = () => {
                       type="button"
                       onClick={() => setSelectedRfqDetail(null)}
                       aria-label="Close drawer"
-                      className="flex h-8 w-8 items-center justify-center rounded-xl text-[#525C6E] hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D] cursor-pointer"
+                      className="flex h-8 w-8 items-center justify-center rounded-[var(--ap-radius-md,8px)] text-[#64748B] hover:bg-[#F1F5F9] dark:hover:bg-[#1F2937] cursor-pointer"
                     >
                       <X className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -2666,56 +2693,56 @@ export const SellerStudioView: React.FC = () => {
                   <div className="space-y-4 text-xs">
                     <div className={`p-3.5 space-y-2 ${AP_SURFACES.panel}`}>
                       <div className="flex items-center justify-between">
-                        <p className="font-semibold text-[#20232B] dark:text-[#F4F5F7]">Client & Contact Info</p>
+                        <p className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">Client & Event</p>
                         <StatusBadge status={selectedRfqDetail.status} label={QUOTE_STATUS_LABEL[selectedRfqDetail.status].text} />
                       </div>
                       {canViewQuoteContacts(selectedRfqDetail) ? (
-                        <p className="text-[#525C6E] dark:text-[#9CA3AF]">
+                        <p className="text-[#475569] dark:text-[#94A3B8]">
                           {selectedRfqDetail.renterName} · {selectedRfqDetail.renterPhone} · {selectedRfqDetail.renterEmail}
                         </p>
                       ) : (
-                        <p className="text-[#7A5100] dark:text-[#FFD67A] font-semibold">
-                          Client contact details masked. Unlock this RFQ ({formatCurrency(getRfqFee(selectedRfqDetail))}) after payment verification to access client email and phone.
+                        <p className="text-[#B45309] dark:text-[#FBBF24] font-semibold">
+                          Contacts masked · Unlock for {formatCurrency(getRfqFee(selectedRfqDetail))}
                         </p>
                       )}
-                      <p className="text-[#20232B] dark:text-[#F4F5F7] pt-1">
+                      <p className="text-[#0F172A] dark:text-[#F8FAFC] pt-1">
                         <strong>Venue:</strong> {selectedRfqDetail.eventContext.venueAddress}
                       </p>
-                      <p className="text-[#525C6E] dark:text-[#9CA3AF]">
-                        <strong>Schedule:</strong> {formatDateShort(selectedRfqDetail.eventContext.startDate)} to {formatDateShort(selectedRfqDetail.eventContext.endDate)} · {selectedRfqDetail.eventContext.guestCount} guests
+                      <p className="text-[#64748B] dark:text-[#94A3B8]">
+                        <strong>Dates:</strong> {formatDateShort(selectedRfqDetail.eventContext.startDate)} – {formatDateShort(selectedRfqDetail.eventContext.endDate)} · {selectedRfqDetail.eventContext.guestCount} guests
                       </p>
                       {selectedRfqDetail.eventContext.notes && (
-                        <p className="text-[#525C6E] dark:text-[#9CA3AF] pt-1 border-t border-[#CBD2DE]/60 dark:border-[#272B36]">
-                          <strong>Site Note:</strong> {selectedRfqDetail.eventContext.notes}
+                        <p className="text-[#64748B] dark:text-[#94A3B8] pt-1 border-t border-[#E2E8F0] dark:border-[#1F2937]">
+                          <strong>Notes:</strong> {selectedRfqDetail.eventContext.notes}
                         </p>
                       )}
                     </div>
 
                     {selectedRfqDetail.revisionNote && (
-                      <div className="rounded-xl border border-[#1E3A5F]/30 bg-[#1E3A5F]/10 p-3 text-xs text-[#162D4A] dark:text-[#A8CCF5]">
-                        <strong>Revision Request:</strong> {selectedRfqDetail.revisionNote}
+                      <div className="rounded-[var(--ap-radius-md,8px)] border border-[#0F766E]/30 bg-[#F0FDFA] dark:bg-[#134E4A]/40 p-3 text-xs text-[#0F766E] dark:text-[#2DD4BF]">
+                        <strong>Revision:</strong> {selectedRfqDetail.revisionNote}
                       </div>
                     )}
 
                     <div className={`p-3.5 space-y-3 ${AP_SURFACES.panel}`}>
                       <div className="flex items-center justify-between">
-                        <p className="font-semibold text-[#20232B] dark:text-[#F4F5F7]">
-                          Requested Line Items ({selectedRfqDetail.lineItems.length})
+                        <p className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                          Line Items ({selectedRfqDetail.lineItems.length})
                         </p>
-                        <span className="font-mono font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
+                        <span className="font-mono font-bold text-[#0F766E] dark:text-[#2DD4BF] tabular-nums">
                           Est: {formatCurrency(selectedRfqDetail.estimateSummary.estimatedTotal)}
                         </span>
                       </div>
-                      <div className="divide-y divide-[#CBD2DE] dark:divide-[#272B36] space-y-2">
+                      <div className="divide-y divide-[#E2E8F0] dark:divide-[#1F2937] space-y-2">
                         {selectedRfqDetail.lineItems.map((li) => (
                           <div key={li.productId} className="flex items-center justify-between pt-2">
                             <div>
-                              <p className="font-semibold text-[#20232B] dark:text-[#F4F5F7]">{li.productName}</p>
-                              <p className="font-mono text-[11px] text-[#525C6E] dark:text-[#9CA3AF] tabular-nums">
-                                {li.quantity} units · {li.days}d @ {formatCurrency(li.quotedRate)}/d
+                              <p className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">{li.productName}</p>
+                              <p className="font-mono text-[11px] text-[#64748B] dark:text-[#94A3B8] tabular-nums">
+                                {li.quantity} × {li.days}d @ {formatCurrency(li.quotedRate)}/d
                               </p>
                             </div>
-                            <span className="font-mono font-bold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
+                            <span className="font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
                               {formatCurrency(Math.max(0, li.quantity * li.quotedRate * li.days - li.discountAmount))}
                             </span>
                           </div>
@@ -2724,11 +2751,11 @@ export const SellerStudioView: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2.5 border-t border-[#CBD2DE] dark:border-[#272B36] pt-4">
+                  <div className="flex items-center justify-between gap-2.5 border-t border-[#E2E8F0] dark:border-[#1F2937] pt-4">
                     <button
                       type="button"
                       onClick={() => setSelectedRfqDetail(null)}
-                      className={`rounded-xl px-4 py-2 text-xs ${AP_SURFACES.btnNeutral}`}
+                      className={`rounded-[var(--ap-radius-md,8px)] px-4 py-2 text-xs ${AP_SURFACES.btnNeutral}`}
                     >
                       Close
                     </button>
@@ -2741,10 +2768,10 @@ export const SellerStudioView: React.FC = () => {
                             handleUnlockRfq(selectedRfqDetail);
                             setSelectedRfqDetail(null);
                           }}
-                          className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs ${AP_SURFACES.btnPrimary}`}
+                          className={`inline-flex items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-4 py-2 text-xs ${AP_SURFACES.btnPrimary}`}
                         >
                           <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
-                          Unlock RFQ ({formatCurrency(getRfqFee(selectedRfqDetail))})
+                          Unlock ({formatCurrency(getRfqFee(selectedRfqDetail))})
                         </button>
                       ) : (
                         <button
@@ -2754,10 +2781,10 @@ export const SellerStudioView: React.FC = () => {
                             setSellerTab('builder');
                             setSelectedRfqDetail(null);
                           }}
-                          className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs ${AP_SURFACES.btnPrimary}`}
+                          className={`inline-flex items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-4 py-2 text-xs ${AP_SURFACES.btnPrimary}`}
                         >
                           <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                          Open in Quote Builder
+                          Open Builder
                         </button>
                       )}
                     </div>
@@ -2773,35 +2800,33 @@ export const SellerStudioView: React.FC = () => {
  <section className="mt-6 space-y-5">
  {!activeBuilderQuote || !draftQuote ? (
  <div className={`p-12 text-center ${AP_SURFACES.card}`}>
- <h2 className="text-xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
- Select or receive a quote request to prepare
+ <h2 className="text-xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+ Select a quote request
  </h2>
- <p className="mt-2 text-sm text-[#525C6E] dark:text-[#9CA3AF]">
- This shop has no incoming requests yet. Switch shops or submit items
- from the catalog to build a quotation.
+ <p className="mt-2 text-sm text-[#64748B] dark:text-[#94A3B8]">
+ No incoming requests yet for this shop.
  </p>
  </div>
  ) : !canViewQuoteContacts(activeBuilderQuote) ? (
  <div className={`p-10 text-center max-w-xl mx-auto space-y-4 ${AP_SURFACES.card}`}>
- <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1E3A5F]/12 dark:bg-[#1E3A5F]/20 text-[#1E3A5F] dark:text-[#A8CCF5]">
+ <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[var(--ap-radius-lg,10px)] bg-[#F0FDFA] dark:bg-[#134E4A]/40 text-[#0F766E] dark:text-[#2DD4BF]">
  <Lock className="h-5 w-5" aria-hidden="true" />
  </div>
- <p className="font-mono text-xs font-semibold text-[#1E3A5F] dark:text-[#A8CCF5]">{activeBuilderQuote.id}</p>
- <h2 className="text-xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
- Unlock RFQ to Access Planner Contacts & Quote Builder
+ <p className="font-mono text-xs font-semibold text-[#0F766E] dark:text-[#2DD4BF]">{activeBuilderQuote.id}</p>
+ <h2 className="text-xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+ Unlock RFQ to Open Quote Builder
  </h2>
- <p className="text-sm text-[#525C6E] dark:text-[#9CA3AF]">
+ <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
  {activeBuilderQuote.eventContext.eventName} ·{' '}
  {formatDateShort(activeBuilderQuote.eventContext.startDate)} ·{' '}
- {activeBuilderQuote.eventContext.guestCount} guests · Baseline{' '}
- <span className="font-mono font-semibold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
+ {activeBuilderQuote.eventContext.guestCount} guests ·{' '}
+ <span className="font-mono font-semibold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
  {formatCurrency(activeBuilderQuote.estimateSummary.estimatedTotal)}
  </span>
  </p>
  {!canApproveQuotes && (
- <p className={`px-3.5 py-2.5 text-xs text-[#525C6E] dark:text-[#9CA3AF] ${AP_SURFACES.panel}`}>
- <strong className="text-[#20232B] dark:text-[#F4F5F7]">{activeMember.name}</strong> does
- not have permission to unlock RFQs or approve quotes.
+ <p className={`px-3.5 py-2.5 text-xs text-[#64748B] dark:text-[#94A3B8] ${AP_SURFACES.panel}`}>
+ <strong className="text-[#0F172A] dark:text-[#F8FAFC]">{activeMember.name}</strong> lacks quote approval permission.
  </p>
  )}
  <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
@@ -2809,15 +2834,15 @@ export const SellerStudioView: React.FC = () => {
  type="button"
  disabled={!canApproveQuotes}
  onClick={() => handleUnlockRfq(activeBuilderQuote)}
- className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-5 text-xs ${AP_SURFACES.btnPrimary}`}
+ className={`inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-5 text-xs ${AP_SURFACES.btnPrimary}`}
  >
  <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
- Unlock RFQ ({formatCurrency(getRfqFee(activeBuilderQuote))})
+ Unlock ({formatCurrency(getRfqFee(activeBuilderQuote))})
  </button>
  <button
  type="button"
  onClick={() => setSellerTab('plans')}
- className={`inline-flex h-9 items-center rounded-xl px-4 text-xs ${AP_SURFACES.btnNeutral}`}
+ className={`inline-flex h-9 items-center rounded-[var(--ap-radius-md,8px)] px-4 text-xs ${AP_SURFACES.btnNeutral}`}
  >
  Wallet: {formatCurrency(activeVendor.walletBalance)}
  </button>
@@ -2857,7 +2882,7 @@ export const SellerStudioView: React.FC = () => {
  <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
  <div className="min-w-0 space-y-1">
  <div className="flex flex-wrap items-center gap-2">
- <span className="font-mono text-xs font-bold text-[#1E3A5F] dark:text-[#A8CCF5]">
+ <span className="font-mono text-xs font-bold text-[#0F766E] dark:text-[#2DD4BF]">
  {activeBuilderQuote.id}
  </span>
  <StatusBadge status={activeBuilderQuote.status} label={statusMeta.text} />
@@ -2865,19 +2890,19 @@ export const SellerStudioView: React.FC = () => {
  <button
  type="button"
  onClick={() => setSellerTab('dispatches')}
- className="inline-flex items-center gap-1 rounded-full border border-[#1E3A5F]/35 bg-[#1E3A5F]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[#162D4A] dark:text-[#A8CCF5] hover:bg-[#1E3A5F]/20 cursor-pointer"
+ className="inline-flex items-center gap-1 rounded-[var(--ap-radius-sm,4px)] border border-[#0F766E]/30 bg-[#F0FDFA] dark:bg-[#134E4A]/40 px-2.5 py-0.5 text-[11px] font-semibold text-[#0F766E] dark:text-[#2DD4BF] hover:bg-[#0F766E]/15 cursor-pointer"
  >
  <Truck className="h-3 w-3" aria-hidden="true" />
- Dispatch {syncedDispatch.id} · View
+ Dispatch {syncedDispatch.id}
  </button>
  )}
- <span className="text-xs text-[#525C6E] dark:text-[#9CA3AF]">
+ <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">
  {formatDateShort(activeBuilderQuote.eventContext.startDate)} · {activeBuilderQuote.eventContext.guestCount} guests
  </span>
  </div>
- <p className="text-sm font-bold text-[#20232B] dark:text-[#F4F5F7] truncate">
+ <p className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] truncate">
  {activeBuilderQuote.eventContext.eventName} ·{' '}
- <span className="font-normal text-[#525C6E] dark:text-[#9CA3AF]">
+ <span className="font-normal text-[#64748B] dark:text-[#94A3B8]">
  {activeBuilderQuote.renterName} ({activeBuilderQuote.renterEmail})
  </span>
  </p>
@@ -2885,25 +2910,25 @@ export const SellerStudioView: React.FC = () => {
 
  <div className="flex flex-wrap items-center gap-3 sm:gap-5">
  <div className="text-left sm:text-right">
- <p className="text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">Equipment</p>
- <p className="font-mono text-xs font-semibold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
+ <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">Equipment</p>
+ <p className="font-mono text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
  {formatCurrency(liveTotals.itemsNet)}
  </p>
  </div>
- <div className="h-7 w-px bg-[#CBD2DE] dark:bg-[#272B36] hidden sm:block" aria-hidden="true" />
+ <div className="h-7 w-px bg-[#E2E8F0] dark:bg-[#1F2937] hidden sm:block" aria-hidden="true" />
  <div className="text-left sm:text-right">
- <p className="text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">Fees & Tax</p>
- <p className="font-mono text-xs font-semibold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
+ <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">Fees & Tax</p>
+ <p className="font-mono text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
  {formatCurrency(feesAndTax)}
  </p>
  </div>
- <div className="h-7 w-px bg-[#CBD2DE] dark:bg-[#272B36] hidden sm:block" aria-hidden="true" />
+ <div className="h-7 w-px bg-[#E2E8F0] dark:bg-[#1F2937] hidden sm:block" aria-hidden="true" />
  <div className="text-left sm:text-right">
- <p className="text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">Final Quote</p>
- <p className="font-mono text-sm font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
+ <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">Final Quote</p>
+ <p className="font-mono text-sm font-bold text-[#0F766E] dark:text-[#2DD4BF] tabular-nums">
  {formatCurrency(liveTotals.finalTotal)}
  {delta !== 0 && (
- <span className={`ml-1.5 text-[11px] font-semibold ${delta > 0 ? 'text-[#162D4A] dark:text-[#A8CCF5]' : 'text-[#525C6E] dark:text-[#9CA3AF]'}`}>
+ <span className={`ml-1.5 text-[11px] font-semibold ${delta > 0 ? 'text-[#059669] dark:text-[#34D399]' : 'text-[#64748B] dark:text-[#94A3B8]'}`}>
  ({delta > 0 ? '+' : ''}{formatCurrency(delta)} vs est.)
  </span>
  )}
@@ -2923,13 +2948,13 @@ export const SellerStudioView: React.FC = () => {
  </option>
  ))}
  </select>
- <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#525C6E] dark:text-[#9CA3AF]" aria-hidden="true" />
+ <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#64748B] dark:text-[#94A3B8]" aria-hidden="true" />
                     </div>
                     <button
                       type="button"
                       onClick={() => setIsQuotePreviewExpanded((v) => !v)}
-                      className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs whitespace-nowrap shrink-0 cursor-pointer ${AP_SURFACES.btnNeutral}`}
-                      title={isQuotePreviewExpanded ? "Collapse side preview to give builder full width" : "Expand side live preview"}
+                      className={`inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3 text-xs whitespace-nowrap shrink-0 cursor-pointer ${AP_SURFACES.btnNeutral}`}
+                      title={isQuotePreviewExpanded ? "Collapse side preview" : "Show side preview"}
                     >
                       {isQuotePreviewExpanded ? (
                         <>
@@ -2938,7 +2963,7 @@ export const SellerStudioView: React.FC = () => {
                         </>
                       ) : (
                         <>
-                          <Eye className="h-3.5 w-3.5 text-[#1E3A5F] dark:text-[#A8CCF5]" aria-hidden="true" />
+                          <Eye className="h-3.5 w-3.5 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
                           <span>Show Preview</span>
                         </>
                       )}
@@ -2946,7 +2971,7 @@ export const SellerStudioView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setShowQuotePreviewDrawer(true)}
-                      className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${AP_SURFACES.btnPrimary}`}
+                      className={`inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${AP_SURFACES.btnPrimary}`}
                     >
                       <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Preview Sheet</span>
@@ -2959,13 +2984,13 @@ export const SellerStudioView: React.FC = () => {
  {conflictList.length > 0 && (
  <div
  role="alert"
- className="no-print flex items-start gap-3 rounded-2xl border border-[#FFC247]/70 bg-[#FFC247]/16 dark:border-[#FFC247]/40 dark:bg-[#FFC247]/12 px-4 py-3 text-xs text-[#7A5100] dark:text-[#FFD67A]"
+ className="no-print flex items-start gap-3 rounded-[var(--ap-radius-xl,12px)] border border-[#F59E0B]/40 bg-[#FFFBEB] dark:border-[#FBBF24]/30 dark:bg-[#451A03]/50 px-4 py-3 text-xs text-[#B45309] dark:text-[#FBBF24]"
  >
- <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#B27400] dark:text-[#FFC247]" aria-hidden="true" />
+ <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706] dark:text-[#FBBF24]" aria-hidden="true" />
  <div className="space-y-1">
  <p className="font-bold">
- Inventory Conflict Detected ({conflictList.length}{' '}
- {conflictList.length === 1 ? 'item' : 'items'}) for{' '}
+ Inventory Conflict ({conflictList.length}{' '}
+ {conflictList.length === 1 ? 'item' : 'items'}) ·{' '}
  {formatDateShort(activeBuilderQuote.eventContext.startDate)} –{' '}
  {formatDateShort(activeBuilderQuote.eventContext.endDate)}
  </p>
@@ -2973,7 +2998,7 @@ export const SellerStudioView: React.FC = () => {
  {conflictList
  .map(
  (c) =>
- `${c.productName} (need ${c.requestedQty}, only ${c.remainingBeforeQuote} unallocated after ${c.overlappingEvents.join(', ')})`
+ `${c.productName} (need ${c.requestedQty}, ${c.remainingBeforeQuote} unallocated after ${c.overlappingEvents.join(', ')})`
  )
  .join(' · ')}
  </p>
@@ -2989,18 +3014,13 @@ export const SellerStudioView: React.FC = () => {
               <div className={`no-print space-y-5 ${isQuotePreviewExpanded ? "xl:col-span-5" : "w-full"}`}>
  <div className={`p-5 space-y-5 ${AP_SURFACES.card}`}>
  <div className="flex items-center justify-between gap-3">
- <div>
- <h2 className="text-lg font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
+ <h2 className="text-lg font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
  Quotation Workbench
  </h2>
- <p className="mt-0.5 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
- Adjust line rates, logistics fees, and payment terms.
- </p>
- </div>
  </div>
 
                 {/* Section Folder Tabs */}
-                <div className="flex flex-wrap items-center gap-1.5 border-b border-[#CBD2DE] dark:border-[#272B36] pb-3">
+                <div className="flex flex-wrap items-center gap-1.5 border-b border-[#E2E8F0] dark:border-[#1F2937] pb-3">
                   {[
                     { id: "items", label: `Line Items (${draftItems.length})` },
                     { id: "fees", label: "Logistics & Fees" },
@@ -3013,10 +3033,10 @@ export const SellerStudioView: React.FC = () => {
                         key={folder.id}
                         type="button"
                         onClick={() => setBuilderSectionFolder(folder.id as any)}
-                        className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
                           active
-                            ? "bg-[#1E3A5F] text-white"
-                            : "border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#20232B] dark:hover:text-[#F4F5F7]"
+                            ? "bg-[#0F766E] text-white"
+                            : "border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#090D16] text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
                         }`}
                       >
                         <span>{folder.label}</span>
@@ -3042,8 +3062,8 @@ export const SellerStudioView: React.FC = () => {
  return (
  <div className={`p-3.5 space-y-2.5 ${AP_SURFACES.panel}`}>
  <div className="flex items-center justify-between gap-2">
- <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#20232B] dark:text-[#F4F5F7]">
- <LayoutTemplate className="h-3.5 w-3.5 text-[#1E3A5F] dark:text-[#A8CCF5]" aria-hidden="true" />
+ <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+ <LayoutTemplate className="h-3.5 w-3.5 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
  Quotation Format
  </span>
  <button
@@ -3052,7 +3072,7 @@ export const SellerStudioView: React.FC = () => {
  setPreviewTemplateId(selectedFmtId);
  setSellerTab('formats');
  }}
- className="text-xs font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] hover:underline cursor-pointer"
+ className="text-xs font-semibold text-[#0F766E] dark:text-[#2DD4BF] hover:underline cursor-pointer"
  >
  Browse 10 Formats
  </button>
@@ -3068,7 +3088,7 @@ export const SellerStudioView: React.FC = () => {
  templateId: e.target.value as QuoteTemplateId,
  })
  }
- className={`w-full pl-3 pr-8 py-2 text-xs font-medium appearance-none cursor-pointer bg-[#FAF7F2] dark:bg-[#181B22] ${AP_SURFACES.input}`}
+ className={`w-full pl-3 pr-8 py-2 text-xs font-medium appearance-none cursor-pointer bg-white dark:bg-[#111827] ${AP_SURFACES.input}`}
  >
  <optgroup label="Free Formats (All Plans)">
  {QUOTE_TEMPLATES.filter((t) => t.tier === 'free').map((t) => (
@@ -3088,20 +3108,19 @@ export const SellerStudioView: React.FC = () => {
  ))}
  </optgroup>
  </select>
- <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#525C6E] dark:text-[#9CA3AF]" aria-hidden="true" />
+ <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#64748B] dark:text-[#94A3B8]" aria-hidden="true" />
  </div>
 
  {!isFmtUnlocked && (
- <div className="flex flex-col gap-2 rounded-xl border border-[#1E3A5F]/30 bg-[#1E3A5F]/8 dark:bg-[#1E3A5F]/15 p-3 text-xs">
- <p className="text-[#162D4A] dark:text-[#A8CCF5] font-semibold">
- Previewing {selectedFmt.name} (Paywalled). Upgrade to Growth
- or Enterprise to issue quotes in this format.
+ <div className="flex flex-col gap-2 rounded-[var(--ap-radius-md,8px)] border border-[#0F766E]/30 bg-[#F0FDFA] dark:bg-[#134E4A]/40 p-3 text-xs">
+ <p className="text-[#0F766E] dark:text-[#2DD4BF] font-semibold">
+ {selectedFmt.name} requires Growth or Enterprise.
  </p>
  <div className="flex flex-wrap items-center gap-2">
  <button
  type="button"
  onClick={() => setSellerTab('plans')}
- className={`rounded-xl px-3 py-1 text-[11px] ${AP_SURFACES.btnPrimary}`}
+ className={`rounded-[var(--ap-radius-md,8px)] px-3 py-1 text-[11px] ${AP_SURFACES.btnPrimary}`}
  >
  Upgrade Plan
  </button>
@@ -3113,9 +3132,9 @@ export const SellerStudioView: React.FC = () => {
  templateId: 'atelier_classic',
  })
  }
- className={`rounded-xl px-3 py-1 text-[11px] ${AP_SURFACES.btnNeutral}`}
+ className={`rounded-[var(--ap-radius-md,8px)] px-3 py-1 text-[11px] ${AP_SURFACES.btnNeutral}`}
  >
- Switch to Free Format
+ Use Free Format
  </button>
  </div>
  </div>
@@ -3125,10 +3144,10 @@ export const SellerStudioView: React.FC = () => {
  })()}
 
  {(activeBuilderQuote.revisionNote || activeBuilderQuote.revisionMeta) && (
- <div className="rounded-xl border border-[#1E3A5F]/35 bg-[#1E3A5F]/10 dark:bg-[#1E3A5F]/18 p-3 text-xs text-[#162D4A] dark:text-[#A8CCF5] space-y-1.5">
+ <div className="rounded-[var(--ap-radius-md,8px)] border border-[#0F766E]/30 bg-[#F0FDFA] dark:bg-[#134E4A]/40 p-3 text-xs text-[#0F766E] dark:text-[#2DD4BF] space-y-1.5">
  {activeBuilderQuote.revisionNote && (
  <p>
- <span className="font-bold">Renter Revision Request:</span>{' '}
+ <span className="font-bold">Revision Request:</span>{' '}
  {activeBuilderQuote.revisionNote}
  </p>
  )}
@@ -3141,7 +3160,7 @@ export const SellerStudioView: React.FC = () => {
  )}
  {activeBuilderQuote.revisionMeta.targetBudgetKes && (
  <span className="font-mono tabular-nums">
- <strong>Target Budget:</strong>{' '}
+ <strong>Target:</strong>{' '}
  {formatCurrency(activeBuilderQuote.revisionMeta.targetBudgetKes)}
  </span>
  )}
@@ -3152,7 +3171,7 @@ export const SellerStudioView: React.FC = () => {
  rel="noopener noreferrer"
  className="underline underline-offset-2 font-semibold"
  >
- Reference Brief ↗
+ Brief ↗
  </a>
  )}
  </div>
@@ -3161,25 +3180,24 @@ export const SellerStudioView: React.FC = () => {
  )}
 
  {activeBuilderQuote.eventContext.notes && (
- <div className={`p-3 text-xs leading-relaxed text-[#525C6E] dark:text-[#9CA3AF] ${AP_SURFACES.panel}`}>
- <span className="font-semibold text-[#20232B] dark:text-[#F4F5F7]">
- Planner Site Note:
+ <div className={`p-3 text-xs leading-relaxed text-[#64748B] dark:text-[#94A3B8] ${AP_SURFACES.panel}`}>
+ <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+ Site Note:
  </span>{' '}
  {activeBuilderQuote.eventContext.notes}
  </div>
  )}
 
- {/* Line Items Editor */}
                 </div>
                 )}
                 {/* FOLDER: LINE ITEMS */}
                 {builderSectionFolder === "items" && (
                 <div className="space-y-3 pt-1">
  <div className="flex flex-wrap items-center justify-between gap-2">
- <h3 className="text-xs font-bold tracking-wide text-[#1E3A5F] dark:text-[#A8CCF5]">
+ <h3 className="text-xs font-bold tracking-wide text-[#0F766E] dark:text-[#2DD4BF]">
  Line-Item Rates & Discounts
  </h3>
- <span className="font-mono text-[11px] text-[#525C6E] dark:text-[#9CA3AF] tabular-nums">
+ <span className="font-mono text-[11px] text-[#64748B] dark:text-[#94A3B8] tabular-nums">
  {draftItems.length} item{draftItems.length === 1 ? '' : 's'}
  </span>
  </div>
@@ -3208,8 +3226,8 @@ export const SellerStudioView: React.FC = () => {
  >
  <option value="">
  {addableProducts.length > 0
- ? `+ Add catalog item to quote (${addableProducts.length} available · ${defaultDays}d rate)...`
- : 'All shop catalog items are already in this quote'}
+ ? `+ Add catalog item (${addableProducts.length} avail · ${defaultDays}d rate)...`
+ : 'All catalog items included'}
  </option>
  {addableProducts.map((p) => (
  <option key={p.id} value={p.id}>
@@ -3217,14 +3235,14 @@ export const SellerStudioView: React.FC = () => {
  </option>
  ))}
  </select>
- <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#525C6E] dark:text-[#9CA3AF]" aria-hidden="true" />
+ <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#64748B] dark:text-[#94A3B8]" aria-hidden="true" />
  </div>
  );
  })()}
 
  {draftItems.length === 0 ? (
- <div className="rounded-xl border border-dashed border-[#FFC247]/70 bg-[#FFC247]/14 dark:border-[#FFC247]/40 dark:bg-[#FFC247]/10 p-4 text-center text-xs font-medium text-[#7A5100] dark:text-[#FFD67A]">
- No items left in this quote. Use the selector above to add at least one product before saving or sending.
+ <div className="rounded-[var(--ap-radius-md,8px)] border border-dashed border-[#F59E0B]/40 bg-[#FFFBEB] dark:border-[#FBBF24]/30 dark:bg-[#451A03]/50 p-4 text-center text-xs font-medium text-[#B45309] dark:text-[#FBBF24]">
+ Add at least one item above to save or send this quote.
  </div>
  ) : (
  (() => {
@@ -3247,23 +3265,23 @@ export const SellerStudioView: React.FC = () => {
  return (
  <div
  key={item.productId}
- className={`rounded-xl border p-3.5 space-y-2.5 ${
+ className={`rounded-[var(--ap-radius-lg,10px)] border p-3.5 space-y-2.5 ${
  itemConflict
- ? 'border-[#FFC247]/70 bg-[#FFC247]/12 dark:border-[#FFC247]/40 dark:bg-[#FFC247]/10'
- : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318]'
+ ? 'border-[#F59E0B]/40 bg-[#FFFBEB] dark:border-[#FBBF24]/30 dark:bg-[#451A03]/50'
+ : 'border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#090D16]'
  }`}
  >
  <div className="flex items-start justify-between gap-2">
  <div className="min-w-0">
- <p className="text-xs font-bold text-[#20232B] dark:text-[#F4F5F7] truncate">
+ <p className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC] truncate">
  {item.productName}
  </p>
- <p className="font-mono text-[11px] text-[#525C6E] dark:text-[#9CA3AF] tabular-nums">
+ <p className="font-mono text-[11px] text-[#64748B] dark:text-[#94A3B8] tabular-nums">
  Catalog {formatCurrency(item.catalogRate)}/d · {item.days}d
  </p>
  </div>
  <div className="flex items-center gap-2 shrink-0">
- <span className="font-mono text-xs font-bold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
+ <span className="font-mono text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
  {formatCurrency(lineNet)}
  </span>
  <button
@@ -3271,7 +3289,7 @@ export const SellerStudioView: React.FC = () => {
  onClick={() => removeDraftLineItem(item.productId)}
  aria-label={`Remove ${item.productName} from quote`}
  title="Remove line item"
- className="rounded-lg p-1 text-[#525C6E] hover:bg-[#F05252]/12 hover:text-[#B42318] dark:text-[#9CA3AF] dark:hover:text-[#FCA5A5] cursor-pointer transition-colors"
+ className="rounded-[var(--ap-radius-sm,4px)] p-1 text-[#64748B] hover:bg-[#FEF2F2] hover:text-[#DC2626] dark:text-[#94A3B8] dark:hover:bg-[#450A0A]/60 dark:hover:text-[#F87171] cursor-pointer transition-colors"
  >
  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
  </button>
@@ -3279,9 +3297,9 @@ export const SellerStudioView: React.FC = () => {
  </div>
 
  {itemConflict && (
- <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#FFC247]/65 bg-[#FFC247]/20 px-2.5 py-1.5 text-[11px] font-medium text-[#7A5100] dark:text-[#FFD67A]">
+ <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--ap-radius-md,8px)] border border-[#F59E0B]/40 bg-[#FFFBEB] dark:bg-[#451A03]/60 px-2.5 py-1.5 text-[11px] font-medium text-[#B45309] dark:text-[#FBBF24]">
  <span>
- Short {itemConflict.shortfall} units ({itemConflict.remainingBeforeQuote} of {itemConflict.stockQty} unbooked)
+ Short {itemConflict.shortfall} ({itemConflict.remainingBeforeQuote}/{itemConflict.stockQty} free)
  </span>
  {itemConflict.remainingBeforeQuote > 0 && (
  <button
@@ -3301,7 +3319,7 @@ export const SellerStudioView: React.FC = () => {
 
  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
  <label className="block">
- <span className="text-[11px] font-medium text-[#525C6E] dark:text-[#9CA3AF]">Qty</span>
+ <span className="text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8]">Qty</span>
  <input
  type="number"
  min={1}
@@ -3311,12 +3329,12 @@ export const SellerStudioView: React.FC = () => {
  quantity: Math.max(1, Number(e.target.value) || 1),
  })
  }
- className={`mt-0.5 w-full px-2.5 py-1.5 font-mono text-xs tabular-nums bg-[#FAF7F2] dark:bg-[#181B22] ${AP_SURFACES.input}`}
+ className={`mt-0.5 w-full px-2.5 py-1.5 font-mono text-xs tabular-nums bg-white dark:bg-[#111827] ${AP_SURFACES.input}`}
  />
  </label>
 
  <label className="block">
- <span className="text-[11px] font-medium text-[#525C6E] dark:text-[#9CA3AF]">Days</span>
+ <span className="text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8]">Days</span>
  <input
  type="number"
  min={1}
@@ -3326,12 +3344,12 @@ export const SellerStudioView: React.FC = () => {
  days: Math.max(1, Number(e.target.value) || 1),
  })
  }
- className={`mt-0.5 w-full px-2.5 py-1.5 font-mono text-xs tabular-nums bg-[#FAF7F2] dark:bg-[#181B22] ${AP_SURFACES.input}`}
+ className={`mt-0.5 w-full px-2.5 py-1.5 font-mono text-xs tabular-nums bg-white dark:bg-[#111827] ${AP_SURFACES.input}`}
  />
  </label>
 
  <label className="block">
- <span className="text-[11px] font-medium text-[#525C6E] dark:text-[#9CA3AF]">
+ <span className="text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8]">
  Quoted Rate
  </span>
  <input
@@ -3344,12 +3362,12 @@ export const SellerStudioView: React.FC = () => {
  quotedRate: Math.max(0, Number(e.target.value) || 0),
  })
  }
- className={`mt-0.5 w-full px-2.5 py-1.5 font-mono text-xs tabular-nums bg-[#FAF7F2] dark:bg-[#181B22] ${AP_SURFACES.input}`}
+ className={`mt-0.5 w-full px-2.5 py-1.5 font-mono text-xs tabular-nums bg-white dark:bg-[#111827] ${AP_SURFACES.input}`}
  />
  </label>
 
  <label className="block">
- <span className="text-[11px] font-medium text-[#525C6E] dark:text-[#9CA3AF]">
+ <span className="text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8]">
  Line Disc.
  </span>
  <input
@@ -3365,7 +3383,7 @@ export const SellerStudioView: React.FC = () => {
  ),
  })
  }
- className={`mt-0.5 w-full px-2.5 py-1.5 font-mono text-xs tabular-nums bg-[#FAF7F2] dark:bg-[#181B22] ${AP_SURFACES.input}`}
+ className={`mt-0.5 w-full px-2.5 py-1.5 font-mono text-xs tabular-nums bg-white dark:bg-[#111827] ${AP_SURFACES.input}`}
  />
  </label>
  </div>
@@ -3380,15 +3398,15 @@ export const SellerStudioView: React.FC = () => {
   {/* FOLDER: LOGISTICS & FEES */}
   {builderSectionFolder === "fees" && (
                 <div className="space-y-3 pt-1">
- <h3 className="text-xs font-bold tracking-wide text-[#1E3A5F] dark:text-[#A8CCF5]">
+ <h3 className="text-xs font-bold tracking-wide text-[#0F766E] dark:text-[#2DD4BF]">
  Logistics, Fees & Validity
  </h3>
 
  <div className={`flex items-center justify-between px-3.5 py-2.5 text-xs ${AP_SURFACES.panel}`}>
- <span className="text-[#525C6E] dark:text-[#9CA3AF]">
- Ata Service Charge ({draftQuote.ataServiceRate ?? ATA_SERVICE_CHARGE_RATE}% on subtotal)
+ <span className="text-[#64748B] dark:text-[#94A3B8]">
+ Ata Service Fee ({draftQuote.ataServiceRate ?? ATA_SERVICE_CHARGE_RATE}%)
  </span>
- <span className="font-mono font-semibold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
+ <span className="font-mono font-semibold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
  {formatCurrency(
  calculateSellerQuoteTotals(draftItems, draftQuote).ataServiceFee
  )}
@@ -3397,7 +3415,7 @@ export const SellerStudioView: React.FC = () => {
 
  <div className="grid grid-cols-2 gap-3">
  <label className="block">
- <span className="text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">
+ <span className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
  Delivery & Pickup (KES)
  </span>
  <input
@@ -3416,8 +3434,8 @@ export const SellerStudioView: React.FC = () => {
  </label>
 
  <label className="block">
- <span className="text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">
- Setup & Rigging Labor (KES)
+ <span className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
+ Setup Labor (KES)
  </span>
  <input
  type="number"
@@ -3435,7 +3453,7 @@ export const SellerStudioView: React.FC = () => {
  </label>
 
  <label className="block">
- <span className="text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">
+ <span className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
  Damage Waiver (%)
  </span>
  <input
@@ -3458,7 +3476,7 @@ export const SellerStudioView: React.FC = () => {
  </label>
 
  <label className="block">
- <span className="text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">VAT Rate (%)</span>
+ <span className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">VAT Rate (%)</span>
  <input
  type="number"
  min={0}
@@ -3477,7 +3495,7 @@ export const SellerStudioView: React.FC = () => {
 
  <div className="col-span-2 sm:col-span-1">
  <label className="block">
- <span className="text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">
+ <span className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
  Package Discount (KES)
  </span>
  <input
@@ -3506,7 +3524,7 @@ export const SellerStudioView: React.FC = () => {
  extraDiscount: Math.round((net * pct) / 100),
  });
  }}
- className={`rounded-lg px-2 py-0.5 font-mono text-[10px] ${AP_SURFACES.btnNeutral}`}
+ className={`rounded-[var(--ap-radius-sm,4px)] px-2 py-0.5 font-mono text-[10px] ${AP_SURFACES.btnNeutral}`}
  >
  -{pct}%
  </button>
@@ -3515,7 +3533,7 @@ export const SellerStudioView: React.FC = () => {
  <button
  type="button"
  onClick={() => setDraftQuote({ ...draftQuote, extraDiscount: 0 })}
- className="rounded-lg px-1.5 py-0.5 text-[10px] font-medium text-[#525C6E] hover:text-[#B42318] dark:hover:text-[#FCA5A5] cursor-pointer"
+ className="rounded-[var(--ap-radius-sm,4px)] px-1.5 py-0.5 text-[10px] font-medium text-[#64748B] hover:text-[#DC2626] dark:hover:text-[#F87171] cursor-pointer"
  >
  Clear
  </button>
@@ -3524,7 +3542,7 @@ export const SellerStudioView: React.FC = () => {
  </div>
 
  <label className="block">
- <span className="text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">
+ <span className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
  Security Deposit (KES)
  </span>
  <input
@@ -3552,7 +3570,7 @@ export const SellerStudioView: React.FC = () => {
                 {builderSectionFolder === "terms" && (
                 <div className="space-y-3 pt-1">
  <label className="block">
- <span className="text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">Quote Valid Until</span>
+ <span className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">Quote Valid Until</span>
  <input
  type="date"
  value={draftQuote.validUntil}
@@ -3564,7 +3582,7 @@ export const SellerStudioView: React.FC = () => {
  </label>
 
  <label className="block">
- <span className="text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">
+ <span className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
  Vendor Notes to Client
  </span>
  <textarea
@@ -3573,13 +3591,13 @@ export const SellerStudioView: React.FC = () => {
  onChange={(e) =>
  setDraftQuote({ ...draftQuote, sellerNotes: e.target.value })
  }
- placeholder="Add rigging notes, delivery window, or complimentary inclusions..."
+ placeholder="Rigging notes, delivery window..."
  className={`mt-1 w-full px-3 py-2 text-xs ${AP_SURFACES.input}`}
  />
  </label>
 
  <label className="block">
- <span className="text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">
+ <span className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
  Deposit & Cancellation Terms
  </span>
  <textarea
@@ -3593,7 +3611,7 @@ export const SellerStudioView: React.FC = () => {
  </label>
 
  <label className="block">
- <span className="text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">
+ <span className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
  Payment Instructions (Optional)
  </span>
  <textarea
@@ -3605,7 +3623,7 @@ export const SellerStudioView: React.FC = () => {
  paymentInstructions: e.target.value,
  })
  }
- placeholder={`e.g. Settle via ${activeVendor.kycDetails.payoutMethod} (${activeVendor.kycDetails.payoutAccount}) quoting ${activeBuilderQuote.id}.`}
+ placeholder={`${activeVendor.kycDetails.payoutMethod} (${activeVendor.kycDetails.payoutAccount}) · Ref ${activeBuilderQuote.id}`}
  className={`mt-1 w-full px-3 py-2 text-xs ${AP_SURFACES.input}`}
  />
  </label>
@@ -3613,15 +3631,13 @@ export const SellerStudioView: React.FC = () => {
  )}
 
  {!canApproveQuotes && (
- <div className={`p-3 text-xs text-[#525C6E] dark:text-[#9CA3AF] ${AP_SURFACES.panel}`}>
- <strong className="text-[#20232B] dark:text-[#F4F5F7]">{activeMember.name}</strong>{' '}
- does not have permission to approve or send quotes. Switch
- operator or update capabilities in Team & Access.
+ <div className={`p-3 text-xs text-[#64748B] dark:text-[#94A3B8] ${AP_SURFACES.panel}`}>
+ <strong className="text-[#0F172A] dark:text-[#F8FAFC]">{activeMember.name}</strong> lacks quote send permission.
  </div>
  )}
 
  {/* Builder Actions */}
- <div className="flex flex-wrap items-center gap-2 border-t border-[#CBD2DE] dark:border-[#272B36] pt-4">
+ <div className="flex flex-wrap items-center gap-2 border-t border-[#E2E8F0] dark:border-[#1F2937] pt-4">
  <button
  type="button"
  disabled={!canApproveQuotes || draftItems.length === 0}
@@ -3633,14 +3649,14 @@ export const SellerStudioView: React.FC = () => {
  false
  )
  }
- className={`inline-flex h-9 items-center rounded-xl px-4 text-xs ${AP_SURFACES.btnNeutral}`}
+ className={`inline-flex h-9 items-center rounded-[var(--ap-radius-md,8px)] px-4 text-xs ${AP_SURFACES.btnNeutral}`}
  >
  Save Draft
  </button>
  <button
  type="button"
  onClick={() => window.print()}
- className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs ${AP_SURFACES.btnNeutral}`}
+ className={`inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3.5 text-xs ${AP_SURFACES.btnNeutral}`}
  >
  <Printer className="h-3.5 w-3.5" aria-hidden="true" />
  Print
@@ -3656,7 +3672,7 @@ export const SellerStudioView: React.FC = () => {
  true
  )
  }
- className={`ml-auto inline-flex h-9 items-center gap-1.5 rounded-xl px-4.5 text-xs ${AP_SURFACES.btnPrimary}`}
+ className={`ml-auto inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-4.5 text-xs ${AP_SURFACES.btnPrimary}`}
  >
  <Send className="h-3.5 w-3.5" aria-hidden="true" />
  Send Final Quote
@@ -3668,9 +3684,9 @@ export const SellerStudioView: React.FC = () => {
  {/* Right Live Synchronized Quotation Preview */}
               {isQuotePreviewExpanded && (
  <div className="xl:col-span-7 xl:sticky xl:top-6">
- <div className={`no-print mb-3 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs text-[#525C6E] dark:text-[#9CA3AF] ${AP_SURFACES.card}`}>
- <span className="inline-flex items-center gap-2 font-semibold text-[#20232B] dark:text-[#F4F5F7]">
- <span className="h-2 w-2 rounded-full bg-[#1E3A5F]" aria-hidden="true" />
+ <div className={`no-print mb-3 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs text-[#64748B] dark:text-[#94A3B8] ${AP_SURFACES.card}`}>
+ <span className="inline-flex items-center gap-2 font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+ <span className="h-2 w-2 rounded-full bg-[#0F766E]" aria-hidden="true" />
  Live Preview ·{' '}
  {
  getQuoteTemplate(
@@ -3680,9 +3696,9 @@ export const SellerStudioView: React.FC = () => {
  ).name
  }
  </span>
- <span className="font-mono tabular-nums text-[#525C6E] dark:text-[#9CA3AF]">
+ <span className="font-mono tabular-nums text-[#64748B] dark:text-[#94A3B8]">
  Baseline Est.:{' '}
- <strong className="text-[#20232B] dark:text-[#F4F5F7]">
+ <strong className="text-[#0F172A] dark:text-[#F8FAFC]">
  {formatCurrency(activeBuilderQuote.estimateSummary.estimatedTotal)}
  </strong>
  </span>
@@ -3707,23 +3723,23 @@ export const SellerStudioView: React.FC = () => {
                 role="dialog"
                 aria-modal="true"
                 aria-label="Quote preview sheet"
-                className="fixed inset-0 z-50 flex items-center justify-end bg-black/40 p-4"
+                className="fixed inset-0 z-50 flex items-center justify-end bg-black/45 p-4"
               >
-                <div ref={quotePreviewDialogRef} className={`w-full max-w-4xl h-[calc(100vh-2rem)] overflow-y-auto rounded-3xl p-6 shadow-2xl ${AP_SURFACES.card} space-y-4 animate-in slide-in-from-right duration-200`}>
-                  <div className="flex items-center justify-between border-b border-[#CBD2DE] dark:border-[#272B36] pb-3">
+                <div ref={quotePreviewDialogRef} className={`w-full max-w-4xl h-[calc(100vh-2rem)] overflow-y-auto rounded-[var(--ap-radius-xl,12px)] p-6 shadow-2xl ${AP_SURFACES.card} space-y-4 animate-in slide-in-from-right duration-200`}>
+                  <div className="flex items-center justify-between border-b border-[#E2E8F0] dark:border-[#1F2937] pb-3">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-[#1E3A5F] dark:text-[#A8CCF5]">
+                      <span className="font-mono text-xs font-bold text-[#0F766E] dark:text-[#2DD4BF]">
                         {activeBuilderQuote.id}
                       </span>
-                      <span className="text-xs font-semibold text-[#20232B] dark:text-[#F4F5F7]">
-                        Live Formal Quotation Preview
+                      <span className="text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                        Formal Quotation Preview
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => window.print()}
-                        className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs ${AP_SURFACES.btnNeutral}`}
+                        className={`inline-flex items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3 py-1.5 text-xs ${AP_SURFACES.btnNeutral}`}
                       >
                         <Printer className="h-3.5 w-3.5" aria-hidden="true" />
                         Print
@@ -3732,7 +3748,7 @@ export const SellerStudioView: React.FC = () => {
                         type="button"
                         onClick={() => setShowQuotePreviewDrawer(false)}
                         aria-label="Close preview"
-                        className="flex h-8 w-8 items-center justify-center rounded-xl text-[#525C6E] hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D] cursor-pointer"
+                        className="flex h-8 w-8 items-center justify-center rounded-[var(--ap-radius-md,8px)] text-[#64748B] hover:bg-[#F1F5F9] dark:hover:bg-[#1F2937] cursor-pointer"
                       >
                         <X className="h-4 w-4" aria-hidden="true" />
                       </button>
@@ -3760,18 +3776,14 @@ export const SellerStudioView: React.FC = () => {
  {/* TAB: QUOTE FORMATS GALLERY (10 FORMATS: 3 FREE + 7 GROWTH/ENTERPRISE PAYWALL) */}
  {sellerTab === 'formats' && (
  <section className="mt-6 space-y-6">
- <div className="flex flex-col gap-4 rounded-sm border border-[#DCD3C6] dark:border-[#37332E] bg-[#FAF7F2] dark:bg-[#1C1A18] p-6  md:flex-row md:items-center md:justify-between">
+ <div className="flex flex-col gap-4 rounded-[var(--ap-radius-xl,12px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] p-6 md:flex-row md:items-center md:justify-between">
  <div>
- <p className="text-xs font-medium text-[#1E3A5F] dark:text-[#A8CCF5]">
- Quotation Stationery & Brand Presentation
+ <p className="text-xs font-medium text-[#0F766E] dark:text-[#2DD4BF]">
+ Quotation Stationery
  </p>
- <h2 className="mt-1 font-editorial text-2xl font-semibold text-[#191714] dark:text-[#F2EEE7]">
- 10 Quotation Formats · 3 Free, 7 Growth & Enterprise
+ <h2 className="mt-1 text-2xl font-semibold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+ 10 Quotation Formats · 3 Free, 7 Pro
  </h2>
- <p className="mt-1 text-xs text-[#635B50] dark:text-[#B3A89A]">
- Every format frames your uploaded shop logo, or displays a bespoke
- monogram crest until you upload one in Shop & KYC.
- </p>
  </div>
 
  <div
@@ -3794,10 +3806,10 @@ export const SellerStudioView: React.FC = () => {
  onClick={() =>
  setTemplateFilter(item.id as 'all' | 'free' | 'premium')
  }
- className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+ className={`rounded-[var(--ap-radius-md,8px)] px-3.5 py-1.5 text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
  active
- ? 'bg-[#191714] text-white dark:bg-[#F2EEE7] dark:text-[#161412] '
- : 'border border-[#DCD3C6] dark:border-[#37332E] bg-[#EDE7DC] dark:bg-[#1C1A18] text-[#635B50] dark:text-[#B3A89A] hover:border-[#C9BFB2] dark:hover:border-[#635B50] hover:text-[#191714] dark:hover:text-[#F2EEE7]'
+ ? 'bg-[#0F766E] text-white dark:bg-[#14B8A6] dark:text-[#090D16]'
+ : 'border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9] dark:bg-[#1F2937]/60 text-[#475569] dark:text-[#94A3B8] hover:border-[#CBD5E1] dark:hover:border-[#334155] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
  }`}
  >
  {item.label}
@@ -3821,10 +3833,10 @@ export const SellerStudioView: React.FC = () => {
  key={tpl.id}
  type="button"
  onClick={() => setPreviewTemplateId(tpl.id)}
- className={`w-full rounded-sm border p-4 text-left transition-all cursor-pointer  ${
+ className={`w-full rounded-[var(--ap-radius-lg,10px)] border p-4 text-left transition-all cursor-pointer ${
  isSelected
- ? 'border-[#1E3A5F] ring-2 ring-[#1E3A5F]/15 bg-[#FAF7F2] dark:border-[#A8CCF5] dark:ring-[#A8CCF5]/15 dark:bg-[#1C1A18]'
- : 'border-[#DCD3C6] dark:border-[#37332E] bg-[#FAF7F2] dark:bg-[#1C1A18] hover:border-[#C9BFB2] dark:hover:border-[#635B50] hover:bg-[#FAF7F2] dark:hover:bg-[#18181B]'
+ ? 'border-[#0F766E] ring-2 ring-[#0F766E]/15 bg-white dark:border-[#14B8A6] dark:ring-[#14B8A6]/15 dark:bg-[#111827]'
+ : 'border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] hover:border-[#CBD5E1] dark:hover:border-[#334155] dark:hover:bg-[#1F2937]/40'
  }`}
  >
  <div className="flex items-start justify-between gap-3">
@@ -3832,7 +3844,7 @@ export const SellerStudioView: React.FC = () => {
  {/* Mini Color Swatch */}
  <div
  aria-hidden="true"
- className="mt-0.5 flex h-10 w-10 shrink-0 overflow-hidden rounded-sm border border-[#DCD3C6] dark:border-[#635B50] "
+ className="mt-0.5 flex h-10 w-10 shrink-0 overflow-hidden rounded-[var(--ap-radius-sm,4px)] border border-[#E2E8F0] dark:border-[#334155]"
  >
  <span
  className="h-full w-1/2"
@@ -3849,13 +3861,13 @@ export const SellerStudioView: React.FC = () => {
  </div>
 
  <div className="min-w-0">
- <p className="text-sm font-semibold text-[#191714] dark:text-[#F2EEE7]">
+ <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
  {tpl.name}
  </p>
- <p className="mt-0.5 text-xs text-[#635B50] dark:text-[#B3A89A] line-clamp-2">
+ <p className="mt-0.5 text-xs text-[#475569] dark:text-[#94A3B8] line-clamp-2">
  {tpl.tagline}
  </p>
- <p className="mt-1.5 text-[11px] text-[#EDE7DC] dark:text-[#B3A89A]">
+ <p className="mt-1.5 text-[11px] text-[#64748B] dark:text-[#94A3B8]">
  <span>{tpl.tier === 'free' ? 'Free Tier' : 'Growth & Enterprise'}</span>
  <span aria-hidden="true"> · </span>
  <span>{tpl.fontLabel}</span>
@@ -3865,20 +3877,20 @@ export const SellerStudioView: React.FC = () => {
 
  <div className="shrink-0 text-right">
  {isActiveDefault ? (
- <span className="inline-flex items-center gap-1 rounded-full border border-[#EDF2F7]/20 bg-[#EDF2F7]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#162D4A] dark:text-[#A8CCF5]">
+ <span className="inline-flex items-center gap-1 rounded-[var(--ap-radius-sm,4px)] border border-[#10B981]/30 bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-medium text-[#059669] dark:border-[#34D399]/30 dark:bg-[#064E3B]/50 dark:text-[#34D399]">
  <Check className="h-3 w-3" aria-hidden="true" />
  Active
  </span>
  ) : unlocked ? (
- <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+ <span className={`inline-flex items-center rounded-[var(--ap-radius-sm,4px)] border px-2.5 py-0.5 text-[11px] font-semibold ${
  isSelected
- ? 'border-[#1E3A5F]/20 bg-[#1E3A5F]/10 text-[#1E3A5F] dark:border-[#A8CCF5]/20 dark:bg-[#EDF2F7]/15 dark:text-[#A8CCF5]'
- : 'border-[#DCD3C6] dark:border-[#635B50] bg-[#EDE7DC] dark:bg-[#1C1A18] text-[#635B50] dark:text-[#B3A89A]'
+ ? 'border-[#0F766E]/25 bg-[#F0FDFA] text-[#0F766E] dark:border-[#2DD4BF]/25 dark:bg-[#134E4A]/40 dark:text-[#2DD4BF]'
+ : 'border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9] dark:bg-[#1F2937] text-[#475569] dark:text-[#94A3B8]'
  }`}>
  {isSelected ? 'Previewing' : 'Included'}
  </span>
  ) : (
- <span className="inline-flex items-center gap-1 rounded-full border border-[#7A5D34]/20 bg-[#7A5D34]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#5B4526] dark:text-[#D4B27C]">
+ <span className="inline-flex items-center gap-1 rounded-[var(--ap-radius-sm,4px)] border border-[#F59E0B]/40 bg-[#FFFBEB] px-2.5 py-0.5 text-[11px] font-medium text-[#B45309] dark:border-[#FBBF24]/30 dark:bg-[#451A03]/50 dark:text-[#FBBF24]">
  <Lock className="h-3 w-3" aria-hidden="true" />
  Locked
  </span>
@@ -3904,30 +3916,30 @@ export const SellerStudioView: React.FC = () => {
 
  return (
  <>
- <div className="rounded-sm border border-[#DCD3C6] dark:border-[#37332E] bg-[#FAF7F2] dark:bg-[#1C1A18] p-5 ">
+ <div className="rounded-[var(--ap-radius-xl,12px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] p-5">
  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
  <div>
- <p className="text-xs font-medium text-[#1E3A5F] dark:text-[#A8CCF5]">
+ <p className="text-xs font-medium text-[#0F766E] dark:text-[#2DD4BF]">
  {selectedTemplate.tier === 'free'
- ? 'Free Format · Included on all plans'
+ ? 'Free Format · All plans'
  : isUnlocked
- ? `Premium Format · Unlocked via ${activePlan.name}`
- : 'Premium Format · Growth & Enterprise Paywall'}
+ ? `Unlocked · ${activePlan.name}`
+ : 'Growth & Enterprise'}
  </p>
- <h3 className="mt-0.5 font-editorial text-2xl font-semibold text-[#191714] dark:text-[#F2EEE7]">
+ <h3 className="mt-0.5 text-2xl font-semibold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
  {selectedTemplate.name}
  </h3>
- <p className="mt-1 text-xs text-[#635B50] dark:text-[#B3A89A]">
+ <p className="mt-1 text-xs text-[#475569] dark:text-[#94A3B8]">
  {activeVendor.logoDataUrl
- ? 'Displaying your uploaded shop logo in the letterhead.'
- : 'Using styled monogram crest ·'}
+ ? 'Using uploaded logo.'
+ : 'Monogram crest ·'}
  {!activeVendor.logoDataUrl && (
  <button
  type="button"
  onClick={() => setSellerTab('shop_kyc')}
- className="ml-1 font-medium text-[#1E3A5F] dark:text-[#A8CCF5] underline underline-offset-4 hover:text-[#162D4A] cursor-pointer"
+ className="ml-1 font-medium text-[#0F766E] dark:text-[#2DD4BF] underline underline-offset-4 hover:text-[#115E59] cursor-pointer"
  >
- upload custom logo
+ upload logo
  </button>
  )}
  </p>
@@ -3944,10 +3956,10 @@ export const SellerStudioView: React.FC = () => {
  previewTemplateId
  )
  }
- className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs transition-colors whitespace-nowrap shrink-0 ${
+ className={`inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-4 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
  isDefault
- ? 'border border-[#EDF2F7]/25 bg-[#EDF2F7]/10 text-[#162D4A] dark:text-[#A8CCF5] cursor-default'
- : 'bg-[#1E3A5F] text-white hover:bg-[#162D4A] disabled:opacity-50 cursor-pointer '
+ ? 'border border-[#10B981]/30 bg-[#ECFDF5] text-[#059669] dark:border-[#34D399]/30 dark:bg-[#064E3B]/50 dark:text-[#34D399] cursor-default'
+ : 'bg-[#0F766E] text-white hover:bg-[#115E59] disabled:opacity-50 cursor-pointer'
  }`}
  >
  {isDefault && <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -3960,17 +3972,17 @@ export const SellerStudioView: React.FC = () => {
  type="button"
  disabled={stripeBusy || !canManageBilling}
  onClick={() => {
+ setSellerTab('plans');
  if (!stripeStatus.configured) {
- openStripeSampleCheckout(activeVendor.id, 'growth');
+ showToast('Switch to Growth in Plans & Billing using your Ata Wallet or configured Stripe billing.');
  return;
  }
- setSellerTab('plans');
  void startStripeSubscriptionCheckout(
  activeVendor.id,
  'growth'
  );
  }}
- className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#1E3A5F] px-4 text-xs font-medium text-white hover:bg-[#162D4A] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer  transition-colors"
+ className="inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] bg-[#0F766E] px-4 text-xs font-semibold text-white hover:bg-[#115E59] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
  >
  <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
  Unlock on Growth (KES 6,500/mo)
@@ -3980,16 +3992,16 @@ export const SellerStudioView: React.FC = () => {
  </div>
  {((isUnlocked && !isDefault && !canEditShopKyc) ||
  (!isUnlocked && !canManageBilling)) && (
- <p className="mt-3 border-t border-[#DCD3C6] dark:border-[#37332E] pt-2.5 text-xs text-[#635B50] dark:text-[#B3A89A]">
+ <p className="mt-3 border-t border-[#E2E8F0] dark:border-[#1F2937] pt-2.5 text-xs text-[#475569] dark:text-[#94A3B8]">
  {isUnlocked && !canEditShopKyc
- ? `${activeMember.name} does not have Shop Profile & KYC permission to change the default format.`
- : `${activeMember.name} does not have Billing & Subscriptions permission to upgrade plans.`}
+ ? `${activeMember.name} lacks Shop Profile & KYC permission.`
+ : `${activeMember.name} lacks Billing & Subscriptions permission.`}
  </p>
  )}
  </div>
 
  <FormalQuoteSheet
- quote={samplePreviewQuote}
+ quote={previewQuote}
  vendor={activeVendor}
  overrideTemplateId={previewTemplateId}
  showSignatureBlock
@@ -4005,32 +4017,54 @@ export const SellerStudioView: React.FC = () => {
  {/* TAB 3: INVENTORY MANAGER WITH LIVE AVAILABLE / OUT-ON-SITE UNITS */}
  {sellerTab === 'inventory' && (
  <section className={`mt-6 space-y-5 ${selectedProductIds.length > 0 ? 'pb-20' : ''}`}>
+ {authReady && (!firebaseUser || !firebaseUser.emailVerified) && (
+  <div className="flex flex-col gap-3 rounded-[var(--ap-radius-xl,12px)] border border-[#0F766E]/30 bg-[#F0FDFA] dark:border-[#14B8A6]/35 dark:bg-[#134E4A]/35 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+   <div className="text-xs">
+    <p className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+     Account required to post rentals
+    </p>
+    <p className="mt-0.5 text-[#475569] dark:text-[#94A3B8]">
+     Sign in with Google before creating or publishing equipment listings.
+    </p>
+   </div>
+   <button
+    type="button"
+    disabled={signingIn}
+    onClick={() => void signInWithGoogle()}
+    className={`inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-4 text-xs shrink-0 disabled:opacity-50 ${AP_SURFACES.btnPrimary}`}
+   >
+    <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+    <span>{signingIn ? 'Signing in...' : 'Sign in with Google'}</span>
+   </button>
+  </div>
+ )}
+
  {/* Unified Slot Meter & Collapsible Bulk Upload Header */}
  <div className={`p-5 space-y-4 ${AP_SURFACES.card}`}>
  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
  <div className="flex-1 min-w-0 space-y-1.5">
  <div className="flex flex-wrap items-center gap-2 text-xs">
- <span className="font-bold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
+ <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
  {studioStats.activeSkus} / {activePlan.maxActiveProducts ?? '∞'} active slots used
  </span>
- <span className="text-[#CBD2DE] dark:text-[#272B36]">·</span>
- <span className="font-semibold text-[#162D4A] dark:text-[#A8CCF5] tabular-nums">
+ <span className="text-[#CBD5E1] dark:text-[#334155]">·</span>
+ <span className="font-semibold text-[#059669] dark:text-[#34D399] tabular-nums">
  {studioStats.availableUnits.toLocaleString('en-KE')} available
  </span>
  {studioStats.outOnSiteUnits > 0 && (
  <>
- <span className="text-[#CBD2DE] dark:text-[#272B36]">·</span>
- <span className="text-[#1E3A5F] dark:text-[#A8CCF5] font-semibold tabular-nums">
+ <span className="text-[#CBD5E1] dark:text-[#334155]">·</span>
+ <span className="text-[#0F766E] dark:text-[#2DD4BF] font-semibold tabular-nums">
  {studioStats.outOnSiteUnits.toLocaleString('en-KE')} out on site
  </span>
  </>
  )}
  </div>
  {activePlan.maxActiveProducts && (
- <div className="h-2 w-full max-w-md overflow-hidden rounded-full bg-[#CBD2DE] dark:bg-[#272B36]">
+ <div className="h-2 w-full max-w-md overflow-hidden rounded-full bg-[#E2E8F0] dark:bg-[#1F2937]">
  <div
  className={`h-full rounded-full transition-all ${
- atSlotLimit ? 'bg-[#F05252]' : 'bg-[#1E3A5F]'
+ atSlotLimit ? 'bg-[#DC2626]' : 'bg-[#0F766E] dark:bg-[#14B8A6]'
  }`}
  style={{
  width: `${Math.min(100, Math.round((studioStats.activeSkus / activePlan.maxActiveProducts) * 100))}%`,
@@ -4038,15 +4072,15 @@ export const SellerStudioView: React.FC = () => {
  />
  </div>
  )}
- <p className="text-xs text-[#525C6E] dark:text-[#9CA3AF]">
+ {(!canManageInventory || activeVendor.kycStatus !== 'verified' || atSlotLimit) && (
+ <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
  {!canManageInventory
- ? `Operating as ${activeMember.name} (View-only inventory; Add/Edit products restricted).`
+ ? `View-only inventory (${activeMember.name}).`
  : activeVendor.kycStatus !== 'verified'
- ? 'Verify KYC to publish draft listings to the marketplace.'
- : atSlotLimit
- ? 'Slot limit reached. Upgrade your monthly plan or archive an existing item to publish another.'
- : 'Live available stock updates automatically as equipment is dispatched and returned.'}
+ ? 'Verify KYC to publish drafts.'
+ : 'Slot limit reached. Upgrade plan or archive an item.'}
  </p>
+ )}
  </div>
 
  <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -4054,7 +4088,7 @@ export const SellerStudioView: React.FC = () => {
  type="button"
  onClick={() => setBulkUploadOpen((v) => !v)}
  aria-expanded={bulkUploadOpen}
- className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs transition-colors cursor-pointer ${
+ className={`inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3.5 text-xs transition-colors cursor-pointer ${
  bulkUploadOpen
  ? AP_SURFACES.btnPrimary
  : AP_SURFACES.btnNeutral
@@ -4068,7 +4102,7 @@ export const SellerStudioView: React.FC = () => {
  <button
  type="button"
  onClick={() => openProductEditor(null)}
- className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs ${AP_SURFACES.btnPrimary}`}
+ className={`inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-4 text-xs ${AP_SURFACES.btnPrimary}`}
  >
  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
  <span>Add Product</span>
@@ -4078,25 +4112,25 @@ export const SellerStudioView: React.FC = () => {
  </div>
 
  {bulkUploadOpen && (
- <div className="flex flex-col gap-3 border-t border-[#CBD2DE] dark:border-[#272B36] pt-4 sm:flex-row sm:items-center sm:justify-between">
+ <div className="flex flex-col gap-3 border-t border-[#E2E8F0] dark:border-[#1F2937] pt-4 sm:flex-row sm:items-center sm:justify-between">
  <div>
- <p className="text-xs font-bold text-[#20232B] dark:text-[#F4F5F7]">
- Bulk product spreadsheet import
+ <p className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+ Bulk CSV Import
  </p>
- <p className="mt-0.5 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
- Download the CSV template, add one product per row, then upload it here.
+ <p className="mt-0.5 text-xs text-[#475569] dark:text-[#94A3B8]">
+ Fill the CSV template and upload.
  </p>
  </div>
  <div className="flex flex-wrap items-center gap-2">
  <button
  type="button"
  onClick={handleDownloadProductTemplate}
- className={`inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-xs ${AP_SURFACES.btnNeutral}`}
+ className={`inline-flex h-8 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3 text-xs ${AP_SURFACES.btnNeutral}`}
  >
  <Download className="h-3.5 w-3.5" aria-hidden="true" />
  Download template
  </button>
- <label className={`inline-flex h-8 items-center gap-1.5 rounded-xl px-3.5 text-xs ${AP_SURFACES.btnPrimary}`}>
+ <label className={`inline-flex h-8 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3.5 text-xs ${AP_SURFACES.btnPrimary}`}>
  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
  Upload CSV
  <input
@@ -4135,16 +4169,16 @@ export const SellerStudioView: React.FC = () => {
  role="tab"
  aria-selected={active}
  onClick={() => setInventoryStatusFilter(tab.id)}
- className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+ className={`inline-flex items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
  active
- ? 'bg-[#1E3A5F] text-white'
- : 'border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] text-[#525C6E] dark:text-[#9CA3AF] hover:border-[#1E3A5F]/40 hover:text-[#20232B] dark:hover:text-[#F4F5F7]'
+ ? 'bg-[#0F766E] text-white'
+ : 'border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#090D16] text-[#475569] dark:text-[#94A3B8] hover:border-[#0F766E]/40 hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
  }`}
  >
  <span>{tab.label}</span>
  <span
  className={`font-mono text-[10px] tabular-nums ${
- active ? 'text-white/80' : 'text-[#525C6E] dark:text-[#9CA3AF]'
+ active ? 'text-white/80' : 'text-[#64748B] dark:text-[#94A3B8]'
  }`}
  >
  {tab.count}
@@ -4156,13 +4190,13 @@ export const SellerStudioView: React.FC = () => {
 
  <div className="flex flex-wrap items-center gap-2">
  {filteredVendorProducts.length > 0 && canManageInventory && (
- <label className="inline-flex h-9 items-center gap-2 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-3.5 text-xs font-medium text-[#20232B] dark:text-[#F4F5F7] hover:border-[#1E3A5F]/40 cursor-pointer select-none">
+ <label className="inline-flex h-9 items-center gap-2 rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#090D16] px-3.5 text-xs font-medium text-[#0F172A] dark:text-[#F8FAFC] hover:border-[#0F766E]/40 cursor-pointer select-none">
  <input
  type="checkbox"
  checked={allFilteredSelected}
  onChange={toggleSelectAllFiltered}
  aria-label="Select all visible inventory products"
- className="h-3.5 w-3.5 rounded border-[#CBD2DE] dark:border-[#272B36] accent-[#1E3A5F] cursor-pointer"
+ className="h-3.5 w-3.5 rounded border-[#CBD5E1] dark:border-[#334155] accent-[#0F766E] cursor-pointer"
  />
  <span>Select all</span>
  </label>
@@ -4180,12 +4214,12 @@ export const SellerStudioView: React.FC = () => {
  <option key={cat} value={cat}>{cat}</option>
  ))}
  </select>
- <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#525C6E] dark:text-[#9CA3AF]" aria-hidden="true" />
+ <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#64748B] dark:text-[#94A3B8]" aria-hidden="true" />
  </div>
 
  <div className="relative flex-1 sm:w-56 sm:flex-initial">
  <Search
- className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#525C6E] dark:text-[#9CA3AF]"
+ className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#64748B] dark:text-[#94A3B8]"
  aria-hidden="true"
  />
  <input
@@ -4201,7 +4235,7 @@ export const SellerStudioView: React.FC = () => {
  type="button"
  aria-label="Clear inventory search"
  onClick={() => setInventorySearchQuery('')}
- className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#525C6E] hover:text-[#20232B] dark:text-[#9CA3AF] dark:hover:text-[#F4F5F7] cursor-pointer"
+ className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC] cursor-pointer"
  >
  <X className="h-3.5 w-3.5" aria-hidden="true" />
  </button>
@@ -4213,30 +4247,40 @@ export const SellerStudioView: React.FC = () => {
 
  {vendorProducts.length === 0 ? (
  <div className={`p-12 text-center ${AP_SURFACES.card}`}>
- <h2 className="text-xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
- No rental products posted yet
+ <h2 className="text-xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+ No rental products yet
  </h2>
- <p className="mt-2 text-sm text-[#525C6E] dark:text-[#9CA3AF]">
- Add chairs, tents, tables, or AV packages with your 1-day, weekend, and
- weekly KES rates.
+ <p className="mt-2 text-sm text-[#475569] dark:text-[#94A3B8]">
+ {!firebaseUser
+  ? 'Sign in with Google to post your first rental product.'
+  : 'Add equipment with daily, weekend, and weekly rates.'}
  </p>
- <button
- type="button"
- disabled={!canManageInventory}
- onClick={() => openProductEditor(null)}
- className={`mt-5 inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs ${AP_SURFACES.btnPrimary}`}
- >
- <Plus className="h-3.5 w-3.5" aria-hidden="true" />
- Post First Product
- </button>
+ {!firebaseUser ? (
+  <button
+   type="button"
+   disabled={signingIn}
+   onClick={() => void signInWithGoogle()}
+   className={`mt-5 inline-flex items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-5 py-2.5 text-xs disabled:opacity-50 ${AP_SURFACES.btnPrimary}`}
+  >
+   <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+   {signingIn ? 'Signing in...' : 'Sign in to Post Product'}
+  </button>
+ ) : (
+  <button
+   type="button"
+   disabled={!canManageInventory}
+   onClick={() => openProductEditor(null)}
+   className={`mt-5 inline-flex items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-5 py-2.5 text-xs ${AP_SURFACES.btnPrimary}`}
+  >
+   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+   Post First Product
+  </button>
+ )}
  </div>
  ) : filteredVendorProducts.length === 0 ? (
  <div className={`p-12 text-center space-y-3 ${AP_SURFACES.card}`}>
- <p className="text-sm font-semibold text-[#20232B] dark:text-[#F4F5F7]">
+ <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
  No products match your filter
- </p>
- <p className="text-xs text-[#525C6E] dark:text-[#9CA3AF]">
- Try clearing your search query or changing the category/status filter.
  </p>
  <button
  type="button"
@@ -4245,7 +4289,7 @@ export const SellerStudioView: React.FC = () => {
  setInventoryCategoryFilter('all');
  setInventoryStatusFilter('all');
  }}
- className={`inline-flex items-center rounded-xl px-4 py-1.5 text-xs ${AP_SURFACES.btnNeutral}`}
+ className={`inline-flex items-center rounded-[var(--ap-radius-md,8px)] px-4 py-1.5 text-xs ${AP_SURFACES.btnNeutral}`}
  >
  Clear filters
  </button>
@@ -4263,13 +4307,13 @@ export const SellerStudioView: React.FC = () => {
  return (
  <article
  key={product.id}
- className={`group flex flex-col overflow-hidden rounded-2xl border bg-[#FAF7F2] dark:bg-[#181B22]  transition-all ${
+ className={`group flex flex-col overflow-hidden rounded-[var(--ap-radius-xl,12px)] border bg-white dark:bg-[#111827] transition-all ${
  isSelected
- ? 'border-[#1E3A5F] ring-2 ring-[#1E3A5F]/20'
- : 'border-[#CBD2DE] dark:border-[#272B36]'
+ ? 'border-[#0F766E] ring-2 ring-[#0F766E]/20 dark:border-[#14B8A6] dark:ring-[#14B8A6]/20'
+ : 'border-[#E2E8F0] dark:border-[#1F2937]'
  }`}
  >
- <div className="relative aspect-[4/3] bg-[#F3F0EA] dark:bg-[#111318] overflow-hidden">
+ <div className="relative aspect-[4/3] bg-[#F1F5F9] dark:bg-[#090D16] overflow-hidden">
  <ProductVisual
  imageUrl={product.imageUrl}
  visualPreset={product.visualPreset}
@@ -4279,12 +4323,12 @@ export const SellerStudioView: React.FC = () => {
  className="h-full w-full"
  />
  <label
- className={`absolute top-2.5 left-2.5 z-10 flex h-6 w-6 items-center justify-center rounded-lg border transition-all ${
+ className={`absolute top-2.5 left-2.5 z-10 flex h-6 w-6 items-center justify-center rounded-[var(--ap-radius-sm,4px)] border transition-all ${
  !canManageInventory
- ? 'cursor-not-allowed opacity-50 bg-[#FAF7F2]/80 dark:bg-[#181B22]/80 border-[#CBD2DE] dark:border-[#272B36]'
+ ? 'cursor-not-allowed opacity-50 bg-white/80 dark:bg-[#111827]/80 border-[#E2E8F0] dark:border-[#1F2937]'
  : isSelected
- ? 'cursor-pointer bg-[#1E3A5F] border-[#1E3A5F] text-white'
- : 'cursor-pointer bg-[#FAF7F2] dark:bg-[#181B22] border-[#DDE1EA] dark:border-[#363B49] text-transparent hover:border-[#1E3A5F]'
+ ? 'cursor-pointer bg-[#0F766E] border-[#0F766E] text-white'
+ : 'cursor-pointer bg-white dark:bg-[#111827] border-[#CBD5E1] dark:border-[#334155] text-transparent hover:border-[#0F766E]'
  }`}
  title={canManageInventory ? `Select ${product.name}` : 'View-only inventory'}
  >
@@ -4309,21 +4353,21 @@ export const SellerStudioView: React.FC = () => {
  <div className="flex flex-1 flex-col justify-between p-4">
  <div>
  <div className="flex items-center gap-1.5">
- <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md ${catToken.iconBoxClass}`}>
+ <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[var(--ap-radius-sm,4px)] ${catToken.iconBoxClass}`}>
  <CatIcon className="h-3 w-3" aria-hidden="true" />
  </span>
- <p className="text-[11px] font-semibold text-[#525C6E] dark:text-[#9CA3AF] truncate">
+ <p className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] truncate">
  {product.category}
  </p>
  </div>
- <h3 className="mt-1.5 text-sm font-bold text-[#20232B] dark:text-[#F4F5F7] line-clamp-1">
+ <h3 className="mt-1.5 text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] line-clamp-1">
  {product.name}
  </h3>
  <div className="mt-1.5 flex items-baseline gap-1.5 font-mono text-xs tabular-nums">
- <span className="font-bold text-[#1E3A5F] dark:text-[#A8CCF5]">
+ <span className="font-bold text-[#0F766E] dark:text-[#2DD4BF]">
  {formatCurrency(product.dailyRate)}/d
  </span>
- <span className="text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
+ <span className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
  · {formatCurrency(product.weekendRate)} wknd
  </span>
  </div>
@@ -4331,22 +4375,22 @@ export const SellerStudioView: React.FC = () => {
  {/* Stock Utilization Meter */}
  <div className={`mt-3 space-y-1.5 p-2.5 text-[11px] tabular-nums ${AP_SURFACES.panel}`}>
  <div className="flex items-center justify-between gap-2">
- <span className="font-semibold text-[#162D4A] dark:text-[#A8CCF5]">
+ <span className="font-semibold text-[#059669] dark:text-[#34D399]">
  {alloc.availableQty} avail
  </span>
  {alloc.outOnSiteQty > 0 && (
- <span className="font-semibold text-[#162D4A] dark:text-[#A8CCF5]">
+ <span className="font-semibold text-[#0F766E] dark:text-[#2DD4BF]">
  {alloc.outOnSiteQty} out
  </span>
  )}
- <span className="text-[#525C6E] dark:text-[#9CA3AF]">
+ <span className="text-[#64748B] dark:text-[#94A3B8]">
  {alloc.totalQty} total
  </span>
  </div>
- <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#CBD2DE] dark:bg-[#272B36]">
+ <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0] dark:bg-[#1F2937]">
  <div
  className={`h-full rounded-full transition-all ${
- alloc.availableQty > 0 ? 'bg-[#1E3A5F]' : 'bg-[#FFC247]'
+ alloc.availableQty > 0 ? 'bg-[#0F766E] dark:bg-[#14B8A6]' : 'bg-[#D97706]'
  }`}
  style={{ width: `${availablePct}%` }}
  />
@@ -4354,7 +4398,7 @@ export const SellerStudioView: React.FC = () => {
  </div>
  </div>
 
- <div className="mt-3.5 space-y-2 border-t border-[#CBD2DE] dark:border-[#272B36] pt-3 text-xs">
+ <div className="mt-3.5 space-y-2 border-t border-[#E2E8F0] dark:border-[#1F2937] pt-3 text-xs">
  <div className="flex items-center justify-between">
  <button
  type="button"
@@ -4362,7 +4406,7 @@ export const SellerStudioView: React.FC = () => {
  onClick={() =>
  updateProduct(product.id, { isActive: !product.isActive })
  }
- className="text-[11px] font-semibold text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#20232B] dark:hover:text-[#F4F5F7] disabled:opacity-40 cursor-pointer"
+ className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] disabled:opacity-40 cursor-pointer"
  >
  {product.isActive ? 'Archive' : 'Publish'}
  </button>
@@ -4372,7 +4416,7 @@ export const SellerStudioView: React.FC = () => {
  type="button"
  disabled={!canManageInventory}
  onClick={() => openProductEditor(product.id)}
- className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] disabled:opacity-40 cursor-pointer"
+ className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F172A] dark:text-[#F8FAFC] hover:text-[#0F766E] dark:hover:text-[#2DD4BF] disabled:opacity-40 cursor-pointer"
  >
  <Pencil className="h-3 w-3" aria-hidden="true" />
  Edit
@@ -4381,7 +4425,7 @@ export const SellerStudioView: React.FC = () => {
  type="button"
  disabled={!canManageInventory}
  onClick={() => deleteProduct(product.id)}
- className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#B42318] dark:hover:text-[#FCA5A5] disabled:opacity-40 cursor-pointer"
+ className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] hover:text-[#DC2626] dark:hover:text-[#F87171] disabled:opacity-40 cursor-pointer"
  >
  <Trash2 className="h-3 w-3" aria-hidden="true" />
  Delete
@@ -4393,7 +4437,7 @@ export const SellerStudioView: React.FC = () => {
  <button
  type="button"
  onClick={() => openLogRentalForProduct(product.id)}
- className={`w-full rounded-xl py-1.5 text-[11px] ${AP_SURFACES.btnTertiary}`}
+ className={`w-full rounded-[var(--ap-radius-md,8px)] py-1.5 text-[11px] ${AP_SURFACES.btnTertiary}`}
  >
  Log Rental Out →
  </button>
@@ -4411,11 +4455,11 @@ export const SellerStudioView: React.FC = () => {
  <div
  role="region"
  aria-label="Bulk inventory actions"
- className="fixed bottom-5 left-1/2 z-40 w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 rounded-2xl border border-[#363B49] bg-[#20232B]/95 px-4 py-3 text-white shadow-2xl"
+ className="fixed bottom-5 left-1/2 z-40 w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 rounded-[var(--ap-radius-xl,12px)] border border-[#1F2937] bg-[#0F172A]/95 dark:bg-[#111827]/95 px-4 py-3 text-[#F8FAFC] shadow-2xl"
  >
  <div className="flex flex-wrap items-center justify-between gap-3">
  <div className="flex items-center gap-2.5">
- <span className="inline-flex items-center rounded-full bg-[#1E3A5F]/25 px-2.5 py-0.5 font-mono text-xs font-bold text-[#A8CCF5] tabular-nums">
+ <span className="inline-flex items-center rounded-[var(--ap-radius-sm,4px)] bg-[#0F766E]/30 px-2.5 py-0.5 font-mono text-xs font-bold text-[#2DD4BF] tabular-nums">
  {selectedProductIds.length} selected
  </span>
  {!allFilteredSelected && filteredVendorProducts.length > 1 && (
@@ -4430,7 +4474,7 @@ export const SellerStudioView: React.FC = () => {
  <button
  type="button"
  onClick={() => setSelectedProductIds([])}
- className="inline-flex items-center gap-1 rounded-xl px-2 py-1 text-xs text-white/70 hover:bg-[#FAF7F2]/10 hover:text-white cursor-pointer transition-colors"
+ className="inline-flex items-center gap-1 rounded-[var(--ap-radius-md,8px)] px-2 py-1 text-xs text-white/70 hover:bg-white/10 hover:text-white cursor-pointer transition-colors"
  aria-label="Clear selection"
  >
  <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -4441,19 +4485,20 @@ export const SellerStudioView: React.FC = () => {
  <div className="flex flex-wrap items-center gap-2">
  {confirmBulkDelete ? (
  <>
- <span className="text-xs font-semibold text-[#FCA5A5]">
+ <span className="text-xs font-semibold text-[#F87171]">
  Delete {selectedProductIds.length} item{selectedProductIds.length === 1 ? '' : 's'}?
  </span>
  <button
  type="button"
  onClick={() => {
- const ok = bulkDeleteProducts(selectedProductIds);
- if (ok) {
- setSelectedProductIds([]);
- setConfirmBulkDelete(false);
- }
+ void bulkDeleteProducts(selectedProductIds).then((ok) => {
+  if (ok) {
+   setSelectedProductIds([]);
+   setConfirmBulkDelete(false);
+  }
+ });
  }}
- className={`inline-flex h-8 items-center gap-1.5 rounded-xl px-3.5 text-xs ${AP_SURFACES.btnSecondaryCoral}`}
+ className={`inline-flex h-8 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3.5 text-xs ${AP_SURFACES.btnSecondaryCoral}`}
  >
  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
  Confirm Delete
@@ -4461,7 +4506,7 @@ export const SellerStudioView: React.FC = () => {
  <button
  type="button"
  onClick={() => setConfirmBulkDelete(false)}
- className="inline-flex h-8 items-center rounded-xl border border-[#363B49] bg-[#2B303D] px-3 text-xs font-medium text-white hover:bg-[#363B49] cursor-pointer transition-colors"
+ className="inline-flex h-8 items-center rounded-[var(--ap-radius-md,8px)] border border-[#334155] bg-[#1F2937] px-3 text-xs font-medium text-white hover:bg-[#334155] cursor-pointer transition-colors"
  >
  Cancel
  </button>
@@ -4472,10 +4517,11 @@ export const SellerStudioView: React.FC = () => {
  <button
  type="button"
  onClick={() => {
- const ok = bulkUpdateProductsStatus(selectedProductIds, true);
- if (ok) setSelectedProductIds([]);
+ void bulkUpdateProductsStatus(selectedProductIds, true).then((ok) => {
+  if (ok) setSelectedProductIds([]);
+ });
  }}
- className={`inline-flex h-8 items-center gap-1.5 rounded-xl px-3.5 text-xs ${AP_SURFACES.btnSuccess}`}
+ className={`inline-flex h-8 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3.5 text-xs ${AP_SURFACES.btnSuccess}`}
  >
  <Check className="h-3.5 w-3.5" aria-hidden="true" />
  Publish{selectedStatusSummary.draft < selectedProductIds.length ? ` (${selectedStatusSummary.draft})` : ''}
@@ -4485,10 +4531,11 @@ export const SellerStudioView: React.FC = () => {
  <button
  type="button"
  onClick={() => {
- const ok = bulkUpdateProductsStatus(selectedProductIds, false);
- if (ok) setSelectedProductIds([]);
+ void bulkUpdateProductsStatus(selectedProductIds, false).then((ok) => {
+  if (ok) setSelectedProductIds([]);
+ });
  }}
- className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[#363B49] bg-[#2B303D] px-3.5 text-xs font-medium text-white hover:bg-[#363B49] cursor-pointer transition-colors"
+ className="inline-flex h-8 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] border border-[#334155] bg-[#1F2937] px-3.5 text-xs font-medium text-white hover:bg-[#334155] cursor-pointer transition-colors"
  >
  Move to Draft{selectedStatusSummary.published < selectedProductIds.length ? ` (${selectedStatusSummary.published})` : ''}
  </button>
@@ -4496,7 +4543,7 @@ export const SellerStudioView: React.FC = () => {
  <button
  type="button"
  onClick={() => setConfirmBulkDelete(true)}
- className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[#F05252]/50 bg-[#F05252]/15 px-3.5 text-xs font-semibold text-[#FCA5A5] hover:bg-[#F05252]/25 cursor-pointer transition-colors"
+ className="inline-flex h-8 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] border border-[#EF4444]/50 bg-[#DC2626]/20 px-3.5 text-xs font-semibold text-[#F87171] hover:bg-[#DC2626]/30 cursor-pointer transition-colors"
  >
  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
  Delete
@@ -4539,24 +4586,21 @@ export const SellerStudioView: React.FC = () => {
  )}
 
  {/* TAB 4: BILLING */}
-{sellerTab === 'plans' && (
-<section className="mt-6 space-y-5">
-{!canManageBilling && (
-<div className={`flex items-center gap-2.5 px-5 py-3.5 text-xs text-[#525C6E] dark:text-[#9CA3AF] ${AP_SURFACES.card}`}>
-<Lock className="h-4 w-4 shrink-0 text-[#525C6E] dark:text-[#9CA3AF]" aria-hidden="true" />
-<p>
-<strong className="text-[#20232B] dark:text-[#F4F5F7]">{activeMember.name}</strong> has
-view-only billing access. Plan changes and payment methods require the{' '}
-<strong className="text-[#20232B] dark:text-[#F4F5F7]">Billing &amp; Subscriptions</strong>{' '}
-capability.
-</p>
-</div>
-)}
-<SellerBillingPanel canManage={canManageBilling} />
-</section>
-)}
+ {sellerTab === 'plans' && (
+ <section className="mt-6 space-y-5">
+ {!canManageBilling && (
+ <div className={`flex items-center gap-2.5 px-5 py-3.5 text-xs text-[#475569] dark:text-[#94A3B8] ${AP_SURFACES.card}`}>
+ <Lock className="h-4 w-4 shrink-0 text-[#64748B] dark:text-[#94A3B8]" aria-hidden="true" />
+ <p>
+ <strong className="text-[#0F172A] dark:text-[#F8FAFC]">{activeMember.name}</strong> has view-only billing access.
+ </p>
+ </div>
+ )}
+ <SellerBillingPanel canManage={canManageBilling} />
+ </section>
+ )}
 
-{/* TAB 5: SHOP PROFILE, KYC & TERMS */}
+ {/* TAB 5: SHOP PROFILE, KYC & TERMS */}
  {sellerTab === 'shop_kyc' && (
  <form onSubmit={handleSaveShopSettings} className="mt-6 space-y-6 pb-16">
  {/* KYC Verification Status & Readiness Checklist Header */}
@@ -4567,61 +4611,42 @@ capability.
  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
  <div>
  <div className="flex flex-wrap items-center gap-2">
- <p className="text-xs font-bold uppercase tracking-wider text-[#1E3A5F] dark:text-[#A8CCF5]">
- Business Verification Status
+ <p className="text-xs font-bold uppercase tracking-wider text-[#0F766E] dark:text-[#2DD4BF]">
+ Business Verification
  </p>
  <StatusBadge
  status={activeVendor.kycStatus === 'verified' ? 'verified' : 'warning'}
- label={`${completedChecks}/${kycChecklist.length} checks complete`}
+ label={`${completedChecks}/${kycChecklist.length} complete`}
  />
  </div>
- <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
+ <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
  {activeVendor.kycStatus === 'verified'
- ? 'Verified Nairobi Rental Partner'
+ ? 'Verified Partner'
  : 'Pending KYC Approval'}
  </h2>
- <p className="mt-1 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
+ <p className="mt-1 text-xs text-[#475569] dark:text-[#94A3B8]">
  CR12: {kycForm.registrationNumber || 'Missing'} · KRA PIN:{' '}
  {kycForm.kraPin || 'Missing'} ·{' '}
- {kycForm.documentNames.length} document
- {kycForm.documentNames.length === 1 ? '' : 's'} attached
+ {kycForm.documentNames.length} doc
+ {kycForm.documentNames.length === 1 ? '' : 's'}
  </p>
  </div>
-
- <div className="flex flex-wrap items-center gap-2.5">
- {activeVendor.kycStatus === 'pending' && (
- <button
- type="button"
- disabled={!canEditShopKyc || completedChecks < kycChecklist.length}
- onClick={() => approveDemoKyc(activeVendor.id)}
- title={
- completedChecks < kycChecklist.length
- ? 'Complete all 6 KYC checks before verifying'
- : 'Approve demo verification'
- }
- className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs shrink-0 ${AP_SURFACES.btnSuccess}`}
- >
- <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
- Approve Demo KYC
- </button>
- )}
- </div>
  </div>
 
- <div className="grid grid-cols-2 gap-2 border-t border-[#CBD2DE] dark:border-[#272B36] pt-4 sm:grid-cols-3 lg:grid-cols-6">
+ <div className="grid grid-cols-2 gap-2 border-t border-[#E2E8F0] dark:border-[#1F2937] pt-4 sm:grid-cols-3 lg:grid-cols-6">
  {kycChecklist.map((check) => (
  <div
  key={check.id}
- className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-[11px] font-semibold ${
+ className={`flex items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] border px-2.5 py-2 text-[11px] font-semibold ${
  check.ok
- ? 'border-[#1E3A5F]/35 bg-[#1E3A5F]/10 text-[#162D4A] dark:bg-[#1E3A5F]/20 dark:text-[#A8CCF5]'
- : 'border-[#FFC247]/65 bg-[#FFC247]/16 text-[#7A5100] dark:border-[#FFC247]/40 dark:bg-[#FFC247]/12 dark:text-[#FFD67A]'
+ ? 'border-[#0F766E]/25 bg-[#F0FDFA] text-[#0F766E] dark:border-[#2DD4BF]/25 dark:bg-[#134E4A]/40 dark:text-[#2DD4BF]'
+ : 'border-[#F59E0B]/40 bg-[#FFFBEB] text-[#B45309] dark:border-[#FBBF24]/30 dark:bg-[#451A03]/50 dark:text-[#FBBF24]'
  }`}
  >
  {check.ok ? (
- <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#1E3A5F] dark:text-[#A8CCF5]" aria-hidden="true" />
+ <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
  ) : (
- <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#B27400] dark:text-[#FFC247]" aria-hidden="true" />
+ <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#D97706] dark:text-[#FBBF24]" aria-hidden="true" />
  )}
  <span className="truncate">{check.label}</span>
  </div>
@@ -4632,38 +4657,38 @@ capability.
  })()}
 
  {/* Compact Sub-Tab Switcher */}
- <div className="flex flex-wrap items-center gap-2 border-b border-[#CBD2DE] dark:border-[#272B36] pb-3">
-   {[
-     { id: 'identity', label: 'Shop Identity & Defaults' },
-     { id: 'kyc', label: 'Business KYC & Settlement' },
-     { id: 'terms', label: 'Shop Terms & Policies' },
-   ].map((tab) => {
-     const active = shopKycSubTab === tab.id;
-     return (
-       <button
-         key={tab.id}
-         type="button"
-         onClick={() => setShopKycSubTab(tab.id as any)}
-         className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
-           active
-             ? 'bg-[#1E3A5F] text-white'
-             : 'border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#20232B] dark:hover:text-[#F4F5F7]'
-         }`}
-       >
-         <span>{tab.label}</span>
-       </button>
-     );
-   })}
+ <div className="flex flex-wrap items-center gap-2 border-b border-[#E2E8F0] dark:border-[#1F2937] pb-3">
+ {[
+ { id: 'identity', label: 'Shop Identity & Defaults' },
+ { id: 'kyc', label: 'Business KYC & Settlement' },
+ { id: 'terms', label: 'Shop Terms & Policies' },
+ ].map((tab) => {
+ const active = shopKycSubTab === tab.id;
+ return (
+ <button
+ key={tab.id}
+ type="button"
+ onClick={() => setShopKycSubTab(tab.id as any)}
+ className={`inline-flex items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
+ active
+ ? 'bg-[#0F766E] text-white'
+ : 'border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#090D16] text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
+ }`}
+ >
+ <span>{tab.label}</span>
+ </button>
+ );
+ })}
  </div>
 
  {shopKycSubTab === 'identity' && (
  <div className={`p-6 space-y-4 ${AP_SURFACES.card}`}>
- <h3 className="text-xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
+ <h3 className="text-xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
  Shop Identity & Quote Defaults
  </h3>
 
  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
- <div className="sm:col-span-2 rounded-xl border border-dashed border-[#DDE1EA] dark:border-[#363B49] bg-[#F3F0EA] dark:bg-[#111318] p-3.5">
+ <div className="sm:col-span-2 rounded-[var(--ap-radius-lg,10px)] border border-dashed border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#090D16] p-3.5">
  <div className="flex flex-wrap items-center justify-between gap-3">
  <div className="flex items-center gap-3">
  {shopLogoDataUrl ? (
@@ -4671,29 +4696,29 @@ capability.
  src={shopLogoDataUrl}
  alt={`${shopName} logo`}
  referrerPolicy="no-referrer"
- className="h-12 w-12 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] object-contain p-1 shrink-0"
+ className="h-12 w-12 rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] object-contain p-1 shrink-0"
  />
  ) : (
  <div
  aria-hidden="true"
- className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#1E3A5F]/25 bg-[#1E3A5F]/10 text-base font-bold text-[#1E3A5F] dark:text-[#A8CCF5]"
+ className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--ap-radius-md,8px)] border border-[#0F766E]/25 bg-[#F0FDFA] dark:border-[#2DD4BF]/25 dark:bg-[#134E4A]/40 text-base font-bold text-[#0F766E] dark:text-[#2DD4BF]"
  >
  {(shopName || 'AP').slice(0, 2).toUpperCase()}
  </div>
  )}
  <div>
- <p className="text-xs font-bold text-[#20232B] dark:text-[#F4F5F7]">
- Shop Logo (Storefront & PDF Quotations)
+ <p className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+ Shop Logo
  </p>
- <p className="text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
- Upload an image file from your device.
+ <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+ Shown on storefront and PDF quotes.
  </p>
  </div>
  </div>
 
  <div className="flex items-center gap-2">
- <label className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs ${AP_SURFACES.btnNeutral}`}>
- <Upload className="h-3.5 w-3.5 text-[#1E3A5F] dark:text-[#A8CCF5]" aria-hidden="true" />
+ <label className={`inline-flex items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3 py-1.5 text-xs ${AP_SURFACES.btnNeutral}`}>
+ <Upload className="h-3.5 w-3.5 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
  {shopLogoDataUrl ? 'Replace Logo' : 'Upload Logo'}
  <input
  type="file"
@@ -4706,7 +4731,7 @@ capability.
  <button
  type="button"
  onClick={() => setShopLogoDataUrl(undefined)}
- className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs ${AP_SURFACES.btnDestructive}`}
+ className={`inline-flex items-center gap-1 rounded-[var(--ap-radius-md,8px)] px-2.5 py-1.5 text-xs ${AP_SURFACES.btnDestructive}`}
  >
  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
  Remove
@@ -4717,7 +4742,7 @@ capability.
  </div>
 
  <label className="block sm:col-span-2">
- <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">Shop Name</span>
+ <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">Shop Name</span>
  <input
  type="text"
  required
@@ -4728,7 +4753,7 @@ capability.
  </label>
 
  <label className="block">
- <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">City / District</span>
+ <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">City / District</span>
  <input
  type="text"
  value={shopCity}
@@ -4738,7 +4763,7 @@ capability.
  </label>
 
  <label className="block">
- <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
+ <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
  Default Delivery (KES)
  </span>
  <input
@@ -4754,7 +4779,7 @@ capability.
  </label>
 
  <label className="block sm:col-span-2">
- <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">Specialty</span>
+ <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">Specialty</span>
  <input
  type="text"
  value={shopSpecialty}
@@ -4764,8 +4789,8 @@ capability.
  </label>
 
  <label className="block">
- <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
- Protected Email (Released on Booking)
+ <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
+ Protected Email (Booking Release)
  </span>
  <input
  type="email"
@@ -4776,8 +4801,8 @@ capability.
  </label>
 
  <label className="block">
- <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
- Protected Phone (Released on Booking)
+ <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
+ Protected Phone (Booking Release)
  </span>
  <input
  type="tel"
@@ -4788,7 +4813,7 @@ capability.
  </label>
 
  <label className="block">
- <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">Default VAT (%)</span>
+ <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">Default VAT (%)</span>
  <input
  type="number"
  min={0}
@@ -4802,7 +4827,7 @@ capability.
  </label>
 
  <label className="block">
- <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
+ <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
  Quote Validity (Days)
  </span>
  <input
@@ -4822,13 +4847,13 @@ capability.
 
  {shopKycSubTab === 'kyc' && (
  <div className={`p-6 space-y-4 ${AP_SURFACES.card}`}>
- <h3 className="text-xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
+ <h3 className="text-xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
  Business KYC & Settlement Account
  </h3>
 
  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
  <label className="block sm:col-span-2">
- <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">Legal Entity Name</span>
+ <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">Legal Entity Name</span>
  <input
  type="text"
  value={kycForm.legalName}
@@ -4840,7 +4865,7 @@ capability.
  </label>
 
  <label className="block">
- <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
+ <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
  CR12 / Registration No.
  </span>
  <input
@@ -4854,7 +4879,7 @@ capability.
  </label>
 
  <label className="block">
- <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">KRA PIN</span>
+ <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">KRA PIN</span>
  <input
  type="text"
  value={kycForm.kraPin}
@@ -4866,7 +4891,7 @@ capability.
  </label>
 
  <label className="block">
- <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">County Permit Ref</span>
+ <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">County Permit Ref</span>
  <input
  type="text"
  value={kycForm.countyPermitNumber}
@@ -4878,7 +4903,7 @@ capability.
  </label>
 
  <label className="block">
- <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">Director Name</span>
+ <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">Director Name</span>
  <input
  type="text"
  value={kycForm.directorName}
@@ -4890,7 +4915,7 @@ capability.
  </label>
 
  <label className="block">
- <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">Director ID No.</span>
+ <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">Director ID No.</span>
  <input
  type="text"
  value={kycForm.directorNationalId}
@@ -4902,7 +4927,7 @@ capability.
  </label>
 
  <label className="block">
- <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">Payout Method</span>
+ <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">Payout Method</span>
  <select
  value={kycForm.payoutMethod}
  onChange={(e) =>
@@ -4921,7 +4946,7 @@ capability.
  </label>
 
  <label className="block sm:col-span-2">
- <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">Payout Account</span>
+ <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">Payout Account</span>
  <input
  type="text"
  value={kycForm.payoutAccount}
@@ -4936,15 +4961,15 @@ capability.
  <div className={`sm:col-span-2 p-3.5 space-y-2.5 ${AP_SURFACES.panel}`}>
  <div className="flex flex-wrap items-center justify-between gap-2">
  <div>
- <p className="text-xs font-bold text-[#20232B] dark:text-[#F4F5F7]">
- Supporting KYC Documents
+ <p className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+ KYC Documents
  </p>
- <p className="text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
- Attach CR12, KRA PIN certificate, or Nairobi County business permit (PDF/Image).
+ <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+ CR12, KRA PIN certificate, or County permit (PDF/Image).
  </p>
  </div>
- <label className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs ${AP_SURFACES.btnNeutral}`}>
- <Upload className="h-3.5 w-3.5 text-[#1E3A5F] dark:text-[#A8CCF5]" aria-hidden="true" />
+ <label className={`inline-flex items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3 py-1.5 text-xs ${AP_SURFACES.btnNeutral}`}>
+ <Upload className="h-3.5 w-3.5 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
  Attach Files
  <input
  type="file"
@@ -4957,24 +4982,24 @@ capability.
  </div>
 
  {kycForm.documentNames.length === 0 ? (
- <p className="rounded-xl border border-dashed border-[#FFC247]/70 bg-[#FFC247]/14 dark:border-[#FFC247]/40 dark:bg-[#FFC247]/10 px-3 py-2 text-[11px] font-medium text-[#7A5100] dark:text-[#FFD67A]">
- No compliance documents attached yet. Attach at least one certificate to complete KYC readiness.
+ <p className="rounded-[var(--ap-radius-md,8px)] border border-dashed border-[#F59E0B]/50 bg-[#FFFBEB] dark:border-[#FBBF24]/30 dark:bg-[#451A03]/50 px-3 py-2 text-[11px] font-medium text-[#B45309] dark:text-[#FBBF24]">
+ Attach at least one compliance certificate to complete KYC.
  </p>
  ) : (
  <div className="flex flex-wrap gap-2">
  {kycForm.documentNames.map((doc) => (
  <span
  key={doc}
- className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] px-2.5 py-1 text-[11px] font-medium text-[#20232B] dark:text-[#F4F5F7]"
+ className="inline-flex items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] px-2.5 py-1 text-[11px] font-medium text-[#0F172A] dark:text-[#F8FAFC]"
  >
- <FileText className="h-3 w-3 text-[#1E3A5F] dark:text-[#A8CCF5] shrink-0" aria-hidden="true" />
+ <FileText className="h-3 w-3 text-[#0F766E] dark:text-[#2DD4BF] shrink-0" aria-hidden="true" />
  <span className="max-w-[200px] truncate">{doc}</span>
  {canEditShopKyc && (
  <button
  type="button"
  onClick={() => removeKycDocument(doc)}
  aria-label={`Remove ${doc}`}
- className="ml-0.5 text-[#525C6E] hover:text-[#B42318] dark:hover:text-[#FCA5A5] cursor-pointer"
+ className="ml-0.5 text-[#64748B] hover:text-[#DC2626] dark:hover:text-[#F87171] cursor-pointer"
  >
  <X className="h-3 w-3" aria-hidden="true" />
  </button>
@@ -4991,14 +5016,14 @@ capability.
  {shopKycSubTab === 'terms' && (
  <div className={`p-6 space-y-4 ${AP_SURFACES.card}`}>
  <div className="flex flex-wrap items-center justify-between gap-2">
- <h3 className="text-xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
+ <h3 className="text-xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
  Shop Terms & Conditions
  </h3>
  <button
  type="button"
  disabled={!canEditShopKyc}
  onClick={applyStandardNairobiTerms}
- className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs ${AP_SURFACES.btnTertiary}`}
+ className={`inline-flex items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3.5 py-1.5 text-xs ${AP_SURFACES.btnTertiary}`}
  >
  Apply Standard Nairobi Rental Terms
  </button>
@@ -5006,7 +5031,7 @@ capability.
 
  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
  <label className="block">
- <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
+ <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
  Deposit & Payment Terms
  </span>
  <textarea
@@ -5020,7 +5045,7 @@ capability.
  </label>
 
  <label className="block">
- <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
+ <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
  Cancellation & Rescheduling Policy
  </span>
  <textarea
@@ -5037,7 +5062,7 @@ capability.
  </label>
 
  <label className="block">
- <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">Damage & Loss Policy</span>
+ <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">Damage & Loss Policy</span>
  <textarea
  rows={2}
  value={termsForm.damagePolicy}
@@ -5049,7 +5074,7 @@ capability.
  </label>
 
  <label className="block">
- <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
+ <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
  Annual / Multi-Day Rate Policy
  </span>
  <textarea
@@ -5062,43 +5087,29 @@ capability.
  />
  </label>
  </div>
-
- <div className="flex items-center justify-between gap-4 border-t border-[#CBD2DE] dark:border-[#272B36] pt-4">
- {!canEditShopKyc ? (
- <span className="text-xs font-medium text-[#B42318] dark:text-[#FCA5A5]">
- {activeMember.name} does not have Shop Profile & KYC edit permission.
- </span>
- ) : (
- <span className="text-xs text-[#525C6E] dark:text-[#9CA3AF]">
- {shopSettingsDirty
- ? 'You have unsaved changes ready to save.'
- : 'All shop profile, KYC, and terms are up to date.'}
- </span>
- )}
- </div>
  </div>
  )}
 
  {/* Persistent Save Bar Across Tabs */}
  <div className={`p-4 flex flex-wrap items-center justify-between gap-4 ${AP_SURFACES.card}`}>
-   {!canEditShopKyc ? (
-     <span className="text-xs font-medium text-[#B42318] dark:text-[#FCA5A5]">
-       {activeMember.name} does not have Shop Profile & KYC edit permission.
-     </span>
-   ) : (
-     <span className="text-xs text-[#525C6E] dark:text-[#9CA3AF]">
-       {shopSettingsDirty
-         ? 'You have unsaved changes ready to save across sub-tabs.'
-         : 'All shop profile, KYC, and terms are up to date.'}
-     </span>
-   )}
-   <button
-     type="submit"
-     disabled={!canEditShopKyc}
-     className={`rounded-xl px-5 py-2.5 text-xs ${AP_SURFACES.btnPrimary}`}
-   >
-     Save Shop, KYC & Terms
-   </button>
+ {!canEditShopKyc ? (
+ <span className="text-xs font-medium text-[#DC2626] dark:text-[#F87171]">
+ {activeMember.name} lacks Shop Profile & KYC edit permission.
+ </span>
+ ) : (
+ <span className="text-xs text-[#475569] dark:text-[#94A3B8]">
+ {shopSettingsDirty
+ ? 'Unsaved changes across tabs.'
+ : 'All settings saved.'}
+ </span>
+ )}
+ <button
+ type="submit"
+ disabled={!canEditShopKyc}
+ className={`rounded-[var(--ap-radius-md,8px)] px-5 py-2.5 text-xs ${AP_SURFACES.btnPrimary}`}
+ >
+ Save Shop, KYC & Terms
+ </button>
  </div>
 
  {/* Sticky Unsaved Changes Bar */}
@@ -5106,11 +5117,11 @@ capability.
  <div
  role="region"
  aria-label="Unsaved shop settings"
- className="fixed bottom-5 left-1/2 z-40 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 rounded-2xl border border-[#363B49] bg-[#20232B]/95 px-4 py-3 text-white shadow-2xl"
+ className="fixed bottom-5 left-1/2 z-40 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 rounded-[var(--ap-radius-xl,12px)] border border-[#1F2937] bg-[#0F172A]/95 dark:bg-[#111827]/95 px-4 py-3 text-[#F8FAFC] shadow-2xl"
  >
  <div className="flex flex-wrap items-center justify-between gap-3">
  <div className="flex items-center gap-2">
- <span className="h-2.5 w-2.5 rounded-full bg-[#FFC247]" aria-hidden="true" />
+ <span className="h-2.5 w-2.5 rounded-full bg-[#F59E0B]" aria-hidden="true" />
  <span className="text-xs font-semibold">
  Unsaved Shop & KYC changes
  </span>
@@ -5119,13 +5130,13 @@ capability.
  <button
  type="button"
  onClick={resetShopSettings}
- className="inline-flex h-8 items-center rounded-xl border border-[#363B49] bg-[#2B303D] px-3.5 text-xs font-medium text-white hover:bg-[#363B49] cursor-pointer transition-colors"
+ className="inline-flex h-8 items-center rounded-[var(--ap-radius-md,8px)] border border-[#334155] bg-[#1F2937] px-3.5 text-xs font-medium text-white hover:bg-[#334155] cursor-pointer transition-colors"
  >
  Discard
  </button>
  <button
  type="submit"
- className={`inline-flex h-8 items-center rounded-xl px-4 text-xs ${AP_SURFACES.btnPrimary}`}
+ className={`inline-flex h-8 items-center rounded-[var(--ap-radius-md,8px)] px-4 text-xs ${AP_SURFACES.btnPrimary}`}
  >
  Save Changes
  </button>

@@ -90,7 +90,7 @@ export const FormalQuoteSheet: React.FC<FormalQuoteSheetProps> = ({
   const vendorContactLine = vendor
     ? revealVendorContacts
       ? `${vendor.city} · ${vendor.contactEmail} · ${vendor.phone}`
-      : `${vendor.city} · Contacts shared via Ata upon booking confirmation`
+      : `${vendor.city} · Contacts unlock on booking`
     : 'Atelier Pavilion Event Marketplace';
 
  const padClass = compact ? 'p-5 md:p-6' : 'p-7 md:p-10';
@@ -396,7 +396,7 @@ export const FormalQuoteSheet: React.FC<FormalQuoteSheetProps> = ({
  <p className="mt-0.5 text-xs" style={{ color: palette.muted }}>
  {revealRenterContacts
  ? `${quote.renterEmail} · ${quote.renterPhone}`
- : 'Planner contacts protected until RFQ unlock'}
+ : 'Contacts locked until RFQ unlock'}
  </p>
  </div>
 
@@ -654,8 +654,7 @@ export const FormalQuoteSheet: React.FC<FormalQuoteSheetProps> = ({
  Client Acceptance & Inventory Reservation
  </p>
  <p className="mt-1 text-xs leading-relaxed" style={{ color: palette.muted }}>
- By signing below, client approves the itemized rental schedule, logistics
- fees, and deposit terms above.
+ Signing approves items, fees, and deposit terms.
  </p>
  <div className="mt-7 grid grid-cols-1 gap-6 sm:grid-cols-12">
  <div className="sm:col-span-5">

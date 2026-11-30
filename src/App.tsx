@@ -15,26 +15,29 @@ import { QuoteExportView } from './components/QuoteExportView';
 import { SellerStudioView } from './components/SellerStudioView';
 import { NotFoundView } from './components/NotFoundView';
 import { ProductEditorView } from './components/ProductEditorView';
-import { StripeSampleCheckoutView } from './components/StripeSampleCheckoutView';
 import { SuperadminView } from './components/SuperadminView';
 import { AdminLoginPortal } from './components/AdminLoginPortal';
 import { AdminAuthProvider, useAdminAuth } from './context/AdminAuthContext';
+import { FirebaseAuthProvider } from './context/FirebaseAuthContext';
+import { FirebaseErrorBoundary } from './components/FirebaseErrorBoundary';
 import { PrivacyView, TermsView } from './components/LegalPages';
+import { DesignStudio } from './design-system/DesignStudio';
+import { applyApprovedDesignTokens, DESIGN_STORAGE_KEY } from './design-system/applyTokensToDom';
 
 const AdminSessionGate: React.FC<{ loading: boolean; onSignIn: () => void }> = ({
   loading,
   onSignIn,
 }) => (
-  <div className="flex min-h-screen items-center justify-center bg-[#F3F0EA] px-6 py-16 text-[#20232B] dark:bg-[#111318] dark:text-[#F4F5F7]">
-    <div className="w-full max-w-md rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FCFBF8] dark:bg-[#181B22] p-8 text-center">
-      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#1E3A5F]/35 text-[#1E3A5F] dark:border-[#A8CCF5]/35 dark:text-[#A8CCF5]">
+  <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-6 py-16 text-[#0F172A] dark:bg-[#090D16] dark:text-[#F8FAFC]">
+    <div className="w-full max-w-md rounded-[var(--ap-radius-xl,12px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] p-8 text-center shadow-sm">
+      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-[var(--ap-radius-lg,10px)] border border-[#0F766E]/30 bg-[#F0FDFA] text-[#0F766E] dark:border-[#14B8A6]/30 dark:bg-[#134E4A]/40 dark:text-[#2DD4BF]">
         <Lock className="h-5 w-5" aria-hidden="true" />
       </span>
-      <h1 className="mt-5 text-2xl font-semibold" style={{ fontFamily: '"Cormorant Garamond", Georgia, serif' }}>
-        Administrative access required
+      <h1 className="mt-5 text-2xl font-semibold">
+        Admin Access Required
       </h1>
-      <p className="mt-2 text-sm text-[#525C6E] dark:text-[#9CA3AF]">
-        {loading ? 'Verifying your secure session…' : 'Sign in through the dedicated administrator portal to continue.'}
+      <p className="mt-2 text-sm text-[#475569] dark:text-[#94A3B8]">
+        {loading ? 'Verifying session…' : 'Sign in via the admin portal.'}
       </p>
       <button
         type="button"
@@ -43,9 +46,9 @@ const AdminSessionGate: React.FC<{ loading: boolean; onSignIn: () => void }> = (
           window.location.assign('/superadmino');
         }}
         disabled={loading}
-        className="mt-6 inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#1E3A5F] px-5 text-sm font-semibold text-white hover:bg-[#162D4A] disabled:opacity-50"
+        className="mt-6 inline-flex min-h-[44px] w-full items-center justify-center rounded-[var(--ap-radius-md,8px)] bg-[var(--ap-primary,#0F766E)] px-5 text-sm font-semibold text-white hover:bg-[var(--ap-primary-hover,#115E59)] disabled:opacity-50 cursor-pointer"
       >
-        Open secure sign-in
+        Open Admin Sign-In
       </button>
     </div>
   </div>
@@ -57,7 +60,6 @@ const AppShell: React.FC = () => {
     setActiveView,
     toast,
     dismissToast,
-    resetDemoData,
     openQuoteBagDrawer,
     openQuoteBagPage,
     toggleTheme,
@@ -70,25 +72,7 @@ const AppShell: React.FC = () => {
   const sellerMode =
     adminMode ||
     activeView === 'seller_studio' ||
-    activeView === 'product_editor' ||
-    activeView === 'stripe_checkout';
-
-  const [showDemoChip, setShowDemoChip] = useState(() => {
-    try {
-      return localStorage.getItem('atelier_demo_chip_dismissed') !== '1';
-    } catch {
-      return true;
-    }
-  });
-
-  const dismissDemoChip = () => {
-    setShowDemoChip(false);
-    try {
-      localStorage.setItem('atelier_demo_chip_dismissed', '1');
-    } catch {
-      /* ignore */
-    }
-  };
+    activeView === 'product_editor';
 
   useEffect(() => {
     const main = document.getElementById('main-content');
@@ -196,7 +180,7 @@ const AppShell: React.FC = () => {
 
   return (
     <div
-      className={`relative flex flex-col bg-[#F3F0EA] text-[#20232B] dark:bg-[#111318] dark:text-[#F4F5F7] transition-colors duration-200 ${
+      className={`relative flex flex-col bg-[#F8FAFC] text-[#0F172A] dark:bg-[#090D16] dark:text-[#F8FAFC] transition-colors duration-200 ${
         isHome ? 'h-dvh overflow-hidden' : 'min-h-screen'
       }`}
     >
@@ -204,7 +188,7 @@ const AppShell: React.FC = () => {
 
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-xl focus:bg-[#1E3A5F] focus:px-3.5 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-[var(--ap-radius-md,8px)] focus:bg-[var(--ap-primary,#0F766E)] focus:px-3.5 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"
         onClick={(e) => {
           e.preventDefault();
           document.getElementById('main-content')?.focus();
@@ -229,7 +213,6 @@ const AppShell: React.FC = () => {
         {activeView === 'quote_export' && <QuoteExportView />}
         {activeView === 'seller_studio' && <SellerStudioView />}
         {activeView === 'product_editor' && <ProductEditorView />}
-        {activeView === 'stripe_checkout' && <StripeSampleCheckoutView />}
         {activeView === 'superadmin' && adminStatus === 'authenticated' && adminUser && (
           <SuperadminView user={adminUser} />
         )}
@@ -252,9 +235,9 @@ const AppShell: React.FC = () => {
         <div
           role="status"
           aria-live="polite"
-          className="no-print fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-3 rounded-2xl border border-[#272B36] bg-[#20232B] px-4 py-3 text-xs font-medium text-white"
+          className="no-print fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-3 rounded-[var(--ap-radius-xl,12px)] border border-[#1F2937] bg-[#0F172A] px-4 py-3 text-xs font-medium text-white shadow-lg"
         >
-          <span className="h-2 w-2 shrink-0 rounded-full bg-[#1E3A5F]" aria-hidden="true" />
+          <span className="h-2 w-2 shrink-0 rounded-full bg-[#14B8A6]" aria-hidden="true" />
           <span className="flex-1">{toast.message}</span>
           {toast.onUndo && (
             <button
@@ -263,7 +246,7 @@ const AppShell: React.FC = () => {
                 toast.onUndo?.();
                 dismissToast();
               }}
-              className="shrink-0 rounded-lg bg-[#FFC247] px-2.5 py-1 text-[11px] font-bold text-[#20232B] hover:bg-[#F5B432] transition-colors cursor-pointer"
+              className="shrink-0 rounded-[var(--ap-radius-sm,4px)] bg-[#D97706] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#B45309] transition-colors cursor-pointer"
             >
               {toast.undoLabel ?? 'Undo'}
             </button>
@@ -272,7 +255,7 @@ const AppShell: React.FC = () => {
             type="button"
             onClick={dismissToast}
             aria-label="Dismiss notification"
-            className="shrink-0 rounded p-0.5 text-[#9CA3AF] hover:text-white cursor-pointer"
+            className="shrink-0 rounded p-0.5 text-[#94A3B8] hover:text-white cursor-pointer"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -280,94 +263,74 @@ const AppShell: React.FC = () => {
       )}
 
       {!sellerMode && (
-        <footer className="no-print relative z-10 shrink-0 border-t border-[#CBD2DE] bg-[#FAF7F2] dark:border-[#272B36] dark:bg-[#181B22] text-[#525C6E] dark:text-[#9CA3AF]">
+        <footer className="no-print relative z-10 shrink-0 border-t border-[#E2E8F0] bg-white dark:border-[#1F2937] dark:bg-[#111827] text-[#475569] dark:text-[#94A3B8]">
           <div
             className={`mx-auto flex max-w-[1200px] flex-col items-start justify-between px-4 sm:px-6 text-xs sm:flex-row sm:items-center ${
-              isHome ? 'gap-2.5 sm:gap-4 py-3 sm:py-4' : 'gap-4 py-7'
+              isHome ? 'gap-2.5 sm:gap-4 py-3 sm:py-4' : 'gap-4 py-6'
             }`}
           >
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-bold text-[#20232B] dark:text-[#F4F5F7]">
+              <span className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                 Atelier Pavilion
               </span>
               <span aria-hidden="true">·</span>
-              <span>Nairobi Event Rentals · Quotations powered by Ata</span>
+              <span>Nairobi Event Rentals</span>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 sm:gap-5">
               <a
                 href="#/"
                 onClick={(e) => { e.preventDefault(); setActiveView('home'); }}
-                className="font-medium hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] transition-colors cursor-pointer"
+                className="font-medium hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors cursor-pointer"
               >
                 Home
               </a>
               <a
                 href="#/catalog"
                 onClick={(e) => { e.preventDefault(); setActiveView('catalog'); }}
-                className="font-medium hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] transition-colors cursor-pointer"
+                className="font-medium hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors cursor-pointer"
               >
                 Marketplace
               </a>
               <a
                 href="#/terms"
-                className="hover:text-[#20232B] dark:hover:text-white transition-colors cursor-pointer"
+                className="hover:text-[#0F172A] dark:hover:text-white transition-colors cursor-pointer"
               >
                 Terms
               </a>
               <a
                 href="#/privacy"
-                className="hover:text-[#20232B] dark:hover:text-white transition-colors cursor-pointer"
+                className="hover:text-[#0F172A] dark:hover:text-white transition-colors cursor-pointer"
               >
                 Privacy
               </a>
               <a
                 href="#/quotes"
                 onClick={(e) => { e.preventDefault(); setActiveView('my_quotes'); }}
-                className="font-medium hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] transition-colors cursor-pointer"
+                className="font-medium hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors cursor-pointer"
               >
                 My Quotes
               </a>
               <a
                 href="#/create-shop"
                 onClick={(e) => { e.preventDefault(); setActiveView('create_shop'); }}
-                className="font-medium hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] transition-colors cursor-pointer"
+                className="font-medium hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors cursor-pointer"
               >
-                Become a supplier
+                List Inventory
               </a>
               <a
                 href="#/seller"
                 onClick={(e) => { e.preventDefault(); setActiveView('seller_studio'); }}
-                className="font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] hover:underline transition-colors cursor-pointer"
+                className="font-semibold text-[#0F766E] dark:text-[#2DD4BF] hover:underline transition-colors cursor-pointer"
               >
                 Seller Studio
               </a>
               <a
                 href="/superadmino"
-                className="font-medium hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] transition-colors cursor-pointer"
+                className="font-medium hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors cursor-pointer"
               >
-                Admin portal
+                Admin
               </a>
-              {showDemoChip && (
-                <span className="inline-flex items-center gap-2 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-3 py-1 text-[11px]">
-                  <span className="text-[#525C6E] dark:text-[#9CA3AF]">Demo catalog</span>
-                  <button
-                    type="button"
-                    onClick={resetDemoData}
-                    className="font-semibold text-[#1E3A5F] hover:underline dark:text-[#A8CCF5] cursor-pointer"
-                  >
-                    Load full demo
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Dismiss demo notice"
-                    onClick={dismissDemoChip}
-                    className="text-[#525C6E] hover:text-[#20232B] dark:text-[#9CA3AF] dark:hover:text-white cursor-pointer"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </span>
-              )}
             </div>
           </div>
         </footer>
@@ -388,13 +351,50 @@ function isAdminDashboardLocation(): boolean {
   return window.location.pathname === '/superadmin' || window.location.hash === '#/superadmin';
 }
 
+function isDesignStudioLocation(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.location.pathname === '/design' ||
+    window.location.hash === '#/design' ||
+    window.location.hash === '#design'
+  );
+}
+
 function AppRoutes() {
   const { setActiveView } = useMarketplace();
   const { status: adminStatus } = useAdminAuth();
   const [adminPortal, setAdminPortal] = useState(isAdminPortalLocation);
+  const [isDesignStudio, setIsDesignStudio] = useState(isDesignStudioLocation);
 
   useEffect(() => {
-    const syncLocation = () => setAdminPortal(isAdminPortalLocation());
+    applyApprovedDesignTokens();
+
+    const observer = new MutationObserver(() => {
+      applyApprovedDesignTokens();
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === DESIGN_STORAGE_KEY || e.key === null) {
+        applyApprovedDesignTokens();
+      }
+    };
+    window.addEventListener('storage', onStorage);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('storage', onStorage);
+    };
+  }, []);
+
+  useEffect(() => {
+    const syncLocation = () => {
+      setAdminPortal(isAdminPortalLocation());
+      setIsDesignStudio(isDesignStudioLocation());
+    };
     window.addEventListener('popstate', syncLocation);
     window.addEventListener('hashchange', syncLocation);
     return () => {
@@ -422,7 +422,12 @@ function AppRoutes() {
     window.location.hash = '#/';
     setActiveView('home');
     setAdminPortal(false);
+    setIsDesignStudio(false);
   }, [setActiveView]);
+
+  if (isDesignStudio) {
+    return <DesignStudio onReturnToMarketplace={returnToMarketplace} />;
+  }
 
   return adminPortal ? (
     <AdminLoginPortal
@@ -436,10 +441,14 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <AdminAuthProvider>
-      <MarketplaceProvider>
-        <AppRoutes />
-      </MarketplaceProvider>
-    </AdminAuthProvider>
+    <FirebaseErrorBoundary>
+      <FirebaseAuthProvider>
+        <AdminAuthProvider>
+          <MarketplaceProvider>
+            <AppRoutes />
+          </MarketplaceProvider>
+        </AdminAuthProvider>
+      </FirebaseAuthProvider>
+    </FirebaseErrorBoundary>
   );
 }

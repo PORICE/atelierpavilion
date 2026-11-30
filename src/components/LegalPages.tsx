@@ -8,17 +8,15 @@ import {
   type TermsBlock,
 } from '../content/termsOfService';
 
-const NAVY_TEXT = 'text-[#1E3A5F] dark:text-[#A8CCF5]';
-const NAVY_SURFACE = 'bg-[#1E3A5F] text-white hover:bg-[#162D4A]';
+const BRAND_TEXT = 'text-[#0F766E] dark:text-[#2DD4BF]';
+const BRAND_SURFACE =
+  'bg-[#0F766E] text-white hover:bg-[#115E59] dark:bg-[#14B8A6] dark:text-[#042F2E] dark:hover:bg-[#2DD4BF]';
 const CARD =
-  'rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F8F7F3] dark:bg-[#181B22]';
+  'rounded-[var(--ap-radius-xl,12px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827]';
 const PANEL =
-  'rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318]';
-const MUTED = 'text-[#525C6E] dark:text-[#9CA3AF]';
-const BODY = 'text-[#20232B] dark:text-[#F4F5F7]';
-const SERIF_FONT: React.CSSProperties = {
-  fontFamily: '"Cormorant Garamond", Georgia, serif',
-};
+  'rounded-[var(--ap-radius-lg,10px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9] dark:bg-[#090D16]';
+const MUTED = 'text-[#475569] dark:text-[#94A3B8]';
+const BODY = 'text-[#0F172A] dark:text-[#F8FAFC]';
 
 const Mono: React.FC<{ children: React.ReactNode; className?: string }> = ({
   children,
@@ -41,21 +39,20 @@ const LegalSection: React.FC<LegalSectionProps> = ({ id, title, kicker, children
     tabIndex={-1}
     className={`${CARD} scroll-mt-6 p-5 sm:p-6 focus:outline-none`}
   >
-    <div className="border-b border-[#CBD2DE] pb-4 dark:border-[#272B36]">
+    <div className="border-b border-[#E2E8F0] pb-4 dark:border-[#1F2937]">
       {kicker && (
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1E3A5F] dark:text-[#A8CCF5]">
+        <p className={`text-[11px] font-semibold uppercase tracking-[0.14em] ${BRAND_TEXT}`}>
           {kicker}
         </p>
       )}
       <h2
         id={`${id}-heading`}
-        style={SERIF_FONT}
-        className={`mt-1 font-serif text-2xl font-semibold sm:text-[28px] ${BODY}`}
+        className={`mt-1 text-xl font-bold tracking-tight sm:text-2xl ${BODY}`}
       >
         {title}
       </h2>
     </div>
-    <div className="mt-4 space-y-3 text-sm leading-7 text-[#3B4250] dark:text-[#D1D5DB]">
+    <div className="mt-4 space-y-3 text-sm leading-7 text-[#475569] dark:text-[#94A3B8]">
       {children}
     </div>
   </section>
@@ -70,15 +67,14 @@ type PageFrameProps = {
 };
 
 const PageFrame: React.FC<PageFrameProps> = ({ eyebrow, title, intro, navItems, children }) => (
-  <div className="w-full bg-[#F3F0EA] dark:bg-[#111318]">
+  <div className="w-full bg-[#F8FAFC] dark:bg-[#090D16]">
     <div className="mx-auto w-full max-w-[1080px] px-4 py-10 sm:px-6 sm:py-14">
       <header className={`${CARD} p-5 sm:p-8`}>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#1E3A5F] dark:text-[#A8CCF5]">
+        <p className={`text-[11px] font-semibold uppercase tracking-[0.16em] ${BRAND_TEXT}`}>
           {eyebrow}
         </p>
         <h1
-          style={SERIF_FONT}
-          className={`mt-2 font-serif text-4xl font-semibold sm:text-5xl ${BODY}`}
+          className={`mt-2 text-3xl font-bold tracking-tight sm:text-4xl ${BODY}`}
         >
           {title}
         </h1>
@@ -87,9 +83,9 @@ const PageFrame: React.FC<PageFrameProps> = ({ eyebrow, title, intro, navItems, 
 
       <nav
         aria-label="On this page"
-        className={`mt-5 rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F8F7F3] p-4 dark:bg-[#181B22]`}
+        className={`mt-5 ${CARD} p-4`}
       >
-        <p className={`text-xs font-semibold uppercase tracking-[0.12em] ${NAVY_TEXT}`}>
+        <p className={`text-xs font-semibold uppercase tracking-[0.12em] ${BRAND_TEXT}`}>
           On this page
         </p>
         <ul className="mt-2 flex flex-wrap gap-2">
@@ -107,7 +103,7 @@ const PageFrame: React.FC<PageFrameProps> = ({ eyebrow, title, intro, navItems, 
                   });
                   target.focus({ preventScroll: true });
                 }}
-                className={`inline-flex min-h-[44px] items-center rounded-lg border border-[#CBD2DE] px-3 py-1.5 text-xs font-medium hover:border-[#1E3A5F] hover:bg-[#1E3A5F]/8 hover:text-[#162D4A] dark:border-[#272B36] dark:hover:border-[#A8CCF5] dark:hover:text-[#A8CCF5] ${MUTED} cursor-pointer`}
+                className={`inline-flex min-h-[40px] items-center rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] px-3 py-1.5 text-xs font-medium hover:border-[#0F766E] hover:bg-[#F0FDFA] hover:text-[#0F766E] dark:border-[#1F2937] dark:hover:border-[#14B8A6] dark:hover:bg-[#134E4A]/35 dark:hover:text-[#2DD4BF] ${MUTED} cursor-pointer transition-colors`}
               >
                 {item.label}
               </button>
@@ -160,7 +156,7 @@ const SupportContact: React.FC<SupportContactProps> = ({
   };
 
   const fieldClass =
-    'min-h-[44px] w-full rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-3 py-2 text-sm text-[#20232B] dark:text-[#F4F5F7] focus:border-[#1E3A5F] focus:outline-none';
+    'min-h-[44px] w-full rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#090D16] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F8FAFC] focus:border-[#0F766E] dark:focus:border-[#14B8A6] focus:outline-none';
   const labelClass = `block text-xs font-semibold ${BODY}`;
 
   return (
@@ -172,15 +168,13 @@ const SupportContact: React.FC<SupportContactProps> = ({
     >
       <h2
         id="contact-heading"
-        style={SERIF_FONT}
-        className={`font-serif text-2xl font-semibold sm:text-[28px] ${BODY}`}
+        className={`text-xl font-bold tracking-tight sm:text-2xl ${BODY}`}
       >
-        Contact us through the support flow
+        Contact support
       </h2>
       <p className={`mt-2 text-sm leading-7 ${MUTED}`}>
-        Use this in-app form to ask a question, request records, report a problem or raise a privacy
-        request. Your message is stored as a support ticket in the platform queue. Do not include
-        full card numbers, passwords or signature images in the message.
+        Send a support or privacy request directly to our team queue. Do not include full card
+        numbers or passwords.
       </p>
       <form onSubmit={submit} className="mt-4 grid gap-4 sm:grid-cols-2">
         <div>
@@ -257,7 +251,7 @@ const SupportContact: React.FC<SupportContactProps> = ({
         <div className="sm:col-span-2">
           <button
             type="submit"
-            className={`inline-flex min-h-[44px] items-center justify-center rounded-lg px-4 text-sm font-semibold ${NAVY_SURFACE} cursor-pointer`}
+            className={`inline-flex min-h-[44px] items-center justify-center rounded-[var(--ap-radius-md,8px)] px-4 text-sm font-semibold ${BRAND_SURFACE} cursor-pointer transition-colors`}
           >
             Send support request
           </button>
@@ -279,7 +273,7 @@ const TermsBlockView: React.FC<TermsBlockViewProps> = ({ block, config }) => {
 
     case 'list':
       return (
-        <ul className="list-disc space-y-2 pl-5 marker:text-[#1E3A5F] dark:marker:text-[#A8CCF5]">
+        <ul className="list-disc space-y-2 pl-5 marker:text-[#0F766E] dark:marker:text-[#2DD4BF]">
           {block.items.map((item) => (
             <li key={item}>{item}</li>
           ))}
@@ -301,9 +295,9 @@ const TermsBlockView: React.FC<TermsBlockViewProps> = ({ block, config }) => {
     case 'feeFormula':
       return (
         <div className={`${PANEL} p-4`}>
-          <p className={`text-xs font-semibold ${NAVY_TEXT}`}>Published formula</p>
+          <p className={`text-xs font-semibold ${BRAND_TEXT}`}>Published formula</p>
           <p className="mt-1 break-words text-sm font-medium">
-            <code className="font-mono text-[13px] text-[#20232B] dark:text-[#F4F5F7]">
+            <code className="font-mono text-[13px] text-[#0F172A] dark:text-[#F8FAFC]">
               MIN(MAX(RFQ estimated value x <Mono>{config.rfq.rate}</Mono>,{' '}
               <Mono>{config.rfq.minFeeKes}</Mono>), <Mono>{config.rfq.maxFeeKes}</Mono>)
             </code>
@@ -333,7 +327,7 @@ const TermsBlockView: React.FC<TermsBlockViewProps> = ({ block, config }) => {
               <Mono>{config.rfq.requireModerationApproval ? 'Required' : 'Not required'}</Mono>
             </p>
           </div>
-          <p className={`mt-3 text-xs font-semibold ${NAVY_TEXT}`}>Category fallbacks</p>
+          <p className={`mt-3 text-xs font-semibold ${BRAND_TEXT}`}>Category fallbacks</p>
           <ul className="mt-1 grid gap-1 text-xs leading-6 sm:grid-cols-2">
             {Object.entries(config.rfq.fallbackByCategory).map(([category, fee]) => (
               <li key={category} className={MUTED}>
@@ -353,19 +347,19 @@ const TermsBlockView: React.FC<TermsBlockViewProps> = ({ block, config }) => {
                 Current subscription plans, monthly prices, listing limits, team seats and locations
               </caption>
               <thead>
-                <tr className="border-b border-[#CBD2DE] dark:border-[#272B36]">
-                  <th scope="col" className={`py-2 pr-4 font-semibold ${NAVY_TEXT}`}>Plan</th>
-                  <th scope="col" className={`py-2 pr-4 font-semibold ${NAVY_TEXT}`}>Monthly price</th>
-                  <th scope="col" className={`py-2 pr-4 font-semibold ${NAVY_TEXT}`}>Active listings</th>
-                  <th scope="col" className={`py-2 pr-4 font-semibold ${NAVY_TEXT}`}>Staff</th>
-                  <th scope="col" className={`py-2 font-semibold ${NAVY_TEXT}`}>Locations</th>
+                <tr className="border-b border-[#E2E8F0] dark:border-[#1F2937]">
+                  <th scope="col" className={`py-2 pr-4 font-semibold ${BRAND_TEXT}`}>Plan</th>
+                  <th scope="col" className={`py-2 pr-4 font-semibold ${BRAND_TEXT}`}>Monthly price</th>
+                  <th scope="col" className={`py-2 pr-4 font-semibold ${BRAND_TEXT}`}>Active listings</th>
+                  <th scope="col" className={`py-2 pr-4 font-semibold ${BRAND_TEXT}`}>Staff</th>
+                  <th scope="col" className={`py-2 font-semibold ${BRAND_TEXT}`}>Locations</th>
                 </tr>
               </thead>
               <tbody>
                 {config.plans.map((plan) => (
                   <tr
                     key={plan.id}
-                    className="border-b border-[#CBD2DE] last:border-0 dark:border-[#272B36]"
+                    className="border-b border-[#E2E8F0] last:border-0 dark:border-[#1F2937]"
                   >
                     <th scope="row" className={`py-3 pr-4 font-semibold ${BODY}`}>
                       {plan.name}
@@ -401,11 +395,11 @@ const TermsBlockView: React.FC<TermsBlockViewProps> = ({ block, config }) => {
             {config.plans.map((plan) => (
               <div
                 key={plan.id}
-                className="border-t border-[#CBD2DE] pt-3 dark:border-[#272B36]"
+                className="border-t border-[#E2E8F0] pt-3 dark:border-[#1F2937]"
               >
                 <h3 className={`text-sm font-semibold ${BODY}`}>{plan.name}</h3>
                 <p className={`mt-0.5 text-xs ${MUTED}`}>{plan.audience}</p>
-                <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-6 marker:text-[#1E3A5F] dark:marker:text-[#A8CCF5]">
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-6 marker:text-[#0F766E] dark:marker:text-[#2DD4BF]">
                   {plan.features.map((feature) => (
                     <li key={feature} className={MUTED}>
                       {feature}
@@ -442,7 +436,7 @@ const TermsBlockView: React.FC<TermsBlockViewProps> = ({ block, config }) => {
     case 'note':
       return (
         <div className={`${PANEL} p-4`}>
-          <p className={`text-center text-xs font-semibold uppercase tracking-[0.16em] ${NAVY_TEXT}`}>
+          <p className={`text-center text-xs font-semibold uppercase tracking-[0.16em] ${BRAND_TEXT}`}>
             {block.text}
           </p>
         </div>
@@ -470,7 +464,7 @@ export const TermsView: React.FC = () => {
           <dl className={`${PANEL} grid gap-3 p-4 sm:grid-cols-2`}>
             {TERMS_METADATA.map((item) => (
               <div key={item.term}>
-                <dt className={`text-[11px] font-semibold uppercase tracking-[0.1em] ${NAVY_TEXT}`}>
+                <dt className={`text-[11px] font-semibold uppercase tracking-[0.1em] ${BRAND_TEXT}`}>
                   {item.term}
                 </dt>
                 <dd className={`mt-0.5 font-mono text-[11px] tabular-nums ${BODY}`}>
@@ -539,7 +533,7 @@ export const PrivacyView: React.FC = () => {
           We collect only the information needed to run the marketplace. The main groups are listed
           below.
         </p>
-        <ul className="list-disc space-y-2 pl-5 marker:text-[#1E3A5F] dark:marker:text-[#A8CCF5]">
+        <ul className="list-disc space-y-2 pl-5 marker:text-[#0F766E] dark:marker:text-[#2DD4BF]">
           <li>
             Account and shop details: name, business name, email, phone, city, specialty, logo,
             profile text and KYC details supplied by a supplier.

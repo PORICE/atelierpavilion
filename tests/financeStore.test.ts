@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import test, { after, beforeEach } from 'node:test';
 import { createDefaultPlatformConfig } from '../src/utils/monetization.ts';
 import type { FinanceActor } from '../src/server/financeStore.ts';
 
 process.env.NODE_ENV = 'test';
-const testDir = fs.mkdtempSync(
-  path.join('/private/var/folders/tx/6_4n0kjx1r31yh0ctkl2ljcc0000gn/T/opencode', 'ap-finance-')
-);
+const testDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ap-finance-'));
 process.env.AP_DB_PATH = path.join(testDir, 'finance.db');
 
 const finance = await import('../src/server/financeStore.ts');
@@ -28,13 +27,11 @@ const adminA: FinanceActor = {
   id: 'admin_a',
   name: 'Finance Administrator A',
   role: 'FINANCE_ADMIN',
-  isDemo: false,
 };
 const adminB: FinanceActor = {
   id: 'admin_b',
   name: 'Finance Administrator B',
   role: 'FINANCE_ADMIN',
-  isDemo: false,
 };
 
 beforeEach(() => finance.resetFinanceSchemaForTests());

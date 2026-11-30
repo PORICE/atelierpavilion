@@ -12,41 +12,43 @@ import {
 import { ProductCategory } from '../types/rental';
 
 export const BRAND_TOKENS = {
-  primary: '#1E3A5F',
-  primaryHover: '#162D4A',
-  navy: '#1E3A5F',
-  navyHover: '#162D4A',
-  warning: '#FFC247',
-  danger: '#D63838',
-  background: '#F3F0EA',
-  surface: '#FAF7F2',
-  textPrimary: '#20232B',
-  textSecondary: '#525C6E',
-  border: '#CBD2DE',
+  primary: '#0F766E',
+  primaryHover: '#115E59',
+  accent: '#0D9488',
+  success: '#059669',
+  warning: '#D97706',
+  danger: '#DC2626',
+  background: '#F8FAFC',
+  surface: '#FFFFFF',
+  surfaceElevated: '#F1F5F9',
+  textPrimary: '#0F172A',
+  textSecondary: '#475569',
+  textMuted: '#94A3B8',
+  border: '#E2E8F0',
 } as const;
 
 export const AP_SURFACES = {
-  card: 'rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22]',
+  card: 'rounded-[var(--ap-radius-xl,12px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827]',
   cardInteractive:
-    'rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] hover:border-[#1E3A5F] transition-colors',
+    'rounded-[var(--ap-radius-xl,12px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] hover:border-[var(--ap-primary,#0F766E)] transition-colors',
   panel:
-    'rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F8F7F3] dark:bg-[#111318]',
+    'rounded-[var(--ap-radius-lg,10px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#090D16]',
   input:
-    'min-h-[44px] rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F8F7F3] dark:bg-[#111318] text-[#20232B] dark:text-[#F4F5F7] placeholder:text-[#525C6E] dark:placeholder:text-[#9CA3AF] focus:border-[#1E3A5F] focus:bg-[#FAF7F2] dark:focus:bg-[#181B22] focus:outline-none',
+    'min-h-[42px] rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#090D16] text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-[#94A3B8] dark:placeholder:text-[#64748B] focus:border-[var(--ap-primary,#0F766E)] focus:outline-none',
   btnPrimary:
-    'bg-[#1E3A5F] text-white hover:bg-[#162D4A] font-semibold transition-colors cursor-pointer disabled:opacity-50',
+    'rounded-[var(--ap-radius-md,8px)] bg-[var(--ap-primary,#0F766E)] text-white hover:bg-[var(--ap-primary-hover,#115E59)] font-semibold transition-colors cursor-pointer disabled:opacity-50',
   btnSecondaryCoral:
-    'bg-[#D63838] text-white hover:bg-[#B82D2D] font-semibold transition-colors cursor-pointer disabled:opacity-50',
+    'rounded-[var(--ap-radius-md,8px)] bg-[#DC2626] text-white hover:bg-[#B91C1C] font-semibold transition-colors cursor-pointer disabled:opacity-50',
   btnHighlightYellow:
-    'bg-[#FFC247] text-[#20232B] hover:bg-[#F5B432] font-bold transition-colors cursor-pointer disabled:opacity-50',
+    'rounded-[var(--ap-radius-md,8px)] bg-[#D97706] text-white hover:bg-[#B45309] font-semibold transition-colors cursor-pointer disabled:opacity-50',
   btnSuccess:
-    'bg-[#1E3A5F] text-white hover:bg-[#162D4A] font-semibold transition-colors cursor-pointer disabled:opacity-50',
+    'rounded-[var(--ap-radius-md,8px)] bg-[#059669] text-white hover:bg-[#047857] font-semibold transition-colors cursor-pointer disabled:opacity-50',
   btnTertiary:
-    'border border-[#1E3A5F]/50 bg-[#FAF7F2] dark:bg-[#181B22] text-[#1E3A5F] dark:text-[#A8CCF5] hover:bg-[#1E3A5F]/8 hover:border-[#1E3A5F] font-semibold transition-colors cursor-pointer disabled:opacity-50',
+    'rounded-[var(--ap-radius-md,8px)] border border-[#0F766E]/40 dark:border-[#14B8A6]/40 bg-white dark:bg-[#111827] text-[#0F766E] dark:text-[#2DD4BF] hover:bg-[#F0FDFA] dark:hover:bg-[#134E4A]/40 font-semibold transition-colors cursor-pointer disabled:opacity-50',
   btnDestructive:
-    'border border-[#F05252]/55 bg-[#FAF7F2] dark:bg-[#181B22] text-[#B42318] dark:text-[#FCA5A5] hover:bg-[#F05252]/10 hover:border-[#F05252] font-semibold transition-colors cursor-pointer disabled:opacity-50',
+    'rounded-[var(--ap-radius-md,8px)] border border-[#DC2626]/40 bg-white dark:bg-[#111827] text-[#DC2626] dark:text-[#F87171] hover:bg-[#FEF2F2] dark:hover:bg-[#450A0A]/50 font-semibold transition-colors cursor-pointer disabled:opacity-50',
   btnNeutral:
-    'border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] text-[#20232B] dark:text-[#F4F5F7] hover:border-[#1E3A5F]/60 hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D] font-medium transition-colors cursor-pointer disabled:opacity-50',
+    'rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] text-[#0F172A] dark:text-[#F8FAFC] hover:border-[var(--ap-primary,#0F766E)]/60 hover:bg-[#F1F5F9] dark:hover:bg-[#1F2937] font-medium transition-colors cursor-pointer disabled:opacity-50',
 } as const;
 
 export interface CategoryDesignToken {
@@ -66,14 +68,14 @@ function makeCategoryToken(
   return {
     icon,
     shortLabel,
-    accentHex: '#1E3A5F',
+    accentHex: '#0F766E',
     activeClass:
-      'bg-[#1E3A5F] text-white border-[#1E3A5F]',
+      'bg-[#0F766E] dark:bg-[#14B8A6] text-white dark:text-[#042F2E] border-[#0F766E] dark:border-[#14B8A6]',
     inactiveClass:
-      'bg-[#FAF7F2] dark:bg-[#181B22] text-[#20232B] dark:text-[#F4F5F7] border-[#CBD2DE] dark:border-[#272B36] hover:border-[#1E3A5F] hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5]',
+      'bg-white dark:bg-[#111827] text-[#0F172A] dark:text-[#F8FAFC] border-[#E2E8F0] dark:border-[#1F2937] hover:border-[#0F766E] dark:hover:border-[#14B8A6] hover:text-[#0F766E] dark:hover:text-[#2DD4BF]',
     badgeClass:
-      'bg-[#1E3A5F]/10 text-[#162D4A] dark:bg-[#1E3A5F]/25 dark:text-[#A8CCF5] border-[#1E3A5F]/25',
-    iconBoxClass: 'bg-[#1E3A5F] text-white',
+      'bg-[#F0FDFA] text-[#0F766E] dark:bg-[#134E4A]/60 dark:text-[#2DD4BF] border-[#0F766E]/25 dark:border-[#14B8A6]/30',
+    iconBoxClass: 'bg-[#0F766E] dark:bg-[#14B8A6] text-white dark:text-[#042F2E]',
   };
 }
 

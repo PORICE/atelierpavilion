@@ -1,13 +1,14 @@
 const COMMON_TERMS = [
+  'Chiavari chairs',
+  'Balloons',
+  'Inflatable castles',
+  'DJ services',
   'chairs',
   'tents',
   'lighting',
   'suppliers',
   'tables',
-  'DJs',
   'money queens',
-  'inflatable castles',
-  'balloons',
   'sound systems',
 ];
 

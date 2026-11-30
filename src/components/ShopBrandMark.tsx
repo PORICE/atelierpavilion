@@ -34,7 +34,7 @@ export const ShopBrandMark: React.FC<ShopBrandMarkProps> = ({
  if (logoDataUrl) {
  return (
       <div
-        className={`${sizeClasses} shrink-0 overflow-hidden rounded-md border bg-[#FAF7F2] dark:bg-zinc-900 p-1.5 flex items-center justify-center`}
+        className={`${sizeClasses} shrink-0 overflow-hidden rounded-[var(--ap-radius-md,8px)] border bg-white dark:bg-[#111827] p-1.5 flex items-center justify-center`}
         style={{ borderColor: palette.crestBorder }}
       >
  <img

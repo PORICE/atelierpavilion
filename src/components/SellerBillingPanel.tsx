@@ -24,10 +24,6 @@ import {
 } from '../utils/monetization';
 import { AP_SURFACES } from '../utils/designTokens';
 
-const NAVY = 'text-[#1E3A5F] dark:text-[#A8CCF5]';
-const NAVY_BG = 'bg-[#1E3A5F] text-white hover:bg-[#162D4A]';
-const CARD = 'rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22]';
-
 export const SellerBillingPanel: React.FC<{ canManage?: boolean }> = ({
  canManage = true,
 }) => {
@@ -114,42 +110,40 @@ export const SellerBillingPanel: React.FC<{ canManage?: boolean }> = ({
   return (
     <section aria-labelledby="billing-heading">
      <fieldset disabled={!canManage} className="space-y-6 border-0 p-0">
-      <div className={CARD}>
+      <div className={AP_SURFACES.card}>
         <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#7A5D34] dark:text-[#D6B98C]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#0F766E] dark:text-[#2DD4BF]">
               Supplier billing
             </p>
             <h2
               id="billing-heading"
-              className="mt-1 font-serif text-3xl font-semibold text-[#20232B] dark:text-[#F4F5F7]"
+              className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]"
             >
               Subscription &amp; RFQ payments
             </h2>
-            <p className="mt-2 max-w-2xl text-xs leading-relaxed text-[#525C6E] dark:text-[#9CA3AF]">
-              Subscription charges and RFQ unlocking fees are billed separately. An RFQ unlock is
-              a paid opportunity to pursue a project, not a guarantee that the contract will be
-              awarded.
+            <p className="mt-2 max-w-2xl text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
+              Subscriptions and RFQ unlock fees bill separately.
             </p>
           </div>
-          <div className="min-w-[220px] rounded-xl border border-[#1E3A5F]/20 bg-[#F8F7F3] p-4 dark:bg-[#111318]">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#525C6E] dark:text-[#9CA3AF]">
-              Current subscription
+          <div className="min-w-[220px] rounded-[var(--ap-radius-lg,10px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9] p-4 dark:bg-[#090D16]">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+              Current plan
             </p>
-            <p className={`mt-1 text-lg font-bold ${NAVY}`}>{currentPlan.name}</p>
-            <p className="mt-1 font-mono text-xs tabular-nums text-[#20232B] dark:text-[#F4F5F7]">
-              {formatCurrency(currentPlan.monthlyPriceKes)} / month
+            <p className="mt-1 text-lg font-bold text-[#0F766E] dark:text-[#2DD4BF]">{currentPlan.name}</p>
+            <p className="mt-1 font-mono text-xs tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
+              {formatCurrency(currentPlan.monthlyPriceKes)} / mo
             </p>
-            <div className="mt-3 space-y-1 text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
+            <div className="mt-3 space-y-1 text-[11px] text-[#475569] dark:text-[#94A3B8]">
               <p>Status: {status}</p>
               <p>
-                Next renewal:{' '}
+                Renewal:{' '}
                 <span className="font-mono tabular-nums">
                   {vendor.currentPeriodEnd ?? 'Not scheduled'}
                 </span>
               </p>
               <p>
-                Active listings: {activeProducts.length} /{' '}
+                Listings: {activeProducts.length} /{' '}
                 {currentPlan.maxActiveProducts ?? 'unlimited'}
               </p>
             </div>
@@ -157,56 +151,53 @@ export const SellerBillingPanel: React.FC<{ canManage?: boolean }> = ({
         </div>
       </div>
 
-      <div className={CARD}>
-        <div className="border-b border-[#CBD2DE] dark:border-[#272B36] p-5">
-          <h3 className={`font-serif text-2xl font-semibold ${NAVY}`}>Choose a plan</h3>
-          <p className="mt-1 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
-            Pricing is centrally configured. Existing listings, bookings and customer records are
-            preserved when a plan changes or expires.
+      <div className={AP_SURFACES.card}>
+        <div className="border-b border-[#E2E8F0] dark:border-[#1F2937] p-5">
+          <h3 className="text-xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">Plans</h3>
+          <p className="mt-1 text-xs text-[#64748B] dark:text-[#94A3B8]">
+            Listings and records stay preserved on plan changes.
           </p>
         </div>
         <div className="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-4">
           {platformConfig.plans.map((plan) => {
             const isCurrent = plan.id === vendor.planId;
             const isUpgrade = plan.monthlyPriceKes > currentPlan.monthlyPriceKes;
-            const needsArchive =
-              plan.maxActiveProducts !== null && activeProducts.length > plan.maxActiveProducts;
             return (
               <article
                 key={plan.id}
-                className={`rounded-xl border p-4 ${
+                className={`rounded-[var(--ap-radius-lg,10px)] border p-4 ${
                   isCurrent
-                    ? 'border-[#1E3A5F] bg-[#1E3A5F]/5 dark:bg-[#1E3A5F]/20'
-                    : 'border-[#CBD2DE] dark:border-[#272B36]'
+                    ? 'border-[#0F766E] dark:border-[#14B8A6] bg-[#F0FDFA] dark:bg-[#134E4A]/30'
+                    : 'border-[#E2E8F0] dark:border-[#1F2937]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className="font-serif text-xl font-semibold text-[#20232B] dark:text-[#F4F5F7]">
+                  <h4 className="text-lg font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
                     {plan.name}
                   </h4>
                   {isCurrent && (
-                    <span className="rounded-full bg-[#1E3A5F]/12 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#162D4A] dark:text-[#A8CCF5]">
+                    <span className="rounded-[var(--ap-radius-sm,4px)] bg-[#0F766E]/15 dark:bg-[#14B8A6]/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0F766E] dark:text-[#2DD4BF]">
                       Current
                     </span>
                   )}
                 </div>
-                <p className="mt-2 font-mono text-sm font-bold tabular-nums text-[#20232B] dark:text-[#F4F5F7]">
+                <p className="mt-2 font-mono text-sm font-bold tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
                   {plan.monthlyPriceKes === 0 ? 'Free' : formatCurrency(plan.monthlyPriceKes)}
                   {plan.monthlyPriceKes > 0 && (
-                    <span className="text-[11px] font-normal text-[#525C6E] dark:text-[#9CA3AF]">
+                    <span className="text-[11px] font-normal text-[#64748B] dark:text-[#94A3B8]">
                       {' '}
-                      / month
+                      / mo
                     </span>
                   )}
                 </p>
-                <p className="mt-1 text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
+                <p className="mt-1 text-[11px] text-[#475569] dark:text-[#94A3B8]">
                   {plan.maxActiveProducts === null
                     ? 'Unlimited listings'
-                    : `Up to ${plan.maxActiveProducts} active listings`}
+                    : `Up to ${plan.maxActiveProducts} listings`}
                   {' · '}
-                  {plan.maxStaffAccounts} staff account{plan.maxStaffAccounts === 1 ? '' : 's'}
+                  {plan.maxStaffAccounts} staff
                 </p>
-                <ul className="mt-3 space-y-1 text-[11px] leading-relaxed text-[#525C6E] dark:text-[#9CA3AF]">
+                <ul className="mt-3 space-y-1 text-[11px] leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                   {plan.features.slice(0, 5).map((feature) => (
                     <li key={feature}>{feature}</li>
                   ))}
@@ -215,8 +206,8 @@ export const SellerBillingPanel: React.FC<{ canManage?: boolean }> = ({
                   <button
                     type="button"
                     onClick={() => handlePlanSwitch(plan.id)}
-                    className={`mt-4 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold cursor-pointer ${
-                      isUpgrade ? NAVY_BG : AP_SURFACES.btnNeutral
+                    className={`mt-4 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3 text-xs font-semibold cursor-pointer ${
+                      isUpgrade ? AP_SURFACES.btnPrimary : AP_SURFACES.btnNeutral
                     }`}
                   >
                     {isUpgrade ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
@@ -230,20 +221,19 @@ export const SellerBillingPanel: React.FC<{ canManage?: boolean }> = ({
       </div>
 
       {downgradeNeedsSelection && (
-        <div className={`${CARD} p-5`}>
-          <h3 className="font-serif text-xl font-semibold text-[#20232B] dark:text-[#F4F5F7]">
+        <div className={`${AP_SURFACES.card} p-5`}>
+          <h3 className="text-xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
             Choose listings to archive
           </h3>
-          <p className="mt-1 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
-            {targetPlan?.name} allows {targetPlan?.maxActiveProducts} active listings. Select at
-            least {activeProducts.length - (targetPlan?.maxActiveProducts ?? 0)} to archive.
-            Records stay accessible and only catalog visibility changes.
+          <p className="mt-1 text-xs text-[#475569] dark:text-[#94A3B8]">
+            {targetPlan?.name} allows {targetPlan?.maxActiveProducts} active listings. Select{' '}
+            {activeProducts.length - (targetPlan?.maxActiveProducts ?? 0)} to archive.
           </p>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {activeProducts.map((product) => (
               <label
                 key={product.id}
-                className="flex items-center gap-2 rounded-lg border border-[#CBD2DE] dark:border-[#272B36] px-3 py-2 text-xs"
+                className="flex items-center gap-2 rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] px-3 py-2 text-xs"
               >
                 <input
                   type="checkbox"
@@ -255,9 +245,9 @@ export const SellerBillingPanel: React.FC<{ canManage?: boolean }> = ({
                         : prev.filter((id) => id !== product.id)
                     )
                   }
-                  className="h-4 w-4 accent-[#1E3A5F]"
+                  className="h-4 w-4 accent-[#0F766E]"
                 />
-                <span className="text-[#20232B] dark:text-[#F4F5F7]">{product.name}</span>
+                <span className="text-[#0F172A] dark:text-[#F8FAFC]">{product.name}</span>
               </label>
             ))}
           </div>
@@ -274,9 +264,9 @@ export const SellerBillingPanel: React.FC<{ canManage?: boolean }> = ({
                 switchVendorPlan(vendor.id, pendingDowngradeId, archiveIds);
                 setPendingDowngradeId(null);
               }}
-              className={`inline-flex h-10 items-center gap-2 rounded-lg px-4 text-xs font-semibold cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 ${NAVY_BG}`}
+              className={`inline-flex h-10 items-center gap-2 rounded-[var(--ap-radius-md,8px)] px-4 text-xs font-semibold cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 ${AP_SURFACES.btnPrimary}`}
             >
-              Apply downgrade with {archiveIds.length} archived
+              Archive {archiveIds.length} &amp; Downgrade
             </button>
             <button
               type="button"
@@ -284,7 +274,7 @@ export const SellerBillingPanel: React.FC<{ canManage?: boolean }> = ({
                 setPendingDowngradeId(null);
                 setArchiveIds([]);
               }}
-              className={`inline-flex h-10 items-center rounded-lg px-4 text-xs font-semibold cursor-pointer ${AP_SURFACES.btnNeutral}`}
+              className={`inline-flex h-10 items-center rounded-[var(--ap-radius-md,8px)] px-4 text-xs font-semibold cursor-pointer ${AP_SURFACES.btnNeutral}`}
             >
               Cancel
             </button>
@@ -293,12 +283,11 @@ export const SellerBillingPanel: React.FC<{ canManage?: boolean }> = ({
       )}
 
       {vendor.planId !== 'free' && (
-        <div className={`${CARD} flex flex-wrap items-center justify-between gap-3 p-5`}>
+        <div className={`${AP_SURFACES.card} flex flex-wrap items-center justify-between gap-3 p-5`}>
           <div>
-            <h3 className={`font-serif text-xl font-semibold ${NAVY}`}>Cancel subscription</h3>
-            <p className="mt-1 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
-              Access continues until {vendor.currentPeriodEnd ?? 'the end of the billing period'}.
-              Existing quotations, bookings and customer records are preserved.
+            <h3 className="text-lg font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">Cancel subscription</h3>
+            <p className="mt-1 text-xs text-[#475569] dark:text-[#94A3B8]">
+              Access runs until {vendor.currentPeriodEnd ?? 'period end'}.
             </p>
           </div>
           {confirmCancel ? (
@@ -309,14 +298,14 @@ export const SellerBillingPanel: React.FC<{ canManage?: boolean }> = ({
                   switchVendorPlan(vendor.id, 'free');
                   setConfirmCancel(false);
                 }}
-                className={`inline-flex h-10 items-center rounded-lg px-4 text-xs font-semibold cursor-pointer ${NAVY_BG}`}
+                className={`inline-flex h-10 items-center rounded-[var(--ap-radius-md,8px)] px-4 text-xs font-semibold cursor-pointer ${AP_SURFACES.btnPrimary}`}
               >
-                Confirm move to Free Entry
+                Confirm Free Plan
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmCancel(false)}
-                className={`inline-flex h-10 items-center rounded-lg px-4 text-xs font-semibold cursor-pointer ${AP_SURFACES.btnNeutral}`}
+                className={`inline-flex h-10 items-center rounded-[var(--ap-radius-md,8px)] px-4 text-xs font-semibold cursor-pointer ${AP_SURFACES.btnNeutral}`}
               >
                 Keep plan
               </button>
@@ -325,7 +314,7 @@ export const SellerBillingPanel: React.FC<{ canManage?: boolean }> = ({
             <button
               type="button"
               onClick={() => setConfirmCancel(true)}
-              className={`inline-flex h-10 items-center rounded-lg px-4 text-xs font-semibold cursor-pointer ${AP_SURFACES.btnNeutral}`}
+              className={`inline-flex h-10 items-center rounded-[var(--ap-radius-md,8px)] px-4 text-xs font-semibold cursor-pointer ${AP_SURFACES.btnNeutral}`}
             >
               Cancel at period end
             </button>
@@ -334,32 +323,32 @@ export const SellerBillingPanel: React.FC<{ canManage?: boolean }> = ({
       )}
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <div className={`${CARD} p-5`}>
+        <div className={`${AP_SURFACES.card} p-5`}>
           <div className="flex items-center gap-2">
-            <CreditCard className={`h-4 w-4 ${NAVY}`} aria-hidden="true" />
-            <h3 className="font-serif text-xl font-semibold text-[#20232B] dark:text-[#F4F5F7]">
+            <CreditCard className="h-4 w-4 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
+            <h3 className="text-lg font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
               Payment methods
             </h3>
           </div>
-          <p className="mt-1 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
-            Cards shown here are display-only labels. They are not provider tokens and cannot be charged. Raw card numbers are never stored.
+          <p className="mt-1 text-xs text-[#64748B] dark:text-[#94A3B8]">
+            Display labels only; charges use Stripe checkout.
           </p>
           <div className="mt-4 space-y-2">
             {(vendor.savedPaymentMethods ?? []).length === 0 && (
-              <p className="rounded-lg border border-dashed border-[#CBD2DE] dark:border-[#272B36] p-3 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
-                No saved card label. Display-only cards do not enable charges; hosted Stripe checkout is used for card payments.
+              <p className="rounded-[var(--ap-radius-md,8px)] border border-dashed border-[#E2E8F0] dark:border-[#1F2937] p-3 text-xs text-[#64748B] dark:text-[#94A3B8]">
+                No saved cards.
               </p>
             )}
             {(vendor.savedPaymentMethods ?? []).map((method) => (
               <div
                 key={method.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#CBD2DE] dark:border-[#272B36] p-3"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] p-3"
               >
                 <div>
-                  <p className="text-xs font-semibold text-[#20232B] dark:text-[#F4F5F7]">
-                    {method.brand} ending {method.last4}
+                  <p className="text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                    {method.brand} ·••• {method.last4}
                   </p>
-                  <p className="font-mono text-[10px] text-[#525C6E] dark:text-[#9CA3AF]">
+                  <p className="font-mono text-[10px] text-[#64748B] dark:text-[#94A3B8]">
                     {method.tokenRef}
                   </p>
                 </div>
@@ -368,10 +357,10 @@ export const SellerBillingPanel: React.FC<{ canManage?: boolean }> = ({
                     type="button"
                     onClick={() => setDefaultPaymentMethod(vendor.id, method.id)}
                     disabled={method.isDefault}
-                    className={`inline-flex min-h-[44px] items-center rounded-lg px-2.5 text-[11px] font-semibold cursor-pointer ${
+                    className={`inline-flex min-h-[44px] items-center rounded-[var(--ap-radius-md,8px)] px-2.5 text-[11px] font-semibold cursor-pointer ${
                       method.isDefault
-                      ? 'bg-[#1E3A5F]/10 text-[#162D4A] dark:bg-[#1E3A5F]/20 dark:text-[#A8CCF5]'
-                      : AP_SURFACES.btnNeutral
+                        ? 'bg-[#F0FDFA] text-[#0F766E] dark:bg-[#134E4A]/40 dark:text-[#2DD4BF]'
+                        : AP_SURFACES.btnNeutral
                     }`}
                   >
                     {method.isDefault ? 'Default' : 'Set default'}
@@ -380,7 +369,7 @@ export const SellerBillingPanel: React.FC<{ canManage?: boolean }> = ({
                     type="button"
                     onClick={() => removeSavedPaymentMethod(vendor.id, method.id)}
                     aria-label={`Remove ${method.brand} card`}
-                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#F05252]/40 text-[#B42318] dark:text-[#FCA5A5] hover:bg-[#F05252]/10 dark:hover:bg-[#F05252]/15 cursor-pointer"
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--ap-radius-md,8px)] border border-[#DC2626]/40 text-[#DC2626] dark:text-[#F87171] hover:bg-[#FEF2F2] dark:hover:bg-[#450A0A]/40 cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -390,7 +379,7 @@ export const SellerBillingPanel: React.FC<{ canManage?: boolean }> = ({
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2">
             <label className="block">
-              <span className="text-[11px] font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
+              <span className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
                 Card brand
               </span>
               <select
@@ -404,7 +393,7 @@ export const SellerBillingPanel: React.FC<{ canManage?: boolean }> = ({
               </select>
             </label>
             <label className="block">
-              <span className="text-[11px] font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
+              <span className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
                 Last 4 digits
               </span>
               <input
@@ -419,26 +408,26 @@ export const SellerBillingPanel: React.FC<{ canManage?: boolean }> = ({
           <button
             type="button"
             onClick={addCard}
-            className={`mt-3 inline-flex h-10 items-center gap-2 rounded-lg px-4 text-xs font-semibold cursor-pointer ${NAVY_BG}`}
+            className={`mt-3 inline-flex h-10 items-center gap-2 rounded-[var(--ap-radius-md,8px)] px-4 text-xs font-semibold cursor-pointer ${AP_SURFACES.btnPrimary}`}
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            Save tokenised card
+            Save card label
           </button>
         </div>
 
-        <div className={`${CARD} p-5`}>
+        <div className={`${AP_SURFACES.card} p-5`}>
           <div className="flex items-center gap-2">
-            <ShieldCheck className={`h-4 w-4 ${NAVY}`} aria-hidden="true" />
-            <h3 className="font-serif text-xl font-semibold text-[#20232B] dark:text-[#F4F5F7]">
+            <ShieldCheck className="h-4 w-4 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
+            <h3 className="text-lg font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
               Automatic RFQ payment
             </h3>
           </div>
-          <p className="mt-1 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
-            Not active. Card RFQ unlocks use hosted Stripe checkout and signed callbacks; display-only cards here cannot charge a payment method.
+          <p className="mt-1 text-xs text-[#64748B] dark:text-[#94A3B8]">
+            Uses Stripe checkout; display labels do not auto-charge.
           </p>
-          <label className="mt-4 flex items-center justify-between rounded-lg border border-[#CBD2DE] dark:border-[#272B36] p-3">
-            <span className="text-xs font-semibold text-[#20232B] dark:text-[#F4F5F7]">
-              Enable automatic unlocking
+          <label className="mt-4 flex items-center justify-between rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] p-3">
+            <span className="text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+              Enable auto-unlock
             </span>
             <input
               type="checkbox"
@@ -447,12 +436,12 @@ export const SellerBillingPanel: React.FC<{ canManage?: boolean }> = ({
               onChange={(e) =>
                 setVendorRfqSettings(vendor.id, { autoPayRfqEnabled: e.target.checked })
               }
-              className="h-5 w-5 accent-[#1E3A5F]"
+              className="h-5 w-5 accent-[#0F766E]"
             />
           </label>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="text-[11px] font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
+              <span className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
                 Daily limit (KES)
               </span>
               <input
@@ -466,12 +455,12 @@ export const SellerBillingPanel: React.FC<{ canManage?: boolean }> = ({
                 }
                 className={`mt-1 h-10 w-full px-2 font-mono text-xs tabular-nums ${AP_SURFACES.input}`}
               />
-              <span className="mt-1 block font-mono text-[10px] text-[#525C6E] dark:text-[#9CA3AF]">
-                Used today: {formatCurrency(dailySpend)}
+              <span className="mt-1 block font-mono text-[10px] text-[#64748B] dark:text-[#94A3B8]">
+                Today: {formatCurrency(dailySpend)}
               </span>
             </label>
             <label className="block">
-              <span className="text-[11px] font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
+              <span className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
                 Monthly limit (KES)
               </span>
               <input
@@ -485,24 +474,23 @@ export const SellerBillingPanel: React.FC<{ canManage?: boolean }> = ({
                 }
                 className={`mt-1 h-10 w-full px-2 font-mono text-xs tabular-nums ${AP_SURFACES.input}`}
               />
-              <span className="mt-1 block font-mono text-[10px] text-[#525C6E] dark:text-[#9CA3AF]">
-                Used this month: {formatCurrency(monthlySpend)}
+              <span className="mt-1 block font-mono text-[10px] text-[#64748B] dark:text-[#94A3B8]">
+                Month: {formatCurrency(monthlySpend)}
               </span>
             </label>
           </div>
         </div>
       </div>
 
-      <div className={`${CARD} p-5`}>
+      <div className={`${AP_SURFACES.card} p-5`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className={`font-serif text-xl font-semibold ${NAVY}`}>RFQ payment history</h3>
-            <p className="mt-1 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
-              {rfqTxns.length} unlock charge{rfqTxns.length === 1 ? '' : 's'} ·{' '}
+            <h3 className="text-lg font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">RFQ payment history</h3>
+            <p className="mt-1 font-mono text-xs text-[#64748B] dark:text-[#94A3B8] tabular-nums">
+              {rfqTxns.length} unlocks ·{' '}
               {formatCurrency(
                 rfqTxns.reduce((sum, txn) => sum + Math.abs(txn.amountKes), 0)
-              )}{' '}
-              total
+              )}
             </p>
           </div>
           <button
@@ -525,17 +513,17 @@ export const SellerBillingPanel: React.FC<{ canManage?: boolean }> = ({
                 `atelier-rfq-payments-${vendor.id}.csv`
               )
             }
-            className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs ${AP_SURFACES.btnNeutral}`}
+            className={`inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3 text-xs ${AP_SURFACES.btnNeutral}`}
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            Export payments
+            Export CSV
           </button>
         </div>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-xs">
             <caption className="sr-only">RFQ unlocking payments for {vendor.name}</caption>
             <thead>
-              <tr className="border-b border-[#CBD2DE] dark:border-[#272B36] text-[11px] uppercase tracking-wider text-[#525C6E] dark:text-[#9CA3AF]">
+              <tr className="border-b border-[#E2E8F0] dark:border-[#1F2937] text-[11px] uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
                 <th scope="col" className="py-2 pr-3">RFQ</th>
                 <th scope="col" className="py-2 pr-3">Fee basis</th>
                 <th scope="col" className="py-2 pr-3">Method</th>
@@ -546,34 +534,34 @@ export const SellerBillingPanel: React.FC<{ canManage?: boolean }> = ({
             <tbody>
               {vendorRfqPayments.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="py-5 text-center text-[#525C6E] dark:text-[#9CA3AF]">
+                  <td colSpan={5} className="py-5 text-center text-[#64748B] dark:text-[#94A3B8]">
                     No RFQ payments yet.
                   </td>
                 </tr>
               )}
               {vendorRfqPayments.map((payment) => (
-                <tr key={payment.id} className="border-b border-[#CBD2DE]/60 dark:border-[#272B36]/60">
-                  <td className="py-2 pr-3 font-mono text-[#20232B] dark:text-[#F4F5F7]">
+                <tr key={payment.id} className="border-b border-[#E2E8F0]/60 dark:border-[#1F2937]/60">
+                  <td className="py-2 pr-3 font-mono text-[#0F172A] dark:text-[#F8FAFC]">
                     {payment.quoteId}
                   </td>
-                  <td className="py-2 pr-3 text-[#525C6E] dark:text-[#9CA3AF]">
+                  <td className="py-2 pr-3 text-[#475569] dark:text-[#94A3B8]">
                     {payment.feeBasis.formula}
                   </td>
-                  <td className="py-2 pr-3 capitalize text-[#525C6E] dark:text-[#9CA3AF]">
+                  <td className="py-2 pr-3 capitalize text-[#475569] dark:text-[#94A3B8]">
                     {payment.method}
                   </td>
                   <td className="py-2 pr-3">
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                      className={`rounded-[var(--ap-radius-sm,4px)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
                         payment.status === 'verified'
-                          ? 'bg-[#1E3A5F]/12 text-[#162D4A] dark:text-[#A8CCF5]'
-                          : 'bg-[#FFC247]/20 text-[#7A5100] dark:text-[#FFD67A]'
+                          ? 'bg-[#ECFDF5] text-[#059669] dark:bg-[#064E3B]/50 dark:text-[#34D399]'
+                          : 'bg-[#FFFBEB] text-[#B45309] dark:bg-[#451A03]/50 dark:text-[#FBBF24]'
                       }`}
                     >
                       {payment.status.replace('_', ' ')}
                     </span>
                   </td>
-                  <td className="py-2 pr-3 text-right font-mono tabular-nums text-[#20232B] dark:text-[#F4F5F7]">
+                  <td className="py-2 pr-3 text-right font-mono tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
                     {formatCurrency(payment.feeKes)}
                   </td>
                 </tr>
@@ -584,27 +572,27 @@ export const SellerBillingPanel: React.FC<{ canManage?: boolean }> = ({
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <div className={`${CARD} p-5`}>
+        <div className={`${AP_SURFACES.card} p-5`}>
           <div className="flex items-center gap-2">
-            <Receipt className={`h-4 w-4 ${NAVY}`} aria-hidden="true" />
-            <h3 className="font-serif text-xl font-semibold text-[#20232B] dark:text-[#F4F5F7]">
+            <Receipt className="h-4 w-4 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
+            <h3 className="text-lg font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
               Subscription charges
             </h3>
           </div>
           <div className="mt-3 max-h-72 overflow-y-auto text-xs">
-            {subscriptionTxns.length === 0 && <p className="text-[#525C6E] dark:text-[#9CA3AF]">No subscription charges yet.</p>}
+            {subscriptionTxns.length === 0 && <p className="text-[#64748B] dark:text-[#94A3B8]">No subscription charges yet.</p>}
             {subscriptionTxns.map((txn) => (
               <div
                 key={txn.id}
-                className="flex flex-wrap items-center justify-between gap-2 border-b border-[#CBD2DE]/60 py-2 dark:border-[#272B36]/60"
+                className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0]/60 py-2 dark:border-[#1F2937]/60"
               >
                 <div>
-                  <p className="text-[#20232B] dark:text-[#F4F5F7]">{txn.description}</p>
-                  <p className="font-mono text-[10px] text-[#525C6E] dark:text-[#9CA3AF]">
+                  <p className="text-[#0F172A] dark:text-[#F8FAFC]">{txn.description}</p>
+                  <p className="font-mono text-[10px] text-[#64748B] dark:text-[#94A3B8]">
                     {txn.date} · {txn.invoiceId ?? txn.id}
                   </p>
                 </div>
-                <span className="font-mono tabular-nums text-[#20232B] dark:text-[#F4F5F7]">
+                <span className="font-mono tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
                   {formatCurrency(Math.abs(txn.amountKes))}
                 </span>
               </div>
@@ -629,69 +617,59 @@ export const SellerBillingPanel: React.FC<{ canManage?: boolean }> = ({
                 `atelier-subscription-invoices-${vendor.id}.csv`
               )
             }
-            className={`mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs ${AP_SURFACES.btnNeutral}`}
+            className={`mt-4 inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3 text-xs ${AP_SURFACES.btnNeutral}`}
           >
             <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-            Download invoices &amp; receipts
+            Download CSV
           </button>
         </div>
 
-        <div className={`${CARD} p-5`}>
+        <div className={`${AP_SURFACES.card} p-5`}>
           <div className="flex items-center gap-2">
-            <Wallet className={`h-4 w-4 ${NAVY}`} aria-hidden="true" />
-            <h3 className="font-serif text-xl font-semibold text-[#20232B] dark:text-[#F4F5F7]">
+            <Wallet className="h-4 w-4 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
+            <h3 className="text-lg font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
               Ata Wallet
             </h3>
           </div>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#20232B] dark:text-[#F4F5F7]">
+          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
             {formatCurrency(vendor.walletBalance)}
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-[#525C6E] dark:text-[#9CA3AF]">
-            {quoteRequests.filter((quote) => quote.vendorId === vendor.id).length} RFQs assigned to
-            this supplier. Wallet top-ups are separate from card subscription payments.
+          <p className="mt-1 text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
+            {quoteRequests.filter((quote) => quote.vendorId === vendor.id).length} assigned RFQs · Top-ups separate from card plans.
           </p>
-          <div className="mt-4 flex items-start gap-2 rounded-lg bg-[#1E3A5F]/6 p-3 text-[11px] leading-relaxed text-[#162D4A] dark:text-[#A8CCF5]">
+          <div className="mt-4 flex items-start gap-2 rounded-[var(--ap-radius-md,8px)] bg-[#F0FDFA] dark:bg-[#134E4A]/40 p-3 text-[11px] leading-relaxed text-[#0F766E] dark:text-[#2DD4BF]">
             <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <p>
-              Contact details remain masked until payment is verified. Failed payments never
-              unlock an RFQ.
+              Contacts unlock after payment verification.
             </p>
           </div>
-          <div className="mt-4 flex items-center gap-2 text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
-            <CheckCircle2 className="h-3.5 w-3.5 text-[#1E3A5F] dark:text-[#A8CCF5]" aria-hidden="true" />
+          <div className="mt-4 flex items-center gap-2 text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+            <CheckCircle2 className="h-3.5 w-3.5 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
             <span>{platformConfig.paymentProviderChargesNote}</span>
           </div>
         </div>
       </div>
 
-      <div className={`${CARD} p-5`}>
-        <h3 className={`font-serif text-xl font-semibold ${NAVY}`}>Billing terms</h3>
-        <div className="mt-3 grid gap-3 text-[11px] leading-relaxed text-[#525C6E] dark:text-[#9CA3AF] md:grid-cols-2">
+      <div className={`${AP_SURFACES.card} p-5`}>
+        <h3 className="text-lg font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">Billing terms</h3>
+        <div className="mt-3 grid gap-3 text-[11px] leading-relaxed text-[#475569] dark:text-[#94A3B8] md:grid-cols-2">
           <p>
-            Subscriptions bill monthly and show a next renewal date. Cancel at any time; access
-            continues until the end of the paid period. Expired plans restrict new activity but
-            preserve existing business data.
+            Monthly billing; cancel anytime with access until period end.
           </p>
           <p>
-            RFQ fees are separate: 0.5% of the customer&apos;s declared estimated value, with a
-            KES {platformConfig.rfq.minFeeKes} minimum and KES {platformConfig.rfq.maxFeeKes}{' '}
-            maximum. A range uses its midpoint. No usable budget uses a disclosed category fee.
+            RFQ fee: 0.5% of declared value (KES {platformConfig.rfq.minFeeKes}–{platformConfig.rfq.maxFeeKes}).
           </p>
           <p>
-            Automatic payments are optional and can be disabled here. Limits are enforced before
-            charging. Refunds or credits are reviewed for invalid, duplicate or misrepresented
-            RFQs, not because a supplier did not win a contract.
+            Auto-unlock enforces spend caps; credits cover invalid or duplicate RFQs only.
           </p>
           <p>
-            Taxes and payment-provider charges are shown before payment where applicable. Final
-            commercial terms require Kenyan legal and tax review before launch.
+            Taxes and provider fees appear before checkout.
           </p>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3 text-[11px]">
-          <CalendarDays className="h-3.5 w-3.5 text-[#1E3A5F] dark:text-[#A8CCF5]" aria-hidden="true" />
-          <span className="text-[#525C6E] dark:text-[#9CA3AF]">
-            Last configuration update: {platformConfig.updatedAt.slice(0, 10)} by{' '}
-            {platformConfig.updatedBy}
+          <CalendarDays className="h-3.5 w-3.5 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
+          <span className="text-[#64748B] dark:text-[#94A3B8]">
+            Updated {platformConfig.updatedAt.slice(0, 10)} · {platformConfig.updatedBy}
           </span>
         </div>
       </div>

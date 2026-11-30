@@ -3,43 +3,78 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --ap-primary: #1E3A5F;
-  --ap-primary-hover: #162D4A;
-  --ap-coral: #F05252;
-  --ap-coral-deep: #D63838;
-  --ap-yellow: #FFC247;
+  --font-display: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --ap-bg: #F3F0EA;
-  --ap-surface: #FAF7F2;
-  --ap-text: #20232B;
-  --ap-text-secondary: #525C6E;
-  --ap-border: #CBD2DE;
+  --ap-primary: #0F766E;
+  --ap-primary-hover: #115E59;
+  --ap-primary-light: #F0FDFA;
+  --ap-secondary: #1E293B;
+  --ap-accent: #0D9488;
+  --ap-accent-light: #CCFBF1;
+
+  --ap-bg: #F8FAFC;
+  --ap-surface: #FFFFFF;
+  --ap-surface-elevated: #F1F5F9;
+  --ap-border: #E2E8F0;
+  --ap-border-subtle: #F1F5F9;
+
+  --ap-text: #0F172A;
+  --ap-text-secondary: #475569;
+  --ap-text-muted: #94A3B8;
+
+  --ap-success: #059669;
+  --ap-warning: #D97706;
+  --ap-danger: #DC2626;
+  --ap-info: #0284C7;
+
+  --ap-radius-sm: 4px;
+  --ap-radius-md: 8px;
+  --ap-radius-lg: 10px;
+  --ap-radius-xl: 12px;
 }
 
 .dark {
-  --ap-bg: #111318;
-  --ap-surface: #181B22;
-  --ap-text: #F4F5F7;
-  --ap-text-secondary: #9CA3AF;
-  --ap-border: #272B36;
+  --ap-primary: #14B8A6;
+  --ap-primary-hover: #2DD4BF;
+  --ap-primary-light: #134E4A;
+  --ap-secondary: #E2E8F0;
+  --ap-accent: #2DD4BF;
+  --ap-accent-light: #042F2E;
+
+  --ap-bg: #090D16;
+  --ap-surface: #111827;
+  --ap-surface-elevated: #1F2937;
+  --ap-border: #1F2937;
+  --ap-border-subtle: #161F2E;
+
+  --ap-text: #F8FAFC;
+  --ap-text-secondary: #94A3B8;
+  --ap-text-muted: #64748B;
+
+  --ap-success: #34D399;
+  --ap-warning: #FBBF24;
+  --ap-danger: #F87171;
+  --ap-info: #38BDF8;
 }
 
 @theme {
-  --font-display: "Cormorant Garamond", Georgia, serif;
-  --font-serif: "Cormorant Garamond", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-canvas: #F3F0EA;
-  --color-surface: #FAF7F2;
-  --color-linen: #EAE5DC;
-  --color-hairline: #CBD2DE;
-  --color-ink: #20232B;
-  --color-muted: #525C6E;
-  --color-primary: #1E3A5F;
-  --color-primary-hover: #162D4A;
-  --color-coral: #F05252;
-  --color-yellow: #FFC247;
+  --color-canvas: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-linen: #F1F5F9;
+  --color-hairline: #E2E8F0;
+  --color-ink: #0F172A;
+  --color-muted: #475569;
+  --color-primary: #0F766E;
+  --color-primary-hover: #115E59;
+  --color-coral: #DC2626;
+  --color-yellow: #D97706;
 }
 
 @layer base {
@@ -58,11 +93,11 @@
   h1, h2, h3, .font-editorial {
     font-family: var(--font-display);
     font-weight: 600;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
   }
 
   h1, h2 {
-    line-height: 1.12;
+    line-height: 1.15;
   }
 }
 
@@ -90,12 +125,12 @@ button, a, input, select, textarea {
 }
 
 *:focus-visible {
-  outline: 2px solid #1E3A5F;
+  outline: 2px solid var(--ap-primary, #0F766E);
   outline-offset: 2px;
 }
 
 .dark *:focus-visible {
-  outline-color: #A8CCF5;
+  outline-color: var(--ap-accent, #2DD4BF);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -114,8 +149,8 @@ button, a, input, select, textarea {
     margin: 14mm;
   }
   body {
-    background: #FAF7F2 !important;
-    color: #20232B !important;
+    background: #FFFFFF !important;
+    color: #0F172A !important;
   }
   .no-print {
     display: none !important;
@@ -123,7 +158,7 @@ button, a, input, select, textarea {
   .print-only-container {
     position: static !important;
     overflow: visible !important;
-    background: #FAF7F2 !important;
+    background: #FFFFFF !important;
     padding: 0 !important;
     margin: 0 !important;
     width: 100% !important;

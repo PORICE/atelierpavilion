@@ -1,0 +1,225 @@
+{
+  "entities": {
+    "UserPublicProfile": {
+      "title": "UserPublicProfile",
+      "description": "Public-safe Firebase user identity profile (no PII fields).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in the account menu.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional profile photo URL.",
+          "maxLength": 1024
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII document for authenticated account owner only.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified account email address.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "emailVerified": {
+          "type": "boolean",
+          "description": "Whether email is verified by provider."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["uid", "email", "emailVerified", "updatedAt"]
+    },
+    "RentalProduct": {
+      "title": "RentalProduct",
+      "description": "Equipment rental listing posted by an authenticated Firebase account.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Product document identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the creator account.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "vendorId": {
+          "type": "string",
+          "description": "Associated supplier shop ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Rental product title.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "description": "Rental catalog category.",
+          "enum": [
+            "Tents",
+            "Furniture & Seating",
+            "Tables",
+            "Audio Visual",
+            "Linens & Tableware",
+            "Lighting & Decor",
+            "Entertainment & Attractions"
+          ],
+          "maxLength": 40
+        },
+        "dailyRate": {
+          "type": "number",
+          "description": "1-day rental rate in KES."
+        },
+        "weekendRate": {
+          "type": "number",
+          "description": "3-day weekend bundle rate in KES."
+        },
+        "weeklyRate": {
+          "type": "number",
+          "description": "7-day weekly bundle rate in KES."
+        },
+        "stockQty": {
+          "type": "integer",
+          "description": "Total warehouse units available."
+        },
+        "minOrderQty": {
+          "type": "integer",
+          "description": "Minimum units per quote order."
+        },
+        "dimensions": {
+          "type": "string",
+          "description": "Dimensions and capacity summary.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "material": {
+          "type": "string",
+          "description": "Material and finish details.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "description": "Listing description and handling notes.",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Optional resized product image URL or data URI.",
+          "maxLength": 300000
+        },
+        "visualPreset": {
+          "type": "string",
+          "description": "Fallback blueprint illustration preset.",
+          "enum": [
+            "clearspan_pavilion",
+            "bentwood_chair",
+            "round_banquet",
+            "festoon_lighting",
+            "timber_stage",
+            "velvet_lounge"
+          ],
+          "maxLength": 40
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the product is published in the public catalog."
+        },
+        "isNew": {
+          "type": "boolean",
+          "description": "Optional new-arrival badge flag."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "vendorId",
+        "name",
+        "category",
+        "dailyRate",
+        "weekendRate",
+        "stockQty",
+        "minOrderQty",
+        "dimensions",
+        "material",
+        "description",
+        "visualPreset",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPublicProfile" },
+      "description": "Public-safe user profile created upon Firebase Authentication sign-in."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated PII document storing verified email strictly readable/writable by the owner."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/RentalProduct" },
+      "description": "Rental equipment listings created and owned by authenticated Firebase users."
+    }
+  }
+}

@@ -5,6 +5,18 @@ import {
   Download,
   Package,
 } from 'lucide-react';
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  Cell,
+} from 'recharts';
 import { QuoteRequest, RentalDispatch, RentalProduct, Vendor } from '../types/rental';
 import { AP_SURFACES } from '../utils/designTokens';
 import { calculateSellerQuoteTotals, formatCurrency } from '../utils/pricing';
@@ -143,7 +155,7 @@ export function buildFunnel(quotes: QuoteRequest[]): FunnelPoint[] {
   ];
 }
 
-/** Per-item booked units and revenue from quoted and manually dispatched records. */
+/** Top 5-6 per-item booked units and revenue from quoted and manually dispatched records. */
 export function buildTopItemPerformance(
   products: RentalProduct[],
   quotes: QuoteRequest[],
@@ -205,7 +217,7 @@ export function buildTopItemPerformance(
           : 0,
     }))
     .sort((a, b) => b.revenueKes - a.revenueKes || b.bookedUnits - a.bookedUnits)
-    .slice(0, 6);
+    .slice(0, 5);
 }
 
 export function buildAnalyticsExportRows(
@@ -252,8 +264,6 @@ export const SellerAnalyticsTab: React.FC<SellerAnalyticsTabProps> = ({
   onOpenRfqs,
   onExportToast,
 }) => {
-  const [selectedMonthIdx, setSelectedMonthIdx] = useState<number>(5);
-
   const metrics = useMemo(() => {
     const funnel = buildFunnel(vendorQuotes);
     const [receivedStage, , quotedStage, acceptedStage] = funnel;
@@ -264,11 +274,6 @@ export const SellerAnalyticsTab: React.FC<SellerAnalyticsTabProps> = ({
     const quotedValue = quotedStage.valueKes;
     const confirmedRevenue = acceptedStage.valueKes;
 
-    const declinedCount = vendorQuotes.filter((quote) => quote.status === 'declined').length;
-    const unlockedCount = vendorQuotes.filter(
-      (quote) => quote.isUnlockedBySeller === true
-    ).length;
-
     const manualDispatchRevenue = vendorDispatches
       .filter((dispatch) => dispatch.source === 'manual')
       .reduce((sum, dispatch) => sum + dispatch.quoteValueKes, 0);
@@ -276,7 +281,6 @@ export const SellerAnalyticsTab: React.FC<SellerAnalyticsTabProps> = ({
     const completedEventsCount =
       acceptedCount + vendorDispatches.filter((dispatch) => dispatch.source === 'manual').length;
 
-    const currentMonthRevenue = confirmedRevenue + manualDispatchRevenue;
     const winRate = quotedSentCount > 0 ? Math.round((acceptedCount / quotedSentCount) * 100) : 0;
 
     const avgDealValue =
@@ -302,30 +306,24 @@ export const SellerAnalyticsTab: React.FC<SellerAnalyticsTabProps> = ({
 
     const monthlyTrend = buildMonthlyTrend(vendorQuotes, vendorDispatches);
     const topItems = buildTopItemPerformance(vendorProducts, vendorQuotes, vendorDispatches);
-    const maxMonthRevenue = Math.max(1, ...monthlyTrend.map((month) => month.revenue));
 
     return {
       confirmedRevenue,
       manualDispatchRevenue,
-      currentMonthRevenue,
+      currentMonthRevenue: confirmedRevenue + manualDispatchRevenue,
       completedEventsCount,
       winRate,
       acceptedCount,
-      declinedCount,
       quotedSentCount,
-      unlockedCount,
       avgDealValue,
       utilizationPct,
       deployedUnits,
       totalShelfUnits,
       monthlyTrend,
-      maxMonthRevenue,
       funnel,
       topItems,
     };
   }, [vendorQuotes, vendorProducts, vendorDispatches]);
-
-  const activeMonth = metrics.monthlyTrend[selectedMonthIdx] ?? metrics.monthlyTrend[5];
 
   const handleExportCsv = () => {
     const todayIso = new Date().toISOString().slice(0, 10);
@@ -335,212 +333,28 @@ export const SellerAnalyticsTab: React.FC<SellerAnalyticsTabProps> = ({
       metrics.topItems,
       metrics.funnel
     );
-    downloadCsv(`atelier-analytics-${activeVendor.id}-${todayIso}.csv`, rows);
+    downloadCsv(`atelier-company-analytics-${activeVendor.id}-${todayIso}.csv`, rows);
     onExportToast('Company analytics report exported as CSV');
   };
 
   return (
-    <section className="mt-6 space-y-6">
-      {/* Executive Summary KPI Row */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className={`p-5 ${AP_SURFACES.card}`}>
-          <p className="text-xs font-mono uppercase tracking-wider text-[#525C6E] dark:text-[#9CA3AF]">
-            Confirmed Revenue
-          </p>
-          <p className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
-            {formatCurrency(metrics.confirmedRevenue + metrics.manualDispatchRevenue)}
-          </p>
-          <p className="mt-2 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
-            {metrics.monthlyTrend[metrics.monthlyTrend.length - 1]?.label} confirmed bookings:{' '}
-            <span className="font-mono tabular-nums">
-              {metrics.monthlyTrend[metrics.monthlyTrend.length - 1]?.bookings ?? 0}
-            </span>
-          </p>
-        </div>
-
-        <div className={`p-5 ${AP_SURFACES.card}`}>
-          <p className="text-xs font-mono uppercase tracking-wider text-[#525C6E] dark:text-[#9CA3AF]">
-            Quote Win Rate
-          </p>
-          <p className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
-            {metrics.winRate}%
-          </p>
-          <p className="mt-2 text-xs text-[#525C6E] dark:text-[#9CA3AF] tabular-nums">
-            {metrics.acceptedCount} won · {metrics.quotedSentCount} quoted
-          </p>
-        </div>
-
-        <div className={`p-5 ${AP_SURFACES.card}`}>
-          <p className="text-xs font-mono uppercase tracking-wider text-[#525C6E] dark:text-[#9CA3AF]">
-            Average Booking
-          </p>
-          <p className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
-            {formatCurrency(metrics.avgDealValue)}
-          </p>
-          <p className="mt-2 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
-            Across {metrics.completedEventsCount}{' '}
-            {metrics.completedEventsCount === 1 ? 'confirmed event' : 'confirmed events'}
-          </p>
-        </div>
-
-        <div className={`p-5 ${AP_SURFACES.card}`}>
-          <p className="text-xs font-mono uppercase tracking-wider text-[#525C6E] dark:text-[#9CA3AF]">
-            Fleet Utilization
-          </p>
-          <p className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
-            {metrics.utilizationPct}%
-          </p>
-          <p className="mt-2 text-xs text-[#525C6E] dark:text-[#9CA3AF] tabular-nums">
-            {metrics.deployedUnits.toLocaleString('en-KE')} of{' '}
-            {metrics.totalShelfUnits.toLocaleString('en-KE')} units active
-          </p>
-        </div>
-      </div>
-
-      {/* Main Analytics Split: 6-Month Revenue Trend + Quote Conversion Funnel */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Revenue Trend Bar Chart */}
-        <div className={`p-6 lg:col-span-7 ${AP_SURFACES.card}`}>
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#CBD2DE] dark:border-[#272B36] pb-4">
-            <div>
-              <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
-                6-Month Revenue Trend
-              </h2>
-              <p className="mt-0.5 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
-                Click or hover a month to inspect confirmed rental revenue
-              </p>
+    <section className="mt-6 space-y-6 pb-16">
+      {/* Header Banner & Export */}
+      <div className={`p-6 ${AP_SURFACES.card}`}>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="flex items-center gap-2">
+              <BarChart3 className="h-5 w-5 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
+              <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+                Company Analytics
+              </h1>
             </div>
-            <div className="text-right">
-              <p className="font-mono text-base font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
-                {formatCurrency(activeMonth.revenue)}
-              </p>
-              <p className="text-[11px] text-[#525C6E] dark:text-[#9CA3AF] tabular-nums">
-                {activeMonth.label} · {activeMonth.bookings} bookings
-              </p>
-            </div>
-          </div>
-
-          <div
-            className="mt-6 grid grid-cols-6 items-end gap-3 h-52 pt-4"
-            role="group"
-            aria-label="Monthly revenue bars"
-          >
-            {metrics.monthlyTrend.map((point, idx) => {
-              const heightPct = Math.max(
-                14,
-                Math.round((point.revenue / metrics.maxMonthRevenue) * 100)
-              );
-              const isSelected = idx === selectedMonthIdx;
-              return (
-                <button
-                  key={point.id}
-                  type="button"
-                  onMouseEnter={() => setSelectedMonthIdx(idx)}
-                  onFocus={() => setSelectedMonthIdx(idx)}
-                  onClick={() => setSelectedMonthIdx(idx)}
-                  className="group flex h-full flex-col items-center justify-end gap-2 cursor-pointer focus:outline-none"
-                >
-                  <span className="font-mono text-[10px] font-semibold text-[#525C6E] dark:text-[#9CA3AF] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity tabular-nums">
-                    {Math.round(point.revenue / 1000)}k
-                  </span>
-                  <div className="flex w-full flex-1 items-end justify-center">
-                    <div
-                      style={{ height: `${heightPct}%` }}
-                      className={`w-full max-w-[42px] rounded-t-xl transition-all duration-200 ${
-                        isSelected
-                          ? 'bg-[#1E3A5F]'
-                          : 'bg-[#1E3A5F]/22 dark:bg-[#1E3A5F]/30 group-hover:bg-[#1E3A5F]/60'
-                      }`}
-                    />
-                  </div>
-                  <span
-                    className={`font-mono text-xs tabular-nums ${
-                      isSelected
-                        ? 'font-bold text-[#20232B] dark:text-[#F4F5F7]'
-                        : 'text-[#525C6E] dark:text-[#9CA3AF]'
-                    }`}
-                  >
-                    {point.label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Quote Conversion Funnel */}
-        <div className={`p-6 lg:col-span-5 ${AP_SURFACES.card}`}>
-          <div className="flex items-baseline justify-between gap-2 border-b border-[#CBD2DE] dark:border-[#272B36] pb-4">
-            <div>
-              <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
-                Quote Conversion Funnel
-              </h2>
-              <p className="mt-0.5 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
-                RFQ progression to confirmed booking
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onOpenRfqs}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] hover:underline cursor-pointer"
-            >
-              <span>RFQs</span>
-              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-
-          <div className="mt-5 space-y-4">
-            {metrics.funnel.map((stage, i) => {
-              const barColors = [
-                'bg-[#525C6E]',
-                'bg-[#FFC247]',
-                'bg-[#1E3A5F]',
-                'bg-[#1E3A5F]',
-              ];
-              return (
-                <div key={stage.label} className="space-y-1.5">
-                  <div className="flex items-baseline justify-between text-xs">
-                    <span className="font-semibold text-[#20232B] dark:text-[#F4F5F7]">
-                      {stage.label}
-                    </span>
-                    <span className="font-mono text-[#525C6E] dark:text-[#9CA3AF] tabular-nums">
-                      {stage.count} ({stage.ratePct}%) · {formatCurrency(stage.valueKes)}
-                    </span>
-                  </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F3F0EA] dark:bg-[#111318]">
-                    <div
-                      className={`h-full rounded-full transition-all duration-300 ${barColors[i] ?? 'bg-[#1E3A5F]'}`}
-                      style={{ width: `${Math.max(stage.count > 0 ? 6 : 0, stage.ratePct)}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* Top Performing Rental Items */}
-      <div className={`overflow-hidden ${AP_SURFACES.card}`}>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-5 py-3.5">
-          <div className="flex items-center gap-2">
-            <BarChart3 className="h-4 w-4 text-[#1E3A5F] dark:text-[#A8CCF5]" aria-hidden="true" />
-            <h2 className="text-xs font-bold tracking-wide text-[#20232B] dark:text-[#F4F5F7]">
-              Top Rental Items by Revenue & Demand
-            </h2>
           </div>
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={onOpenInventory}
-              className="text-xs font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] hover:underline cursor-pointer"
-            >
-              Manage Inventory →
-            </button>
-            <button
-              type="button"
               onClick={handleExportCsv}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-xs ${AP_SURFACES.btnNeutral}`}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-lg,10px)] px-4 text-xs ${AP_SURFACES.btnNeutral}`}
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               Export CSV
@@ -548,54 +362,229 @@ export const SellerAnalyticsTab: React.FC<SellerAnalyticsTabProps> = ({
           </div>
         </div>
 
+        {/* Executive Summary KPI Row */}
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 border-t border-[#E2E8F0] dark:border-[#1F2937] pt-6">
+          <div className="rounded-[var(--ap-radius-lg,10px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9]/70 dark:bg-[#090D16]/60 p-4">
+            <p className="text-xs font-mono uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+              Confirmed Revenue
+            </p>
+            <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
+              {formatCurrency(metrics.currentMonthRevenue)}
+            </p>
+            <p className="mt-1 text-xs text-[#475569] dark:text-[#94A3B8] tabular-nums">
+              {metrics.completedEventsCount} confirmed bookings
+            </p>
+          </div>
+
+          <div className="rounded-[var(--ap-radius-lg,10px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9]/70 dark:bg-[#090D16]/60 p-4">
+            <p className="text-xs font-mono uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+              Quote Win Rate
+            </p>
+            <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
+              {metrics.winRate}%
+            </p>
+            <p className="mt-1 text-xs text-[#475569] dark:text-[#94A3B8] tabular-nums">
+              {metrics.acceptedCount} won · {metrics.quotedSentCount} quoted
+            </p>
+          </div>
+
+          <div className="rounded-[var(--ap-radius-lg,10px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9]/70 dark:bg-[#090D16]/60 p-4">
+            <p className="text-xs font-mono uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+              Average Booking
+            </p>
+            <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
+              {formatCurrency(metrics.avgDealValue)}
+            </p>
+            <p className="mt-1 text-xs text-[#475569] dark:text-[#94A3B8]">
+              Per agreement
+            </p>
+          </div>
+
+          <div className="rounded-[var(--ap-radius-lg,10px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9]/70 dark:bg-[#090D16]/60 p-4">
+            <p className="text-xs font-mono uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+              Fleet Utilization
+            </p>
+            <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
+              {metrics.utilizationPct}%
+            </p>
+            <p className="mt-1 text-xs text-[#475569] dark:text-[#94A3B8] tabular-nums">
+              {metrics.deployedUnits} / {metrics.totalShelfUnits} active
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Recharts Dashboard Grid */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Monthly Revenue Growth Area Chart */}
+        <div className={`p-6 lg:col-span-7 ${AP_SURFACES.card}`}>
+          <div className="flex items-center justify-between border-b border-[#E2E8F0] dark:border-[#1F2937] pb-4">
+            <div>
+              <h2 className="text-lg font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+                Monthly Revenue Growth
+              </h2>
+              <p className="mt-0.5 text-xs text-[#64748B] dark:text-[#94A3B8]">
+                6-month revenue (KES)
+              </p>
+            </div>
+          </div>
+          <div className="h-72 w-full pt-6">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={metrics.monthlyTrend} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#0F766E" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="#0F766E" stopOpacity={0.0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" opacity={0.4} />
+                <XAxis dataKey="label" stroke="#64748B" fontSize={11} tickLine={false} />
+                <YAxis stroke="#64748B" fontSize={11} tickLine={false} tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
+                <Tooltip
+                  formatter={(val: any) => [formatCurrency(Number(val) || 0), 'Revenue']}
+                  contentStyle={{
+                    backgroundColor: '#111827',
+                    borderColor: '#1F2937',
+                    borderRadius: '10px',
+                    color: '#F8FAFC',
+                    fontSize: '12px',
+                  }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="revenue"
+                  stroke="#0F766E"
+                  strokeWidth={2.5}
+                  fillOpacity={1}
+                  fill="url(#revenueGradient)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Quote Conversion Funnel Bar Chart */}
+        <div className={`p-6 lg:col-span-5 ${AP_SURFACES.card}`}>
+          <div className="flex items-center justify-between border-b border-[#E2E8F0] dark:border-[#1F2937] pb-4">
+            <div>
+              <h2 className="text-lg font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+                Conversion Funnel
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenRfqs}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] dark:text-[#2DD4BF] hover:underline cursor-pointer"
+            >
+              <span>RFQs</span>
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="h-72 w-full pt-6">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={metrics.funnel} layout="vertical" margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" opacity={0.4} />
+                <XAxis type="number" stroke="#64748B" fontSize={11} />
+                <YAxis dataKey="label" type="category" stroke="#64748B" fontSize={11} width={110} tickLine={false} />
+                <Tooltip
+                  formatter={(val: any, _name: any, item: any) => [`${val} (${item.payload.ratePct}%)`, 'Inquiries']}
+                  contentStyle={{
+                    backgroundColor: '#111827',
+                    borderColor: '#1F2937',
+                    borderRadius: '10px',
+                    color: '#F8FAFC',
+                    fontSize: '12px',
+                  }}
+                />
+                <Bar dataKey="count" fill="#0F766E" radius={[0, 8, 8, 0]}>
+                  {metrics.funnel.map((_, index) => (
+                    <Cell key={`cell-${index}`} fill={['#64748B', '#D97706', '#0F766E', '#059669'][index % 4]} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+
+      {/* Top 5 Rental Items Bar Chart & Interactive Cards */}
+      <div className={`p-6 ${AP_SURFACES.card}`}>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] dark:border-[#1F2937] pb-4">
+          <div className="flex items-center gap-2">
+            <Package className="h-5 w-5 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
+            <div>
+              <h2 className="text-lg font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+                Top 5 Rental Items
+              </h2>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenInventory}
+            className="text-xs font-semibold text-[#0F766E] dark:text-[#2DD4BF] hover:underline cursor-pointer"
+          >
+            Inventory →
+          </button>
+        </div>
+
         {metrics.topItems.length === 0 ? (
           <div className="p-8 text-center">
-            <Package
-              className="mx-auto h-8 w-8 text-[#525C6E] dark:text-[#9CA3AF]"
-              aria-hidden="true"
-            />
-            <p className="mt-2 text-sm font-semibold text-[#20232B] dark:text-[#F4F5F7]">
-              No rental item activity yet
-            </p>
-            <p className="mt-1 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
-              Add products and issue quotes to start tracking SKU demand and revenue.
+            <Package className="mx-auto h-8 w-8 text-[#64748B] dark:text-[#94A3B8]" aria-hidden="true" />
+            <p className="mt-2 text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+              No rental activity yet
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-xs">
-              <caption className="sr-only">Top performing rental equipment</caption>
-              <thead>
-                <tr className="border-b border-[#CBD2DE] dark:border-[#272B36] text-[#525C6E] dark:text-[#9CA3AF]">
-                  <th scope="col" className="py-2.5 px-5 font-semibold">Item</th>
-                  <th scope="col" className="py-2.5 px-3 font-semibold">Category</th>
-                  <th scope="col" className="py-2.5 px-3 text-right font-semibold">Units Quoted / Booked</th>
-                  <th scope="col" className="py-2.5 px-3 text-right font-semibold">Utilization</th>
-                  <th scope="col" className="py-2.5 px-5 text-right font-semibold">Revenue (KES)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#CBD2DE] dark:divide-[#272B36]">
-                {metrics.topItems.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#F3F0EA]/60 dark:hover:bg-[#1F242D]/60 transition-colors">
-                    <td className="py-3 px-5 font-semibold text-[#20232B] dark:text-[#F4F5F7]">
-                      {item.name}
-                    </td>
-                    <td className="py-3 px-3 text-[#525C6E] dark:text-[#9CA3AF]">
-                      {item.category}
-                    </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums text-[#20232B] dark:text-[#F4F5F7]">
-                      {item.bookedUnits.toLocaleString('en-KE')} / {item.stockQty.toLocaleString('en-KE')}
-                    </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums font-semibold text-[#1E3A5F] dark:text-[#A8CCF5]">
-                      {item.utilizationPct}%
-                    </td>
-                    <td className="py-3 px-5 text-right font-mono font-bold tabular-nums text-[#20232B] dark:text-[#F4F5F7]">
-                      {formatCurrency(item.revenueKes)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 pt-6 items-center">
+            {/* Top Items Bar Chart */}
+            <div className="h-72 w-full lg:col-span-7">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={metrics.topItems} layout="vertical" margin={{ top: 5, right: 20, left: 20, bottom: 5 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" opacity={0.4} />
+                  <XAxis type="number" stroke="#64748B" fontSize={11} tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
+                  <YAxis dataKey="name" type="category" stroke="#64748B" fontSize={11} width={120} tickLine={false} />
+                  <Tooltip
+                    formatter={(val: any) => [formatCurrency(Number(val) || 0), 'Revenue']}
+                    contentStyle={{
+                      backgroundColor: '#111827',
+                      borderColor: '#1F2937',
+                      borderRadius: '10px',
+                      color: '#F8FAFC',
+                      fontSize: '12px',
+                    }}
+                  />
+                  <Bar dataKey="revenueKes" fill="#14B8A6" radius={[0, 8, 8, 0]}>
+                    {metrics.topItems.map((_, idx) => (
+                      <Cell key={`top-cell-${idx}`} fill={['#0F766E', '#0D9488', '#14B8A6', '#2DD4BF', '#5EEAD4'][idx % 5]} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+
+            {/* Top Items Detailed List / Cards */}
+            <div className="lg:col-span-5 space-y-3">
+              {metrics.topItems.map((item, idx) => (
+                <div key={item.id} className="rounded-[var(--ap-radius-lg,10px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9]/60 dark:bg-[#090D16]/50 p-3.5 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-[var(--ap-radius-md,8px)] bg-[#F0FDFA] dark:bg-[#134E4A]/40 font-mono text-xs font-bold text-[#0F766E] dark:text-[#2DD4BF]">
+                      #{idx + 1}
+                    </span>
+                    <div>
+                      <p className="text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                        {item.name}
+                      </p>
+                      <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                        {item.category} · {item.bookedUnits} booked ({item.utilizationPct}%)
+                      </p>
+                    </div>
+                  </div>
+                  <span className="font-mono text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
+                    {formatCurrency(item.revenueKes)}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>

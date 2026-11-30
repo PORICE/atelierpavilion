@@ -33,7 +33,6 @@ export type ActiveView =
  | 'quote_export'
  | 'seller_studio'
  | 'product_editor'
- | 'stripe_checkout'
  | 'superadmin'
  | 'terms'
  | 'privacy'
@@ -243,6 +242,7 @@ export interface Vendor {
 
 export interface RentalProduct {
  id: string;
+ ownerUid?: string;
  vendorId: string;
  name: string;
  category: ProductCategory;

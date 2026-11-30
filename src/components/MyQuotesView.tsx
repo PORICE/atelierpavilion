@@ -418,12 +418,12 @@ export const MyQuotesView: React.FC = () => {
     return (
       <div className="mx-auto max-w-[1100px] px-4 sm:px-6 py-7 sm:py-9 space-y-6">
         {/* Top Back Navigation & Breadcrumb */}
-        <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-[#CBD2DE] dark:border-[#272B36] pb-4">
+        <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] dark:border-[#1F2937] pb-4">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleBackToFolder}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs ${AP_SURFACES.btnNeutral}`}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-lg,10px)] px-3.5 text-xs ${AP_SURFACES.btnNeutral}`}
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Back to {activeQuote.eventContext.eventName}</span>
@@ -431,7 +431,7 @@ export const MyQuotesView: React.FC = () => {
             <button
               type="button"
               onClick={handleBackToAllEvents}
-              className="inline-flex h-9 items-center gap-1 rounded-xl px-2.5 text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] cursor-pointer"
+              className="inline-flex h-9 items-center gap-1 rounded-[var(--ap-radius-lg,10px)] px-2.5 text-xs font-semibold text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F766E] dark:hover:text-[#2DD4BF] cursor-pointer"
             >
               <Folder className="h-3.5 w-3.5" aria-hidden="true" />
               <span>All Events</span>
@@ -439,7 +439,7 @@ export const MyQuotesView: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-xs font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
+            <span className="font-mono text-xs font-bold text-[#0F766E] dark:text-[#2DD4BF] tabular-nums">
               {activeQuote.id}
             </span>
             <StatusBadge status={activeQuote.status} />
@@ -451,20 +451,20 @@ export const MyQuotesView: React.FC = () => {
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="grid grid-cols-2 gap-6 sm:flex sm:items-center sm:gap-8">
               <div>
-                <p className="text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">
-                  Instant Baseline Estimate
+                <p className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
+                  Baseline Estimate
                 </p>
-                <p className="mt-1 font-mono text-lg font-bold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
+                <p className="mt-1 font-mono text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
                   {formatCurrency(activeQuote.estimateSummary.estimatedTotal)}
                 </p>
               </div>
-              <div className="border-l border-[#CBD2DE] dark:border-[#272B36] pl-6">
-                <p className="text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">
+              <div className="border-l border-[#E2E8F0] dark:border-[#1F2937] pl-6">
+                <p className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
                   {activeQuote.status === 'estimate_requested'
                     ? 'Pending Seller Quote'
-                    : 'Seller Finalized Quote'}
+                    : 'Finalized Quote'}
                 </p>
-                <p className="mt-1 font-mono text-lg font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
+                <p className="mt-1 font-mono text-lg font-bold text-[#0F766E] dark:text-[#2DD4BF] tabular-nums">
                   {activeQuote.status === 'estimate_requested'
                     ? 'In Review'
                     : formatCurrency(activeTotals.finalTotal)}
@@ -475,8 +475,8 @@ export const MyQuotesView: React.FC = () => {
                       activeTotals.finalTotal -
                         activeQuote.estimateSummary.estimatedTotal >
                       0
-                        ? 'text-[#7A5100] dark:text-[#FFD67A]'
-                        : 'text-[#162D4A] dark:text-[#A8CCF5]'
+                        ? 'text-[#B45309] dark:text-[#FBBF24]'
+                        : 'text-[#059669] dark:text-[#34D399]'
                     }`}
                   >
                     {activeTotals.finalTotal -
@@ -488,7 +488,7 @@ export const MyQuotesView: React.FC = () => {
                       activeTotals.finalTotal -
                         activeQuote.estimateSummary.estimatedTotal
                     )}{' '}
-                    vs estimate
+                    vs est.
                   </p>
                 )}
               </div>
@@ -498,7 +498,7 @@ export const MyQuotesView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => openQuoteExportPage(activeQuote.id)}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnTertiary}`}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-lg,10px)] px-3.5 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnTertiary}`}
               >
                 <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
                 Print / Export PDF
@@ -509,7 +509,7 @@ export const MyQuotesView: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleOpenInSellerStudio}
-                  className={`inline-flex h-9 items-center rounded-xl px-4 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnPrimary}`}
+                  className={`inline-flex h-9 items-center rounded-[var(--ap-radius-lg,10px)] px-4 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnPrimary}`}
                 >
                   Price in Seller Studio
                 </button>
@@ -523,15 +523,15 @@ export const MyQuotesView: React.FC = () => {
                       setShowRevisionForm((v) => !v);
                       setRevisionErrors({});
                     }}
-                    className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnNeutral}`}
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-lg,10px)] px-3.5 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnNeutral}`}
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                     Request Revision
                   </button>
 
                   {confirmDeclineId === activeQuote.id ? (
-                    <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#F05252]/35 bg-[#F05252]/10 px-2.5 py-1">
-                      <span className="text-[11px] font-semibold text-[#B42318] dark:text-[#FCA5A5]">
+                    <div className="inline-flex items-center gap-1.5 rounded-[var(--ap-radius-lg,10px)] border border-[#DC2626]/35 bg-[#FEF2F2] dark:bg-[#450A0A]/50 px-2.5 py-1">
+                      <span className="text-[11px] font-semibold text-[#B91C1C] dark:text-[#F87171]">
                         Decline quote?
                       </span>
                       <button
@@ -540,14 +540,14 @@ export const MyQuotesView: React.FC = () => {
                           declineQuote(activeQuote.id);
                           setConfirmDeclineId(null);
                         }}
-                        className={`rounded-lg px-2.5 py-0.5 text-[11px] ${AP_SURFACES.btnSecondaryCoral}`}
+                        className={`rounded-[var(--ap-radius-md,8px)] px-2.5 py-0.5 text-[11px] ${AP_SURFACES.btnSecondaryCoral}`}
                       >
                         Confirm
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeclineId(null)}
-                        className="rounded-lg px-2 py-0.5 text-[11px] font-semibold text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#20232B] cursor-pointer"
+                        className="rounded-[var(--ap-radius-md,8px)] px-2 py-0.5 text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -556,7 +556,7 @@ export const MyQuotesView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setConfirmDeclineId(activeQuote.id)}
-                      className={`inline-flex h-9 items-center rounded-xl px-3.5 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnDestructive}`}
+                      className={`inline-flex h-9 items-center rounded-[var(--ap-radius-lg,10px)] px-3.5 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnDestructive}`}
                     >
                       Decline
                     </button>
@@ -565,10 +565,10 @@ export const MyQuotesView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => acceptQuote(activeQuote.id)}
-                    className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnSuccess}`}
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-lg,10px)] px-4 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnSuccess}`}
                   >
                     <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    Accept & Confirm Booking
+                    Accept & Confirm
                   </button>
                 </>
               )}
@@ -576,28 +576,28 @@ export const MyQuotesView: React.FC = () => {
           </div>
 
           {activeQuote.status !== 'estimate_requested' && (
-            <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] p-3.5 text-xs sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 rounded-[var(--ap-radius-lg,10px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9] dark:bg-[#090D16] p-3.5 text-xs sm:grid-cols-4">
               <div>
-                <p className="text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
+                <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
                   Equipment Net
                 </p>
-                <p className="mt-0.5 font-mono font-bold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
+                <p className="mt-0.5 font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
                   {formatCurrency(activeTotals.itemsNet)}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
+                <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
                   Logistics & Rigging
                 </p>
-                <p className="mt-0.5 font-mono font-bold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
+                <p className="mt-0.5 font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
                   {formatCurrency(activeTotals.logisticsSubtotal)}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
+                <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
                   Waiver, Fees & VAT
                 </p>
-                <p className="mt-0.5 font-mono font-bold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
+                <p className="mt-0.5 font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
                   {formatCurrency(
                     activeTotals.damageWaiverAmount +
                       activeTotals.ataServiceFee +
@@ -606,10 +606,10 @@ export const MyQuotesView: React.FC = () => {
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
+                <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
                   Security Deposit
                 </p>
-                <p className="mt-0.5 font-mono font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
+                <p className="mt-0.5 font-mono font-bold text-[#0F766E] dark:text-[#2DD4BF] tabular-nums">
                   {formatCurrency(activeTotals.depositDue)}
                 </p>
               </div>
@@ -617,14 +617,14 @@ export const MyQuotesView: React.FC = () => {
           )}
 
           {activeVendor && (
-            <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[#CBD2DE] dark:border-[#272B36] pt-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[#E2E8F0] dark:border-[#1F2937] pt-3 text-xs">
               {activeQuote.status === 'accepted' ? (
                 <>
-                  <p className="inline-flex items-center gap-1.5 text-[#162D4A] dark:text-[#A8CCF5]">
+                  <p className="inline-flex items-center gap-1.5 text-[#059669] dark:text-[#34D399]">
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>
                       <span className="font-bold">
-                        Booking Confirmed · Supplier Contacts Unlocked:
+                        Confirmed · Contacts Unlocked:
                       </span>{' '}
                       {activeVendor.contactEmail} · {activeVendor.phone}
                     </span>
@@ -633,27 +633,27 @@ export const MyQuotesView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleOpenDispatchInStudio(activeQuote.vendorId)}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#1E3A5F]/35 bg-[#1E3A5F]/12 px-3 py-1.5 text-[11px] font-bold text-[#162D4A] dark:text-[#A8CCF5] hover:bg-[#1E3A5F]/20 whitespace-nowrap shrink-0 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-[var(--ap-radius-lg,10px)] border border-[#0F766E]/35 bg-[#F0FDFA] dark:bg-[#134E4A]/40 px-3 py-1.5 text-[11px] font-bold text-[#115E59] dark:text-[#2DD4BF] hover:bg-[#0F766E]/20 whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <Truck className="h-3.5 w-3.5" aria-hidden="true" />
-                      Synced to Dispatch {syncedDispatch.id}
+                      Dispatch {syncedDispatch.id}
                       <ExternalLink className="h-3 w-3" aria-hidden="true" />
                     </button>
                   )}
                 </>
               ) : (
-                <p className="text-[#525C6E] dark:text-[#9CA3AF]">
-                  Supplier direct phone and email unlock automatically once you confirm this booking.
+                <p className="text-[#64748B] dark:text-[#94A3B8]">
+                  Contacts unlock on booking confirmation.
                 </p>
               )}
             </div>
           )}
 
           {(activeQuote.revisionNote || activeQuote.revisionMeta) && (
-            <div className="rounded-xl border border-[#1E3A5F]/30 bg-[#1E3A5F]/10 px-4 py-3 text-xs text-[#162D4A] dark:text-[#A8CCF5] space-y-1">
+            <div className="rounded-[var(--ap-radius-lg,10px)] border border-[#0F766E]/30 bg-[#F0FDFA] dark:bg-[#134E4A]/40 px-4 py-3 text-xs text-[#115E59] dark:text-[#2DD4BF] space-y-1">
               {activeQuote.revisionNote && (
                 <p>
-                  <span className="font-bold">Your revision note:</span>{' '}
+                  <span className="font-bold">Revision note:</span>{' '}
                   {activeQuote.revisionNote}
                 </p>
               )}
@@ -689,7 +689,7 @@ export const MyQuotesView: React.FC = () => {
             <form
               onSubmit={handleSendRevision}
               noValidate
-              className="space-y-3 border-t border-[#CBD2DE] dark:border-[#272B36] pt-4"
+              className="space-y-3 border-t border-[#E2E8F0] dark:border-[#1F2937] pt-4"
             >
               <FormErrorSummary
                 errors={revisionErrors}
@@ -703,7 +703,7 @@ export const MyQuotesView: React.FC = () => {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="block sm:col-span-2">
-                  <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
+                  <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
                     Revision Note (Required)
                   </span>
                   <input
@@ -714,27 +714,27 @@ export const MyQuotesView: React.FC = () => {
                       setRevisionInput(e.target.value);
                       setRevisionErrors((prev) => ({ ...prev, note: '' }));
                     }}
-                    placeholder="Describe requested quantity, delivery window, or rate adjustment..."
+                    placeholder="Quantity, timing, or rate changes..."
                     className={`mt-1 w-full px-3 py-2 text-sm ${AP_SURFACES.input}`}
                   />
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
-                    Requested Qty / Tier Changes (Optional)
+                  <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
+                    Qty / Tier Changes (Optional)
                   </span>
                   <input
                     type="text"
                     value={requestedChanges}
                     onChange={(e) => setRequestedChanges(e.target.value)}
-                    placeholder="e.g. Swap to Weekend tier, add 20 chairs"
+                    placeholder="e.g. Weekend tier, +20 chairs"
                     className={`mt-1 w-full px-3 py-2 text-xs ${AP_SURFACES.input}`}
                   />
                 </label>
 
                 <div className="grid grid-cols-2 gap-2">
                   <label className="block">
-                    <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
+                    <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
                       Target Budget (KES)
                     </span>
                     <input
@@ -753,8 +753,8 @@ export const MyQuotesView: React.FC = () => {
                   </label>
 
                   <label className="block">
-                    <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
-                      Floorplan / Brief URL
+                    <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
+                      Brief URL
                     </span>
                     <input
                       id="rev-referenceUrl"
@@ -775,15 +775,15 @@ export const MyQuotesView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowRevisionForm(false)}
-                  className={`inline-flex h-9 items-center rounded-xl px-3.5 text-xs ${AP_SURFACES.btnNeutral}`}
+                  className={`inline-flex h-9 items-center rounded-[var(--ap-radius-lg,10px)] px-3.5 text-xs ${AP_SURFACES.btnNeutral}`}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className={`inline-flex h-9 items-center justify-center rounded-xl px-4 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnPrimary}`}
+                  className={`inline-flex h-9 items-center justify-center rounded-[var(--ap-radius-lg,10px)] px-4 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnPrimary}`}
                 >
-                  Send Revision Request
+                  Send Revision
                 </button>
               </div>
             </form>
@@ -802,22 +802,17 @@ export const MyQuotesView: React.FC = () => {
   return (
     <div className="mx-auto max-w-[1200px] px-4 sm:px-6 py-8 sm:py-10">
       {/* Page Heading & Filter Toolbar */}
-      <div className="no-print space-y-5 border-b border-[#CBD2DE] dark:border-[#272B36] pb-6">
+      <div className="no-print space-y-5 border-b border-[#E2E8F0] dark:border-[#1F2937] pb-6">
         <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="text-xs font-semibold text-[#1E3A5F] dark:text-[#A8CCF5]">
-              Event Planner Desk
-            </p>
-            <h1 className="mt-0.5 text-3xl sm:text-4xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
               My Event Quotes
             </h1>
-            <p className="mt-1 text-sm text-[#525C6E] dark:text-[#9CA3AF]">
-              {currentFolder
-                ? `Reviewing ${currentFolder.quotes.length} supplier quote${
-                    currentFolder.quotes.length === 1 ? '' : 's'
-                  } inside ${currentFolder.eventName}. Click any quote to open its formatted sheet.`
-                : 'Quotes are organized into Event Folders. Open a folder to inspect vendor quotes.'}
-            </p>
+            {currentFolder && (
+              <p className="mt-1 text-sm text-[#475569] dark:text-[#94A3B8]">
+                {currentFolder.quotes.length} quote{currentFolder.quotes.length === 1 ? '' : 's'} · {currentFolder.eventName}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -826,7 +821,7 @@ export const MyQuotesView: React.FC = () => {
                 ref={compareBtnRef}
                 type="button"
                 onClick={() => setIsCompareQuotesOpen(true)}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnTertiary}`}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-lg,10px)] px-3.5 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnTertiary}`}
               >
                 <Columns3 className="h-3.5 w-3.5" aria-hidden="true" />
                 Compare ({comparedQuotes.length})
@@ -837,7 +832,7 @@ export const MyQuotesView: React.FC = () => {
               <button
                 type="button"
                 onClick={handleDownloadSummaryPdf}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnNeutral}`}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-lg,10px)] px-3.5 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnNeutral}`}
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 Download PDF
@@ -846,7 +841,7 @@ export const MyQuotesView: React.FC = () => {
 
             <div className="relative w-full sm:w-64">
               <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#525C6E] dark:text-[#9CA3AF]"
+                className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#64748B] dark:text-[#94A3B8]"
                 aria-hidden="true"
               />
               <input
@@ -855,14 +850,14 @@ export const MyQuotesView: React.FC = () => {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search event, venue, supplier, ID..."
                 aria-label="Search event quotes"
-                className="h-9 w-full rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] pl-8 pr-8 text-xs text-[#20232B] dark:text-[#F4F5F7] placeholder:text-[#525C6E] dark:placeholder:text-[#9CA3AF] focus:border-[#1E3A5F] focus:outline-none"
+                className="h-9 w-full rounded-[var(--ap-radius-lg,10px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] pl-8 pr-8 text-xs text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-[#64748B] dark:placeholder:text-[#94A3B8] focus:border-[#0F766E] focus:outline-none"
               />
               {searchQuery && (
                 <button
                   type="button"
                   aria-label="Clear quote search"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#525C6E] hover:text-[#20232B] dark:hover:text-[#F4F5F7] cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -888,16 +883,16 @@ export const MyQuotesView: React.FC = () => {
                   setStatusFilter(tab.id);
                   setConfirmDeclineId(null);
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 rounded-[var(--ap-radius-lg,10px)] border px-3.5 py-1.5 text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   active
-                    ? 'border-[#1E3A5F] bg-[#1E3A5F] text-white'
-                    : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] text-[#525C6E] dark:text-[#9CA3AF] hover:border-[#1E3A5F]/40 hover:text-[#20232B] dark:hover:text-[#F4F5F7]'
+                    ? 'border-[#0F766E] bg-[#0F766E] text-white'
+                    : 'border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] text-[#475569] dark:text-[#94A3B8] hover:border-[#0F766E]/40 hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
                 }`}
               >
                 <span>{tab.label}</span>
                 <span
                   className={`font-mono text-[10px] tabular-nums ${
-                    active ? 'text-white/85' : 'text-[#525C6E] dark:text-[#9CA3AF]'
+                    active ? 'text-white/85' : 'text-[#64748B] dark:text-[#94A3B8]'
                   }`}
                 >
                   {statusCounts[tab.id]}
@@ -912,21 +907,18 @@ export const MyQuotesView: React.FC = () => {
       {filteredQuotes.length === 0 ? (
         <div className={`mt-8 ${AP_SURFACES.card} p-12 text-center space-y-3`}>
           <ShoppingBag
-            className="mx-auto h-10 w-10 text-[#1E3A5F] dark:text-[#A8CCF5]"
+            className="mx-auto h-10 w-10 text-[#0F766E] dark:text-[#2DD4BF]"
             aria-hidden="true"
           />
-          <h2 className="text-2xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
+          <h2 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
             No quote requests match this filter
           </h2>
-          <p className="text-sm text-[#525C6E] dark:text-[#9CA3AF]">
-            Browse the rental catalog to assemble an event estimate or remove an active filter below.
-          </p>
           <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
             {statusFilter !== 'all' && (
               <button
                 type="button"
                 onClick={() => setStatusFilter('all')}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs ${AP_SURFACES.btnDestructive}`}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-lg,10px)] px-3.5 text-xs ${AP_SURFACES.btnDestructive}`}
               >
                 <span>Remove {STATUS_FILTERS.find((f) => f.id === statusFilter)?.label}</span>
                 <X className="h-3 w-3" aria-hidden="true" />
@@ -936,7 +928,7 @@ export const MyQuotesView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs ${AP_SURFACES.btnDestructive}`}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-lg,10px)] px-3.5 text-xs ${AP_SURFACES.btnDestructive}`}
               >
                 <span>Clear "{searchQuery.trim()}"</span>
                 <X className="h-3 w-3" aria-hidden="true" />
@@ -945,7 +937,7 @@ export const MyQuotesView: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveView('catalog')}
-              className={`inline-flex h-9 items-center rounded-xl px-4 text-xs ${AP_SURFACES.btnPrimary}`}
+              className={`inline-flex h-9 items-center rounded-[var(--ap-radius-lg,10px)] px-4 text-xs ${AP_SURFACES.btnPrimary}`}
             >
               Browse Marketplace
             </button>
@@ -955,29 +947,26 @@ export const MyQuotesView: React.FC = () => {
         /* Open Event Key was filtered out by status/search */
         <div className={`mt-8 ${AP_SURFACES.card} p-10 text-center space-y-3`}>
           <FolderOpen
-            className="mx-auto h-9 w-9 text-[#1E3A5F] dark:text-[#A8CCF5]"
+            className="mx-auto h-9 w-9 text-[#0F766E] dark:text-[#2DD4BF]"
             aria-hidden="true"
           />
-          <h2 className="text-xl font-bold text-[#20232B] dark:text-[#F4F5F7]">
-            No matching quotes in this event folder
+          <h2 className="text-xl font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+            No matching quotes in this folder
           </h2>
-          <p className="text-xs text-[#525C6E] dark:text-[#9CA3AF]">
-            Return to all event folders or clear your active status filter.
-          </p>
           <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
             <button
               type="button"
               onClick={handleBackToAllEvents}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs ${AP_SURFACES.btnPrimary}`}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-lg,10px)] px-4 text-xs ${AP_SURFACES.btnPrimary}`}
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              Back to All Event Folders
+              All Event Folders
             </button>
             {statusFilter !== 'all' && (
               <button
                 type="button"
                 onClick={() => setStatusFilter('all')}
-                className={`inline-flex h-9 items-center rounded-xl px-3.5 text-xs ${AP_SURFACES.btnNeutral}`}
+                className={`inline-flex h-9 items-center rounded-[var(--ap-radius-lg,10px)] px-3.5 text-xs ${AP_SURFACES.btnNeutral}`}
               >
                 Show All Statuses
               </button>
@@ -998,20 +987,20 @@ export const MyQuotesView: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleBackToAllEvents}
-                  className="inline-flex items-center gap-1 font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 font-semibold text-[#0F766E] dark:text-[#2DD4BF] hover:underline cursor-pointer"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>All Event Folders</span>
                 </button>
-                <span className="text-[#CBD2DE] dark:text-[#272B36]" aria-hidden="true">
+                <span className="text-[#E2E8F0] dark:text-[#1F2937]" aria-hidden="true">
                   /
                 </span>
-                <span className="font-semibold text-[#20232B] dark:text-[#F4F5F7] truncate">
+                <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC] truncate">
                   {currentFolder.eventName}
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#64748B] dark:text-[#94A3B8]">
                 <span className="inline-flex items-center gap-1">
                   <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   {currentFolder.venueAddress}
@@ -1028,8 +1017,8 @@ export const MyQuotesView: React.FC = () => {
                   {currentFolder.guestCount} guests
                 </span>
                 <span aria-hidden="true">·</span>
-                <span className="font-mono font-bold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
-                  {formatCurrency(currentFolder.totalValue)} combined
+                <span className="font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
+                  {formatCurrency(currentFolder.totalValue)}
                 </span>
               </div>
             </div>
@@ -1039,16 +1028,16 @@ export const MyQuotesView: React.FC = () => {
               <div
                 role="group"
                 aria-label="Quote layout mode"
-                className="inline-flex items-center rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] p-1"
+                className="inline-flex items-center rounded-[var(--ap-radius-lg,10px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9] dark:bg-[#090D16] p-1"
               >
                 <button
                   type="button"
                   aria-pressed={folderViewMode === 'grid'}
                   onClick={() => setFolderViewMode('grid')}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                     folderViewMode === 'grid'
-                      ? 'bg-[#FAF7F2] dark:bg-[#181B22] text-[#20232B] dark:text-[#F4F5F7]'
-                      : 'text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#20232B] dark:hover:text-white'
+                      ? 'bg-white dark:bg-[#111827] text-[#0F172A] dark:text-[#F8FAFC]'
+                      : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
                   }`}
                 >
                   <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1058,10 +1047,10 @@ export const MyQuotesView: React.FC = () => {
                   type="button"
                   aria-pressed={folderViewMode === 'list'}
                   onClick={() => setFolderViewMode('list')}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                     folderViewMode === 'list'
-                      ? 'bg-[#FAF7F2] dark:bg-[#181B22] text-[#20232B] dark:text-[#F4F5F7]'
-                      : 'text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#20232B] dark:hover:text-white'
+                      ? 'bg-white dark:bg-[#111827] text-[#0F172A] dark:text-[#F8FAFC]'
+                      : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
                   }`}
                 >
                   <List className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1092,53 +1081,53 @@ export const MyQuotesView: React.FC = () => {
                     key={q.id}
                     type="button"
                     onClick={() => handleOpenQuoteDetail(q)}
-                    className={`group flex flex-col justify-between text-left ${AP_SURFACES.card} p-5 transition-all hover:-translate-y-0.5 hover:border-[#1E3A5F]/55 cursor-pointer`}
+                    className={`group flex flex-col justify-between text-left ${AP_SURFACES.card} p-5 transition-all hover:-translate-y-0.5 hover:border-[#0F766E]/55 dark:hover:border-[#2DD4BF]/55 cursor-pointer`}
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
+                        <span className="font-mono text-xs font-bold text-[#0F766E] dark:text-[#2DD4BF] tabular-nums">
                           {q.id}
                         </span>
                         <StatusBadge status={q.status} />
                       </div>
 
-                      <h2 className="mt-3 text-base font-bold text-[#20232B] dark:text-[#F4F5F7] truncate">
+                      <h2 className="mt-3 text-base font-bold text-[#0F172A] dark:text-[#F8FAFC] truncate">
                         {vendor?.name ?? 'Partner Supplier'}
                       </h2>
-                      <p className="mt-0.5 text-xs text-[#525C6E] dark:text-[#9CA3AF] truncate">
+                      <p className="mt-0.5 text-xs text-[#475569] dark:text-[#94A3B8] truncate">
                         {vendor?.city ?? 'Kenya'} · {q.lineItems.length} item
-                        {q.lineItems.length === 1 ? '' : 's'} ({totalUnits.toLocaleString('en-KE')} units) ·{' '}
+                        {q.lineItems.length === 1 ? '' : 's'} ({totalUnits.toLocaleString('en-KE')}) ·{' '}
                         {rentalDays}d
                       </p>
 
                       <p
                         className={`mt-2.5 text-[11px] font-medium ${
                           vInfo.tone === 'expired'
-                            ? 'text-[#B42318] dark:text-[#FCA5A5]'
+                            ? 'text-[#DC2626] dark:text-[#F87171]'
                             : vInfo.tone === 'warning'
-                              ? 'text-[#7A5100] dark:text-[#FFD67A]'
-                              : 'text-[#525C6E] dark:text-[#9CA3AF]'
+                              ? 'text-[#B45309] dark:text-[#FBBF24]'
+                              : 'text-[#64748B] dark:text-[#94A3B8]'
                         }`}
                       >
                         {qDispatch
-                          ? `Dispatch ${qDispatch.id} synced`
-                          : `Valid until ${formatDateShort(q.sellerQuote.validUntil)} · ${vInfo.text}`}
+                          ? `Dispatch ${qDispatch.id}`
+                          : `Valid ${formatDateShort(q.sellerQuote.validUntil)} · ${vInfo.text}`}
                       </p>
                     </div>
 
-                    <div className="mt-4 flex items-center justify-between border-t border-[#CBD2DE] dark:border-[#272B36] pt-3">
+                    <div className="mt-4 flex items-center justify-between border-t border-[#E2E8F0] dark:border-[#1F2937] pt-3">
                       <div>
-                        <p className="text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
+                        <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
                           {q.status === 'estimate_requested'
-                            ? 'Baseline Estimate'
-                            : 'Finalized Quote'}
+                            ? 'Estimate'
+                            : 'Quoted'}
                         </p>
-                        <p className="font-mono text-base font-bold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
+                        <p className="font-mono text-base font-bold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
                           {formatCurrency(totalAmount)}
                         </p>
                       </div>
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] group-hover:translate-x-0.5 transition-transform">
-                        <span>View Quote</span>
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] dark:text-[#2DD4BF] group-hover:translate-x-0.5 transition-transform">
+                        <span>View</span>
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
                     </div>
@@ -1147,7 +1136,7 @@ export const MyQuotesView: React.FC = () => {
               })}
             </div>
           ) : (
-            <div className={`${AP_SURFACES.card} overflow-hidden divide-y divide-[#CBD2DE] dark:divide-[#272B36]`}>
+            <div className={`${AP_SURFACES.card} overflow-hidden divide-y divide-[#E2E8F0] dark:divide-[#1F2937]`}>
               {currentFolder.quotes.map((q) => {
                 const vendor = vendorMap.get(q.vendorId);
                 const totalAmount = getQuoteDisplayTotal(q);
@@ -1162,37 +1151,37 @@ export const MyQuotesView: React.FC = () => {
                     key={q.id}
                     type="button"
                     onClick={() => handleOpenQuoteDetail(q)}
-                    className="group flex w-full flex-col gap-3 px-5 py-4 text-left hover:bg-[#F3F0EA]/65 dark:hover:bg-[#1F242D]/65 transition-colors sm:flex-row sm:items-center sm:justify-between cursor-pointer"
+                    className="group flex w-full flex-col gap-3 px-5 py-4 text-left hover:bg-[#F1F5F9]/75 dark:hover:bg-[#1F2937]/65 transition-colors sm:flex-row sm:items-center sm:justify-between cursor-pointer"
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="font-mono text-xs font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
+                        <span className="font-mono text-xs font-bold text-[#0F766E] dark:text-[#2DD4BF] tabular-nums">
                           {q.id}
                         </span>
                         <StatusBadge status={q.status} />
-                        <span className="text-sm font-bold text-[#20232B] dark:text-[#F4F5F7]">
+                        <span className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                           {vendor?.name ?? 'Partner Supplier'}
                         </span>
                       </div>
-                      <p className="text-xs text-[#525C6E] dark:text-[#9CA3AF]">
+                      <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
                         {vendor?.city ?? 'Kenya'} · {q.lineItems.length} item
-                        {q.lineItems.length === 1 ? '' : 's'} ({totalUnits.toLocaleString('en-KE')} units) ·{' '}
-                        {rentalDays}d · Valid until {formatDateShort(q.sellerQuote.validUntil)}
+                        {q.lineItems.length === 1 ? '' : 's'} ({totalUnits.toLocaleString('en-KE')}) ·{' '}
+                        {rentalDays}d · Valid {formatDateShort(q.sellerQuote.validUntil)}
                       </p>
                     </div>
 
                     <div className="flex items-center justify-between sm:justify-end gap-5 shrink-0">
                       <div className="sm:text-right">
-                        <p className="text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
+                        <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
                           {q.status === 'estimate_requested'
-                            ? 'Baseline Estimate'
-                            : 'Finalized Quote'}
+                            ? 'Estimate'
+                            : 'Quoted'}
                         </p>
-                        <p className="font-mono text-base font-bold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
+                        <p className="font-mono text-base font-bold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
                           {formatCurrency(totalAmount)}
                         </p>
                       </div>
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] group-hover:translate-x-0.5 transition-transform">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] dark:text-[#2DD4BF] group-hover:translate-x-0.5 transition-transform">
                         <span>Open</span>
                         <ChevronRight className="h-4 w-4" aria-hidden="true" />
                       </span>
@@ -1218,9 +1207,9 @@ export const MyQuotesView: React.FC = () => {
                 className="group relative flex flex-col text-left cursor-pointer"
               >
                 {/* Tactile Folder Tab Notch */}
-                <div className="ml-4 inline-flex w-fit items-center gap-1.5 rounded-t-xl border border-b-0 border-[#CBD2DE] dark:border-[#272B36] bg-[#EAE5DC] dark:bg-[#1E222B] px-3 py-1 text-[11px] font-semibold text-[#20232B] dark:text-[#F4F5F7] transition-colors group-hover:border-[#1E3A5F]/55">
+                <div className="ml-4 inline-flex w-fit items-center gap-1.5 rounded-t-[var(--ap-radius-lg,10px)] border border-b-0 border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9] dark:bg-[#1F2937] px-3 py-1 text-[11px] font-semibold text-[#0F172A] dark:text-[#F8FAFC] transition-colors group-hover:border-[#0F766E]/55 dark:group-hover:border-[#2DD4BF]/55">
                   <Folder
-                    className="h-3.5 w-3.5 text-[#1E3A5F] dark:text-[#A8CCF5]"
+                    className="h-3.5 w-3.5 text-[#0F766E] dark:text-[#2DD4BF]"
                     aria-hidden="true"
                   />
                   <span className="font-mono tabular-nums">
@@ -1231,24 +1220,24 @@ export const MyQuotesView: React.FC = () => {
 
                 {/* Main Folder Body */}
                 <div
-                  className={`flex flex-1 flex-col justify-between w-full ${AP_SURFACES.card} rounded-tl-xl p-5 transition-all group-hover:-translate-y-0.5 group-hover:border-[#1E3A5F]/55`}
+                  className={`flex flex-1 flex-col justify-between w-full ${AP_SURFACES.card} rounded-tl-[var(--ap-radius-lg,10px)] p-5 transition-all group-hover:-translate-y-0.5 group-hover:border-[#0F766E]/55 dark:group-hover:border-[#2DD4BF]/55`}
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
-                      <h2 className="text-lg font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7] line-clamp-1">
+                      <h2 className="text-lg font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] line-clamp-1">
                         {folder.eventName}
                       </h2>
                       <FolderOpen
-                        className="h-4 w-4 shrink-0 text-[#525C6E] dark:text-[#9CA3AF] opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="h-4 w-4 shrink-0 text-[#64748B] dark:text-[#94A3B8] opacity-0 group-hover:opacity-100 transition-opacity"
                         aria-hidden="true"
                       />
                     </div>
 
-                    <p className="mt-1 text-xs text-[#525C6E] dark:text-[#9CA3AF] truncate">
+                    <p className="mt-1 text-xs text-[#475569] dark:text-[#94A3B8] truncate">
                       {folder.eventType} · {folder.venueAddress}
                     </p>
 
-                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#525C6E] dark:text-[#9CA3AF] font-mono tabular-nums">
+                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#475569] dark:text-[#94A3B8] font-mono tabular-nums">
                       <span className="inline-flex items-center gap-1">
                         <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                         {formatDateShort(folder.minStartDate)}
@@ -1263,27 +1252,27 @@ export const MyQuotesView: React.FC = () => {
                       </span>
                     </div>
 
-                    <p className="mt-3 text-xs font-medium text-[#20232B] dark:text-[#F4F5F7] line-clamp-1">
-                      Suppliers: {folder.vendorNames.join(', ')}
+                    <p className="mt-3 text-xs font-medium text-[#0F172A] dark:text-[#F8FAFC] line-clamp-1">
+                      {folder.vendorNames.join(', ')}
                     </p>
                     {statusLine && (
-                      <p className="mt-1 text-[11px] font-semibold text-[#1E3A5F] dark:text-[#A8CCF5]">
+                      <p className="mt-1 text-[11px] font-semibold text-[#0F766E] dark:text-[#2DD4BF]">
                         {statusLine}
                       </p>
                     )}
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between border-t border-[#CBD2DE] dark:border-[#272B36] pt-3">
+                  <div className="mt-4 flex items-center justify-between border-t border-[#E2E8F0] dark:border-[#1F2937] pt-3">
                     <div>
-                      <p className="text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
-                        Combined Value
+                      <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                        Total Value
                       </p>
-                      <p className="font-mono text-base font-bold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
+                      <p className="font-mono text-base font-bold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
                         {formatCurrency(folder.totalValue)}
                       </p>
                     </div>
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] group-hover:translate-x-0.5 transition-transform">
-                      <span>Open Folder</span>
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] dark:text-[#2DD4BF] group-hover:translate-x-0.5 transition-transform">
+                      <span>Open</span>
                       <ChevronRight className="h-4 w-4" aria-hidden="true" />
                     </span>
                   </div>
@@ -1298,14 +1287,14 @@ export const MyQuotesView: React.FC = () => {
       {scopedQuotesForExport.length > 0 && (
         <section
           aria-label="Current quote selection summary for printing"
-          className="hidden print:block mt-6 rounded-none border border-[#CBD2DE] bg-[#FAF7F2] p-6 text-[#20232B] shadow-none break-inside-avoid"
+          className="hidden print:block mt-6 rounded-none border border-[#E2E8F0] bg-white p-6 text-[#0F172A] shadow-none break-inside-avoid"
         >
-          <div className="flex items-center justify-between border-b border-[#CBD2DE] pb-4">
+          <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#525C6E]">
-                Selection Print Summary · {selectionSummary.filterLabel}
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                Selection Summary · {selectionSummary.filterLabel}
               </p>
-              <h2 className="mt-0.5 text-xl font-bold tracking-tight text-[#20232B]">
+              <h2 className="mt-0.5 text-xl font-bold tracking-tight text-[#0F172A]">
                 {selectionSummary.quoteCount} Quote
                 {selectionSummary.quoteCount === 1 ? '' : 's'}
               </h2>
@@ -1313,27 +1302,27 @@ export const MyQuotesView: React.FC = () => {
             <button
               type="button"
               onClick={() => window.print()}
-              className="no-print inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs"
+              className="no-print inline-flex h-9 items-center gap-1.5 rounded-[var(--ap-radius-lg,10px)] px-4 text-xs"
             >
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
               Print Summary
             </button>
           </div>
           <div className="mt-4 grid grid-cols-3 gap-4">
-            <div className="rounded-xl border border-[#CBD2DE] bg-[#F3F0EA] p-4">
-              <p className="text-[11px] font-semibold text-[#525C6E]">Total Units</p>
+            <div className="rounded-[var(--ap-radius-lg,10px)] border border-[#E2E8F0] bg-[#F1F5F9] p-4">
+              <p className="text-[11px] font-semibold text-[#64748B]">Total Units</p>
               <p className="mt-1 font-mono text-lg font-bold tabular-nums">
                 {selectionSummary.filteredUnits.toLocaleString('en-KE')} units
               </p>
             </div>
-            <div className="rounded-xl border border-[#CBD2DE] bg-[#F3F0EA] p-4">
-              <p className="text-[11px] font-semibold text-[#525C6E]">Total Value</p>
+            <div className="rounded-[var(--ap-radius-lg,10px)] border border-[#E2E8F0] bg-[#F1F5F9] p-4">
+              <p className="text-[11px] font-semibold text-[#64748B]">Total Value</p>
               <p className="mt-1 font-mono text-lg font-bold tabular-nums">
                 {formatCurrency(selectionSummary.filteredTotalValue)}
               </p>
             </div>
-            <div className="rounded-xl border border-[#CBD2DE] bg-[#F3F0EA] p-4">
-              <p className="text-[11px] font-semibold text-[#525C6E]">Date Span</p>
+            <div className="rounded-[var(--ap-radius-lg,10px)] border border-[#E2E8F0] bg-[#F1F5F9] p-4">
+              <p className="text-[11px] font-semibold text-[#64748B]">Date Span</p>
               <p className="mt-1 font-mono text-sm font-bold tabular-nums">
                 {selectionSummary.minStartDate && selectionSummary.maxEndDate
                   ? `${formatDateShort(selectionSummary.minStartDate)} – ${formatDateShort(selectionSummary.maxEndDate)}`
@@ -1347,7 +1336,7 @@ export const MyQuotesView: React.FC = () => {
       {/* Side-by-Side Compare Quotes Modal */}
       {isCompareQuotesOpen && comparedQuotes.length >= 2 && (
         <div
-          className="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#20232B]/60 p-4"
+          className="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/60 p-4"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) setIsCompareQuotesOpen(false);
           }}
@@ -1358,26 +1347,26 @@ export const MyQuotesView: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="compare-quotes-title"
-            className="max-h-[88vh] w-full max-w-5xl overflow-auto rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] p-5 sm:p-6 shadow-2xl"
+            className="max-h-[88vh] w-full max-w-5xl overflow-auto rounded-[var(--ap-radius-xl,12px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] p-5 sm:p-6 shadow-2xl"
           >
-            <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#CBD2DE] dark:border-[#272B36] pb-4">
+            <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#E2E8F0] dark:border-[#1F2937] pb-4">
               <div>
                 <h2
                   id="compare-quotes-title"
-                  className="text-xl sm:text-2xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]"
+                  className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]"
                 >
-                  Side-by-Side Quote Comparison
+                  Compare Quotes
                 </h2>
-                <p className="text-xs text-[#525C6E] dark:text-[#9CA3AF]">
-                  Comparing {comparedQuotes.length} quotes
-                  {currentFolder ? ` inside ${currentFolder.eventName}` : ''}
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                  {comparedQuotes.length} quotes
+                  {currentFolder ? ` · ${currentFolder.eventName}` : ''}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsCompareQuotesOpen(false)}
                 aria-label="Close quote comparison"
-                className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#CBD2DE] dark:border-[#272B36] text-[#525C6E] dark:text-[#9CA3AF] hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D] cursor-pointer"
+                className="flex h-8 w-8 items-center justify-center rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] text-[#475569] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#1F2937] cursor-pointer"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1388,7 +1377,7 @@ export const MyQuotesView: React.FC = () => {
                 <caption className="sr-only">Side-by-side quote comparison matrix</caption>
                 <thead>
                   <tr>
-                    <th scope="col" className="w-40 border-b border-[#CBD2DE] dark:border-[#272B36] pb-3 pr-3 align-top font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
+                    <th scope="col" className="w-40 border-b border-[#E2E8F0] dark:border-[#1F2937] pb-3 pr-3 align-top font-semibold text-[#475569] dark:text-[#94A3B8]">
                       Metric
                     </th>
                     {comparedQuotes.map((q) => {
@@ -1397,15 +1386,15 @@ export const MyQuotesView: React.FC = () => {
                         <th
                           key={q.id}
                           scope="col"
-                          className="min-w-[180px] border-b border-[#CBD2DE] dark:border-[#272B36] pb-3 pr-3 align-top"
+                          className="min-w-[180px] border-b border-[#E2E8F0] dark:border-[#1F2937] pb-3 pr-3 align-top"
                         >
-                          <span className="font-mono text-[11px] font-bold text-[#1E3A5F] dark:text-[#A8CCF5]">
+                          <span className="font-mono text-[11px] font-bold text-[#0F766E] dark:text-[#2DD4BF]">
                             {q.id}
                           </span>
-                          <p className="mt-0.5 font-bold text-[#20232B] dark:text-[#F4F5F7]">
+                          <p className="mt-0.5 font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                             {q.eventContext.eventName}
                           </p>
-                          <p className="text-[11px] font-normal text-[#525C6E] dark:text-[#9CA3AF]">
+                          <p className="text-[11px] font-normal text-[#475569] dark:text-[#94A3B8]">
                             {vendor?.name ?? 'Partner Supplier'}
                           </p>
                           <button
@@ -1414,7 +1403,7 @@ export const MyQuotesView: React.FC = () => {
                               setIsCompareQuotesOpen(false);
                               handleOpenQuoteDetail(q);
                             }}
-                            className="mt-2 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-3 py-1 text-[11px] font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:border-[#1E3A5F] hover:text-[#1E3A5F] cursor-pointer"
+                            className="mt-2 rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9] dark:bg-[#090D16] px-3 py-1 text-[11px] font-semibold text-[#0F172A] dark:text-[#F8FAFC] hover:border-[#0F766E] hover:text-[#0F766E] dark:hover:border-[#2DD4BF] dark:hover:text-[#2DD4BF] cursor-pointer"
                           >
                             Open Quote
                           </button>
@@ -1423,9 +1412,9 @@ export const MyQuotesView: React.FC = () => {
                     })}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#CBD2DE] dark:divide-[#272B36]">
+                <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#1F2937]">
                   <tr>
-                    <th scope="row" className="py-3 pr-3 font-medium text-[#525C6E] dark:text-[#9CA3AF]">
+                    <th scope="row" className="py-3 pr-3 font-medium text-[#475569] dark:text-[#94A3B8]">
                       Status
                     </th>
                     {comparedQuotes.map((q) => (
@@ -1435,78 +1424,78 @@ export const MyQuotesView: React.FC = () => {
                     ))}
                   </tr>
                   <tr>
-                    <th scope="row" className="py-3 pr-3 font-medium text-[#525C6E] dark:text-[#9CA3AF]">
-                      Schedule & Duration
+                    <th scope="row" className="py-3 pr-3 font-medium text-[#475569] dark:text-[#94A3B8]">
+                      Schedule
                     </th>
                     {comparedQuotes.map((q) => (
-                      <td key={q.id} className="py-3 pr-3 font-mono tabular-nums text-[#20232B] dark:text-[#F4F5F7]">
+                      <td key={q.id} className="py-3 pr-3 font-mono tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
                         {formatDateShort(q.eventContext.startDate)} ·{' '}
                         {calculateRentalDays(q.eventContext.startDate, q.eventContext.endDate)}d
                       </td>
                     ))}
                   </tr>
                   <tr>
-                    <th scope="row" className="py-3 pr-3 font-medium text-[#525C6E] dark:text-[#9CA3AF]">
+                    <th scope="row" className="py-3 pr-3 font-medium text-[#475569] dark:text-[#94A3B8]">
                       Equipment Net
                     </th>
                     {comparedQuotes.map((q) => {
                       const t = calculateSellerQuoteTotals(q.lineItems, q.sellerQuote);
                       return (
-                        <td key={q.id} className="py-3 pr-3 font-mono tabular-nums text-[#20232B] dark:text-[#F4F5F7]">
+                        <td key={q.id} className="py-3 pr-3 font-mono tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
                           {formatCurrency(t.itemsNet)}
                         </td>
                       );
                     })}
                   </tr>
                   <tr>
-                    <th scope="row" className="py-3 pr-3 font-medium text-[#525C6E] dark:text-[#9CA3AF]">
+                    <th scope="row" className="py-3 pr-3 font-medium text-[#475569] dark:text-[#94A3B8]">
                       Logistics & Rigging
                     </th>
                     {comparedQuotes.map((q) => {
                       const t = calculateSellerQuoteTotals(q.lineItems, q.sellerQuote);
                       return (
-                        <td key={q.id} className="py-3 pr-3 font-mono tabular-nums text-[#20232B] dark:text-[#F4F5F7]">
+                        <td key={q.id} className="py-3 pr-3 font-mono tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
                           {formatCurrency(t.logisticsSubtotal)}
                         </td>
                       );
                     })}
                   </tr>
                   <tr>
-                    <th scope="row" className="py-3 pr-3 font-medium text-[#525C6E] dark:text-[#9CA3AF]">
+                    <th scope="row" className="py-3 pr-3 font-medium text-[#475569] dark:text-[#94A3B8]">
                       Waiver, Fees & VAT
                     </th>
                     {comparedQuotes.map((q) => {
                       const t = calculateSellerQuoteTotals(q.lineItems, q.sellerQuote);
                       return (
-                        <td key={q.id} className="py-3 pr-3 font-mono tabular-nums text-[#20232B] dark:text-[#F4F5F7]">
+                        <td key={q.id} className="py-3 pr-3 font-mono tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
                           {formatCurrency(t.damageWaiverAmount + t.ataServiceFee + t.taxAmount)}
                         </td>
                       );
                     })}
                   </tr>
                   <tr>
-                    <th scope="row" className="py-3 pr-3 font-medium text-[#525C6E] dark:text-[#9CA3AF]">
+                    <th scope="row" className="py-3 pr-3 font-medium text-[#475569] dark:text-[#94A3B8]">
                       Security Deposit
                     </th>
                     {comparedQuotes.map((q) => {
                       const t = calculateSellerQuoteTotals(q.lineItems, q.sellerQuote);
                       return (
-                        <td key={q.id} className="py-3 pr-3 font-mono tabular-nums text-[#20232B] dark:text-[#F4F5F7]">
+                        <td key={q.id} className="py-3 pr-3 font-mono tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
                           {formatCurrency(t.depositDue)}
                         </td>
                       );
                     })}
                   </tr>
                   <tr>
-                    <th scope="row" className="py-3 pr-3 font-bold text-[#20232B] dark:text-[#F4F5F7]">
-                      Total Quoted / Est.
+                    <th scope="row" className="py-3 pr-3 font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                      Total
                     </th>
                     {comparedQuotes.map((q) => {
                       const val = getQuoteDisplayTotal(q);
                       return (
                         <td
                           key={q.id}
-                          className="py-3 pr-3 font-mono text-sm font-bold tabular-nums text-[#1E3A5F] dark:text-[#A8CCF5]"
+                          className="py-3 pr-3 font-mono text-sm font-bold tabular-nums text-[#0F766E] dark:text-[#2DD4BF]"
                         >
                           {formatCurrency(val)}
                         </td>
@@ -1514,23 +1503,23 @@ export const MyQuotesView: React.FC = () => {
                     })}
                   </tr>
                   <tr>
-                    <th scope="row" className="py-3 pr-3 font-medium text-[#525C6E] dark:text-[#9CA3AF]">
+                    <th scope="row" className="py-3 pr-3 font-medium text-[#475569] dark:text-[#94A3B8]">
                       Valid Until
                     </th>
                     {comparedQuotes.map((q) => {
                       const vInfo = getValidityCountdownLabel(q.sellerQuote.validUntil);
                       return (
                         <td key={q.id} className="py-3 pr-3 tabular-nums">
-                          <span className="block text-[#20232B] dark:text-[#F4F5F7]">
+                          <span className="block text-[#0F172A] dark:text-[#F8FAFC]">
                             {formatDateShort(q.sellerQuote.validUntil)}
                           </span>
                           <span
                             className={`text-[11px] font-semibold ${
                               vInfo.tone === 'expired'
-                                ? 'text-[#B42318] dark:text-[#FCA5A5]'
+                                ? 'text-[#DC2626] dark:text-[#F87171]'
                                 : vInfo.tone === 'warning'
-                                  ? 'text-[#7A5100] dark:text-[#FFD67A]'
-                                  : 'text-[#525C6E] dark:text-[#9CA3AF]'
+                                  ? 'text-[#B45309] dark:text-[#FBBF24]'
+                                  : 'text-[#64748B] dark:text-[#94A3B8]'
                             }`}
                           >
                             {vInfo.text}

@@ -544,13 +544,6 @@ async function startServer() {
       });
       return;
     }
-    if (principal.isDemo) {
-      res.status(403).json({
-        error: 'DEMO_READ_ONLY',
-        message: 'Demo administrators cannot authorize financial or privileged mutations.',
-      });
-      return;
-    }
 
     const actor = principalActor(principal);
     appendNdjson(AUDIT_LOG_PATH, {
@@ -574,7 +567,6 @@ async function startServer() {
       entityId: body.entityId,
       details: body.details,
       severity: body.action.includes('refund') || body.action.includes('payout') ? 'critical' : 'warning',
-      isDemo: actor.isDemo,
     });
     res.json({
       authorized: true,
@@ -594,13 +586,6 @@ async function startServer() {
       res.status(403).json({
         error: 'FORBIDDEN',
         message: 'Administrative configuration permission required.',
-      });
-      return;
-    }
-    if (principal.isDemo) {
-      res.status(403).json({
-        error: 'DEMO_READ_ONLY',
-        message: 'Demo administrators cannot change pricing configuration.',
       });
       return;
     }

@@ -39,7 +39,6 @@ export interface FinanceActor {
   id: string;
   name: string;
   role: string;
-  isDemo: boolean;
 }
 
 export interface FinancePaymentRequest {
@@ -408,7 +407,6 @@ function auditFinance(actor: FinanceActor, action: string, entityId: string, det
     entityId,
     details,
     severity,
-    isDemo: actor.isDemo,
   });
 }
 
@@ -691,7 +689,7 @@ export function confirmProviderPayment(input: ConfirmProviderPaymentInput): {
         { account: 'cash', direction: 'debit', amountMinor: payment.amountMinor },
         { account: 'platform_revenue', direction: 'credit', amountMinor: payment.amountMinor },
       ],
-      actor: { id: 'stripe_webhook', name: 'Stripe webhook', role: 'provider', isDemo: false },
+      actor: { id: 'stripe_webhook', name: 'Stripe webhook', role: 'provider' },
       vendorId: payment.vendorId,
       quoteId: payment.quoteId,
       paymentId: payment.id,

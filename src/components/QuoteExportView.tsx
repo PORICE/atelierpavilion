@@ -148,13 +148,13 @@ export const QuoteExportView: React.FC = () => {
   if (!quote) {
     return (
       <div className="mx-auto max-w-[1200px] px-6 py-16 text-center">
-        <h1 className="font-editorial text-3xl font-semibold text-[#191714] dark:text-[#F2EEE7]">
+        <h1 className="text-3xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
           Quotation not found
         </h1>
         <button
           type="button"
           onClick={() => setActiveView('my_quotes')}
-          className={`mt-5 rounded-xl px-4 py-2 text-xs ${AP_SURFACES.btnPrimary}`}
+          className={`mt-5 rounded-[var(--ap-radius-lg,10px)] px-4 py-2 text-xs ${AP_SURFACES.btnPrimary}`}
         >
           Back to My Quotes
         </button>
@@ -166,16 +166,14 @@ export const QuoteExportView: React.FC = () => {
     return (
       <div className="mx-auto max-w-[760px] px-6 py-16">
         <div className={`p-10 text-center ${AP_SURFACES.card}`}>
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1E3A5F]/12 text-[#1E3A5F] dark:bg-[#1E3A5F]/20 dark:text-[#A8CCF5]">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[var(--ap-radius-xl,12px)] bg-[#F0FDFA] text-[#0F766E] dark:bg-[#134E4A]/40 dark:text-[#2DD4BF]">
             <Lock className="h-5 w-5" aria-hidden="true" />
           </div>
-          <h1 className="mt-4 font-editorial text-3xl font-semibold text-[#191714] dark:text-[#F2EEE7]">
-            RFQ contacts are still protected
+          <h1 className="mt-4 text-3xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+            RFQ contacts locked
           </h1>
-          <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-[#525C6E] dark:text-[#9CA3AF]">
-            This quotation cannot be exported until the RFQ unlock payment has been
-            verified by finance. No client name, email, phone, or saved signature is
-            available in this view.
+          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
+            Export unlocks once finance verifies your RFQ unlock payment.
           </p>
           <button
             type="button"
@@ -183,7 +181,7 @@ export const QuoteExportView: React.FC = () => {
               setActiveView('seller_studio');
               setSellerTab('requests');
             }}
-            className={`mt-6 rounded-xl px-4 py-2 text-xs ${AP_SURFACES.btnPrimary}`}
+            className={`mt-6 rounded-[var(--ap-radius-lg,10px)] px-4 py-2 text-xs ${AP_SURFACES.btnPrimary}`}
           >
             Return to RFQs
           </button>
@@ -274,34 +272,34 @@ export const QuoteExportView: React.FC = () => {
       {/* Breadcrumb Navigation */}
       <nav
         aria-label="Breadcrumb"
-        className="no-print flex flex-wrap items-center justify-between gap-4 border-b border-[#DCD3C6] dark:border-[#37332E] pb-4 text-xs text-[#635B50] dark:text-[#B3A89A]"
+        className="no-print flex flex-wrap items-center justify-between gap-4 border-b border-[#E2E8F0] dark:border-[#1F2937] pb-4 text-xs text-[#64748B] dark:text-[#94A3B8]"
       >
         <div className="flex items-center gap-2 whitespace-nowrap">
           <button
             type="button"
             onClick={() => setActiveView('my_quotes')}
-            className="inline-flex items-center gap-1.5 font-medium text-[#2E2A25] dark:text-[#DCD3C6] hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] cursor-pointer"
+            className="inline-flex items-center gap-1.5 font-medium text-[#475569] dark:text-[#94A3B8] hover:text-[#0F766E] dark:hover:text-[#2DD4BF] cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             Back to My Quotes
           </button>
           <span aria-hidden="true">/</span>
-          <span className="font-medium text-[#191714] dark:text-[#F2EEE7]">
-            PDF Export Studio · {quote.id}
+          <span className="font-medium text-[#0F172A] dark:text-[#F8FAFC]">
+            PDF Export · {quote.id}
           </span>
         </div>
 
         <div className="flex items-center gap-3">
           {quoteRequests.length > 1 && (
             <label className="inline-flex items-center gap-2">
-              <span className="hidden sm:inline text-[11px] font-medium text-[#635B50] dark:text-[#B3A89A]">
-                Switch quote:
+              <span className="hidden sm:inline text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8]">
+                Quote:
               </span>
               <select
                 aria-label="Switch active quotation"
                 value={quote.id}
                 onChange={(e) => openQuoteExportPage(e.target.value)}
-                className="rounded-lg border border-[#DCD3C6] dark:border-[#635B50] bg-[#FAF7F2] dark:bg-[#1C1A18] px-2.5 py-1 text-xs font-medium text-[#2E2A25] dark:text-[#DCD3C6] focus:border-[#1E3A5F] focus:outline-none cursor-pointer"
+                className="rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] px-2.5 py-1 text-xs font-medium text-[#0F172A] dark:text-[#F8FAFC] focus:border-[#0F766E] dark:focus:border-[#14B8A6] focus:outline-none cursor-pointer"
               >
                 {quoteRequests.map((q) => (
                   <option key={q.id} value={q.id}>
@@ -311,7 +309,7 @@ export const QuoteExportView: React.FC = () => {
               </select>
             </label>
           )}
-          <span className="hidden sm:inline rounded-md bg-[#F1EBE1] dark:bg-[#37332E] px-2 py-1 font-mono text-[11px] uppercase text-[#635B50] dark:text-[#C9BFB2]">
+          <span className="hidden sm:inline rounded-[var(--ap-radius-sm,4px)] bg-[#F1F5F9] dark:bg-[#1F2937] px-2 py-1 font-mono text-[11px] uppercase text-[#475569] dark:text-[#94A3B8]">
             {paperFormat === 'a4' ? 'A4 Metric' : 'US Letter'}
           </span>
         </div>
@@ -320,25 +318,24 @@ export const QuoteExportView: React.FC = () => {
       {/* Page Heading */}
       <div className="no-print mt-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#4B7BB0] dark:text-[#A8CCF5]">
-            Print &amp; PDF Export Studio
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#0F766E] dark:text-[#2DD4BF]">
+            PDF Export Studio
           </p>
-          <h1 className="mt-1 font-editorial text-4xl font-semibold text-[#191714] dark:text-[#F2EEE7]">
-            Client-Facing Quotation · {quote.id}
+          <h1 className="mt-1 text-3xl sm:text-4xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+            Quotation · <span className="font-mono tabular-nums">{quote.id}</span>
           </h1>
-          <p className="mt-1 text-sm text-[#635B50] dark:text-[#B3A89A]">
-            Preview stationery templates, customize client cover notes and sections, and export with{' '}
-            {vendor?.name ?? 'your supplier'} letterhead.
+          <p className="mt-1 text-sm text-[#475569] dark:text-[#94A3B8]">
+            {vendor?.name ?? 'Partner supplier'} letterhead &amp; PDF export.
           </p>
         </div>
 
         <button
           type="button"
           onClick={handleResetDefaults}
-          className="inline-flex items-center gap-1.5 self-start rounded-lg border border-[#DCD3C6] dark:border-[#635B50] bg-[#FAF7F2] dark:bg-[#1C1A18] px-3 py-2 text-xs font-medium text-[#635B50] dark:text-[#C9BFB2] hover:bg-[#EDE7DC] dark:hover:bg-[#37332E] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 self-start rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] px-3 py-2 text-xs font-medium text-[#475569] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#1F2937] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-          Reset defaults
+          Reset
         </button>
       </div>
 
@@ -346,14 +343,14 @@ export const QuoteExportView: React.FC = () => {
       <div className="print-only-container mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Left Configuration Sidebar */}
         <aside className="no-print lg:col-span-4">
-          <div className="rounded-sm border border-[#DCD3C6] dark:border-[#37332E] bg-[#FAF7F2] dark:bg-[#1C1A18] p-5 space-y-5 ">
+          <div className="rounded-[var(--ap-radius-xl,12px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] p-5 space-y-5">
             {/* Visual Template Swatch Picker */}
             <div>
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#4B7BB0] dark:text-[#A8CCF5]">
-                  Quotation Format
+                <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#0F766E] dark:text-[#2DD4BF]">
+                  Format
                 </h2>
-                <span className="text-[11px] font-medium text-[#635B50] dark:text-[#B3A89A]">
+                <span className="text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8]">
                   {activeTemplate.name}
                 </span>
               </div>
@@ -361,7 +358,7 @@ export const QuoteExportView: React.FC = () => {
               <div
                 role="group"
                 aria-label="Filter quotation formats"
-                className="mt-2.5 grid grid-cols-3 gap-1 rounded-lg border border-[#DCD3C6] dark:border-[#635B50] bg-[#EDE7DC] dark:bg-[#37332E] p-0.5 text-[11px]"
+                className="mt-2.5 grid grid-cols-3 gap-1 rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9] dark:bg-[#090D16] p-0.5 text-[11px]"
               >
                 {(
                   [
@@ -374,10 +371,10 @@ export const QuoteExportView: React.FC = () => {
                     key={tab.id}
                     type="button"
                     onClick={() => setTemplateTierFilter(tab.id)}
-                    className={`rounded-lg py-1 font-semibold transition-colors cursor-pointer ${
+                    className={`rounded-[var(--ap-radius-sm,4px)] py-1 font-semibold transition-colors cursor-pointer ${
                       templateTierFilter === tab.id
-                        ? 'bg-[#FAF7F2] dark:bg-[#1C1A18] text-[#191714] dark:text-[#F2EEE7] '
-                        : 'text-[#635B50] dark:text-[#B3A89A] hover:text-[#191714] dark:hover:text-[#F2EEE7]'
+                        ? 'bg-white dark:bg-[#111827] text-[#0F172A] dark:text-[#F8FAFC]'
+                        : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
                     }`}
                   >
                     {tab.label}
@@ -398,23 +395,23 @@ export const QuoteExportView: React.FC = () => {
                       type="button"
                       onClick={() => setSelectedTemplateId(tpl.id)}
                       aria-pressed={selected}
-                      className={`w-full rounded-sm border p-2.5 text-left transition-all cursor-pointer ${
+                      className={`w-full rounded-[var(--ap-radius-md,8px)] border p-2.5 text-left transition-all cursor-pointer ${
                         selected
-                          ? 'border-[#1E3A5F] dark:border-[#EDF2F7] bg-[#EDF2F7]/60 dark:bg-[#162D4A]/30 ring-1 ring-[#1E3A5F]/20 dark:ring-[#EDF2F7]/30'
-                          : 'border-[#DCD3C6] dark:border-[#37332E] bg-[#EDE7DC]/50 dark:bg-[#161412]/40 hover:border-[#C9BFB2] dark:hover:border-[#635B50]'
+                          ? 'border-[#0F766E] dark:border-[#14B8A6] bg-[#F0FDFA] dark:bg-[#134E4A]/40 ring-1 ring-[#0F766E]/20 dark:ring-[#14B8A6]/30'
+                          : 'border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#090D16]/60 hover:border-[#CBD5E1] dark:hover:border-[#334155]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span
-                            className="h-6 w-6 shrink-0 rounded border border-[#DCD3C6] bg-[#1E3A5F] dark:border-[#635B50]"
+                            className="h-6 w-6 shrink-0 rounded-[var(--ap-radius-sm,4px)] border border-[#E2E8F0] bg-[#0F766E] dark:border-[#1F2937]"
                             aria-hidden="true"
                           />
                           <div className="min-w-0">
-                            <p className="truncate text-xs font-semibold text-[#191714] dark:text-[#F2EEE7]">
+                            <p className="truncate text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
                               {tpl.name}
                             </p>
-                            <p className="truncate text-[10px] text-[#635B50] dark:text-[#B3A89A]">
+                            <p className="truncate text-[10px] text-[#64748B] dark:text-[#94A3B8]">
                               {tpl.fontLabel}
                             </p>
                           </div>
@@ -422,15 +419,15 @@ export const QuoteExportView: React.FC = () => {
 
                         <span className="shrink-0">
                           {selected ? (
-                            <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#1E3A5F] text-white">
+                            <span className="inline-flex h-5 w-5 items-center justify-center rounded-[var(--ap-radius-sm,4px)] bg-[#0F766E] text-white dark:bg-[#14B8A6] dark:text-[#090D16]">
                               <Check className="h-3 w-3" aria-hidden="true" />
                             </span>
                           ) : unlocked ? (
-                            <span className="rounded bg-[#EDF2F7] dark:bg-[#101F33]/50 px-1.5 py-0.5 text-[10px] font-medium text-[#162D4A] dark:text-[#A8CCF5]">
+                            <span className="rounded-[var(--ap-radius-sm,4px)] bg-[#F1F5F9] dark:bg-[#1F2937] px-1.5 py-0.5 text-[10px] font-medium text-[#0F766E] dark:text-[#2DD4BF]">
                               {tpl.tier === 'free' ? 'Free' : 'Pro'}
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-0.5 rounded-md bg-[#FFC247]/22 px-1.5 py-0.5 text-[10px] font-bold text-[#7A5100] dark:text-[#FFD67A]">
+                            <span className="inline-flex items-center gap-0.5 rounded-[var(--ap-radius-sm,4px)] bg-[#FFFBEB] dark:bg-[#451A03]/50 px-1.5 py-0.5 text-[10px] font-bold text-[#B45309] dark:text-[#FBBF24]">
                               <Lock className="h-2.5 w-2.5" aria-hidden="true" />
                               Pro
                             </span>
@@ -443,10 +440,10 @@ export const QuoteExportView: React.FC = () => {
               </div>
 
               {!isTemplateUnlocked && (
-                <div className="mt-3 rounded-sm border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/40 p-3 text-xs space-y-2">
-                  <p className="inline-flex items-center gap-1.5 font-medium text-amber-800 dark:text-amber-200">
+                <div className="mt-3 rounded-[var(--ap-radius-md,8px)] border border-[#D97706]/30 dark:border-[#FBBF24]/30 bg-[#FFFBEB] dark:bg-[#451A03]/50 p-3 text-xs space-y-2">
+                  <p className="inline-flex items-center gap-1.5 font-medium text-[#B45309] dark:text-[#FBBF24]">
                     <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    {activeTemplate.name} requires Growth or Enterprise
+                    Requires Growth or Enterprise
                   </p>
                   {vendor && (
                     <button
@@ -456,9 +453,9 @@ export const QuoteExportView: React.FC = () => {
                         setSellerTab('plans');
                         setActiveView('seller_studio');
                       }}
-                      className={`block w-full rounded-xl px-3 py-2 text-center text-[11px] ${AP_SURFACES.btnPrimary}`}
+                      className={`block w-full rounded-[var(--ap-radius-lg,10px)] px-3 py-2 text-center text-[11px] ${AP_SURFACES.btnPrimary}`}
                     >
-                      Upgrade Plan in Seller Studio
+                      Upgrade Plan
                     </button>
                   )}
                 </div>
@@ -466,23 +463,23 @@ export const QuoteExportView: React.FC = () => {
             </div>
 
             {/* Page Format */}
-            <div className="border-t border-[#DCD3C6] dark:border-[#37332E] pt-4">
-              <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#4B7BB0] dark:text-[#A8CCF5]">
-                Page Format
+            <div className="border-t border-[#E2E8F0] dark:border-[#1F2937] pt-4">
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#0F766E] dark:text-[#2DD4BF]">
+                Paper Size
               </h2>
               <div
                 role="group"
                 aria-label="PDF paper size"
-                className="mt-2 grid grid-cols-2 gap-1.5 rounded-lg border border-[#DCD3C6] dark:border-[#635B50] bg-[#F1EBE1] dark:bg-[#37332E] p-1"
+                className="mt-2 grid grid-cols-2 gap-1.5 rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9] dark:bg-[#090D16] p-1"
               >
                 <button
                   type="button"
                   aria-pressed={paperFormat === 'letter'}
                   onClick={() => setPaperFormat('letter')}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`rounded-[var(--ap-radius-sm,4px)] px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     paperFormat === 'letter'
-                      ? 'bg-[#FAF7F2] dark:bg-[#1C1A18] text-[#191714] dark:text-[#F2EEE7] '
-                      : 'text-[#635B50] dark:text-[#B3A89A] hover:text-[#191714] dark:hover:text-[#F2EEE7]'
+                      ? 'bg-white dark:bg-[#111827] text-[#0F172A] dark:text-[#F8FAFC]'
+                      : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
                   }`}
                 >
                   US Letter
@@ -491,10 +488,10 @@ export const QuoteExportView: React.FC = () => {
                   type="button"
                   aria-pressed={paperFormat === 'a4'}
                   onClick={() => setPaperFormat('a4')}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`rounded-[var(--ap-radius-sm,4px)] px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     paperFormat === 'a4'
-                      ? 'bg-[#FAF7F2] dark:bg-[#1C1A18] text-[#191714] dark:text-[#F2EEE7] '
-                      : 'text-[#635B50] dark:text-[#B3A89A] hover:text-[#191714] dark:hover:text-[#F2EEE7]'
+                      ? 'bg-white dark:bg-[#111827] text-[#0F172A] dark:text-[#F8FAFC]'
+                      : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
                   }`}
                 >
                   A4 Metric
@@ -503,87 +500,73 @@ export const QuoteExportView: React.FC = () => {
             </div>
 
             {/* Client Presentation & Quick Presets */}
-            <div className="space-y-3 border-t border-[#DCD3C6] dark:border-[#37332E] pt-4">
-              <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#4B7BB0] dark:text-[#A8CCF5]">
-                Client Presentation
+            <div className="space-y-3 border-t border-[#E2E8F0] dark:border-[#1F2937] pt-4">
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#0F766E] dark:text-[#2DD4BF]">
+                Recipient &amp; Notes
               </h2>
 
               <label className="block">
-                <span className="text-xs font-medium text-[#635B50] dark:text-[#B3A89A]">
-                  Prepared For (Client / Recipient)
+                <span className="text-xs font-medium text-[#475569] dark:text-[#94A3B8]">
+                  Prepared For
                 </span>
                 <input
                   type="text"
                   value={clientRecipientName}
                   onChange={(e) => setClientRecipientName(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#DCD3C6] dark:border-[#635B50] bg-[#EDE7DC] dark:bg-[#37332E] px-3 py-2 text-sm text-[#191714] dark:text-[#F2EEE7] focus:border-[#1E3A5F] focus:bg-[#FAF7F2] dark:focus:bg-[#1C1A18] focus:outline-none"
+                  className="mt-1 w-full rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#090D16] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F8FAFC] focus:border-[#0F766E] dark:focus:border-[#14B8A6] focus:bg-white dark:focus:bg-[#111827] focus:outline-none"
                 />
               </label>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="block">
-                  <span className="text-xs font-medium text-[#635B50] dark:text-[#B3A89A]">
-                    Signature printed name
+                  <span className="text-xs font-medium text-[#475569] dark:text-[#94A3B8]">
+                    Signer Name
                   </span>
                   <input
                     type="text"
                     readOnly
                     value={effectiveRecipientName}
-                    aria-describedby="signature-name-hint"
-                    className="mt-1 h-11 w-full border border-[#DCD3C6] dark:border-[#635B50] bg-[#EDE7DC] dark:bg-[#2A2723] px-3 text-sm text-[#191714] dark:text-[#F2EEE7] focus:border-[#1E3A5F] focus:outline-none"
+                    className="mt-1 h-10 w-full rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9] dark:bg-[#1F2937] px-3 text-sm text-[#0F172A] dark:text-[#F8FAFC] focus:border-[#0F766E] focus:outline-none"
                   />
-                  <span
-                    id="signature-name-hint"
-                    className="mt-1 block text-[10px] leading-relaxed text-[#635B50] dark:text-[#B3A89A]"
-                  >
-                    Filled from the client who requested this quote.
-                  </span>
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-medium text-[#635B50] dark:text-[#B3A89A]">
-                    Signature date
+                  <span className="text-xs font-medium text-[#475569] dark:text-[#94A3B8]">
+                    Signature Date
                   </span>
                   <input
                     type="date"
                     value={signatureDate}
                     onChange={(e) => setSignatureDate(e.target.value)}
-                    aria-describedby="signature-date-hint"
-                    className="mt-1 h-11 w-full border border-[#DCD3C6] dark:border-[#635B50] bg-[#EDE7DC] dark:bg-[#2A2723] px-3 font-mono text-xs text-[#191714] dark:text-[#F2EEE7] focus:border-[#1E3A5F] focus:outline-none"
+                    className="mt-1 h-10 w-full rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#090D16] px-3 font-mono text-xs text-[#0F172A] dark:text-[#F8FAFC] focus:border-[#0F766E] dark:focus:border-[#14B8A6] focus:outline-none"
                   />
-                  <span
-                    id="signature-date-hint"
-                    className="mt-1 block text-[10px] leading-relaxed text-[#635B50] dark:text-[#B3A89A]"
-                  >
-                    Prefilled with today's date.
-                  </span>
                 </label>
               </div>
 
-              <div className="border-t border-[#DCD3C6] dark:border-[#37332E] pt-3">
+              <div className="border-t border-[#E2E8F0] dark:border-[#1F2937] pt-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-[#635B50] dark:text-[#B3A89A]">
+                  <span className="text-xs font-medium text-[#475569] dark:text-[#94A3B8]">
                     Client e-signature
                   </span>
                   {savedSignature && (
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#1E3A5F] dark:text-[#A8CCF5]">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#0F766E] dark:text-[#2DD4BF]">
                       Saved
                     </span>
                   )}
                 </div>
                 {savedSignature && (
-                  <div className="mt-2 flex items-center gap-3 border border-[#DCD3C6] dark:border-[#635B50] bg-[#FAF7F2] p-2 dark:bg-[#1C1A18]">
+                  <div className="mt-2 flex items-center gap-3 rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] p-2 dark:bg-[#090D16]">
                     <img
                       src={savedSignature.imageDataUrl}
                       alt={`Saved e-signature for ${savedSignature.clientName || effectiveRecipientName}`}
                       className="h-10 max-w-[10rem] object-contain object-left"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[11px] font-medium text-[#191714] dark:text-[#F2EEE7]">
+                      <p className="truncate text-[11px] font-medium text-[#0F172A] dark:text-[#F8FAFC]">
                         {savedSignature.clientName || effectiveRecipientName}
                       </p>
-                      <p className="text-[10px] text-[#635B50] dark:text-[#B3A89A]">
-                        Ready to add in one click
+                      <p className="text-[10px] text-[#64748B] dark:text-[#94A3B8]">
+                        Saved signature
                       </p>
                     </div>
                   </div>
@@ -599,12 +582,12 @@ export const QuoteExportView: React.FC = () => {
                       }
                       setIncludeSavedSignature((current) => !current);
                     }}
-                    className="inline-flex h-11 items-center gap-1.5 bg-[#1E3A5F] px-3 text-[11px] font-semibold text-white hover:bg-[#162D4A] cursor-pointer"
+                    className={`inline-flex h-10 items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] px-3 text-[11px] ${AP_SURFACES.btnPrimary}`}
                   >
                     <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
                     {savedSignature
                       ? includeSavedSignature
-                        ? 'Remove from quotation'
+                        ? 'Remove signature'
                         : 'Add e-signature'
                       : 'Create e-signature'}
                   </button>
@@ -616,7 +599,7 @@ export const QuoteExportView: React.FC = () => {
                           signatureTriggerRef.current = event.currentTarget;
                           setSignatureDialogOpen(true);
                         }}
-                        className="h-11 border border-[#DCD3C6] dark:border-[#635B50] px-3 text-[11px] font-medium text-[#4A443C] dark:text-[#DCD3C6] hover:bg-[#EDE7DC] dark:hover:bg-[#37332E] cursor-pointer"
+                        className="h-10 rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] px-3 text-[11px] font-medium text-[#475569] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#1F2937] cursor-pointer"
                       >
                         Replace
                       </button>
@@ -624,7 +607,7 @@ export const QuoteExportView: React.FC = () => {
                         type="button"
                         onClick={handleRemoveSignature}
                         aria-label="Delete saved e-signature"
-                        className="flex h-11 w-11 items-center justify-center border border-[#DCD3C6] dark:border-[#635B50] text-[#635B50] dark:text-[#DCD3C6] hover:bg-[#EDE7DC] dark:hover:bg-[#37332E] cursor-pointer"
+                        className="flex h-10 w-10 items-center justify-center rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] text-[#64748B] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#1F2937] cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -632,16 +615,16 @@ export const QuoteExportView: React.FC = () => {
                   )}
                 </div>
                 {!showSignatureBlock && (
-                  <p className="mt-2 text-[10px] text-[#635B50] dark:text-[#B3A89A]">
-                    Enable the signature block below to place the signature on the quotation.
+                  <p className="mt-2 text-[10px] text-[#64748B] dark:text-[#94A3B8]">
+                    Enable Signature Block below to display it.
                   </p>
                 )}
               </div>
 
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-[#635B50] dark:text-[#B3A89A]">
-                    Client-Facing Cover Note
+                  <span className="text-xs font-medium text-[#475569] dark:text-[#94A3B8]">
+                    Cover Note
                   </span>
                 </div>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -652,10 +635,10 @@ export const QuoteExportView: React.FC = () => {
                         key={preset.id}
                         type="button"
                         onClick={() => setClientCoverNote(preset.text)}
-                        className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-semibold transition-colors cursor-pointer ${
+                        className={`inline-flex items-center gap-1 rounded-[var(--ap-radius-md,8px)] border px-2 py-1 text-[10px] font-semibold transition-colors cursor-pointer ${
                           active
-                            ? 'border-[#1E3A5F] bg-[#1E3A5F] text-white'
-                            : 'border-[#DCD3C6] dark:border-[#635B50] bg-[#EDE7DC] dark:bg-[#37332E] text-[#635B50] dark:text-[#C9BFB2] hover:border-[#C9BFB2] dark:hover:border-[#4A443C]'
+                            ? 'border-[#0F766E] bg-[#0F766E] text-white dark:border-[#14B8A6] dark:bg-[#14B8A6] dark:text-[#090D16]'
+                            : 'border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9] dark:bg-[#090D16] text-[#475569] dark:text-[#94A3B8] hover:border-[#CBD5E1] dark:hover:border-[#334155]'
                         }`}
                       >
                         <FileText className="h-2.5 w-2.5" aria-hidden="true" />
@@ -669,13 +652,13 @@ export const QuoteExportView: React.FC = () => {
                   aria-label="Client-facing cover note"
                   value={clientCoverNote}
                   onChange={(e) => setClientCoverNote(e.target.value)}
-                  placeholder="Optional introductory message for your client..."
-                  className="mt-2 w-full rounded-lg border border-[#DCD3C6] dark:border-[#635B50] bg-[#EDE7DC] dark:bg-[#37332E] px-3 py-2 text-xs leading-relaxed text-[#191714] dark:text-[#F2EEE7] focus:border-[#1E3A5F] focus:bg-[#FAF7F2] dark:focus:bg-[#1C1A18] focus:outline-none"
+                  placeholder="Optional cover note..."
+                  className="mt-2 w-full rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#090D16] px-3 py-2 text-xs leading-relaxed text-[#0F172A] dark:text-[#F8FAFC] focus:border-[#0F766E] dark:focus:border-[#14B8A6] focus:bg-white dark:focus:bg-[#111827] focus:outline-none"
                 />
               </div>
 
               <div>
-                <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
+                <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
                   Payment Instructions
                 </span>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -707,10 +690,10 @@ export const QuoteExportView: React.FC = () => {
                         key={preset.id}
                         type="button"
                         onClick={() => setPaymentInstructions(preset.text)}
-                        className={`rounded-lg border px-2 py-1 text-[10px] font-semibold transition-colors cursor-pointer ${
+                        className={`rounded-[var(--ap-radius-md,8px)] border px-2 py-1 text-[10px] font-semibold transition-colors cursor-pointer ${
                           active
-                            ? 'border-[#1E3A5F] bg-[#1E3A5F] text-white'
-                            : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] text-[#525C6E] dark:text-[#9CA3AF] hover:border-[#1E3A5F]/40'
+                            ? 'border-[#0F766E] bg-[#0F766E] text-white dark:border-[#14B8A6] dark:bg-[#14B8A6] dark:text-[#090D16]'
+                            : 'border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9] dark:bg-[#090D16] text-[#475569] dark:text-[#94A3B8] hover:border-[#0F766E]/40'
                         }`}
                       >
                         {preset.label}
@@ -723,61 +706,61 @@ export const QuoteExportView: React.FC = () => {
                   aria-label="Payment instructions"
                   value={paymentInstructions}
                   onChange={(e) => setPaymentInstructions(e.target.value)}
-                  placeholder="Optional payment & remittance instructions..."
-                  className="mt-2 w-full rounded-lg border border-[#DCD3C6] dark:border-[#635B50] bg-[#EDE7DC] dark:bg-[#37332E] px-3 py-2 text-xs leading-relaxed text-[#191714] dark:text-[#F2EEE7] focus:border-[#1E3A5F] focus:bg-[#FAF7F2] dark:focus:bg-[#1C1A18] focus:outline-none"
+                  placeholder="Optional payment instructions..."
+                  className="mt-2 w-full rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#090D16] px-3 py-2 text-xs leading-relaxed text-[#0F172A] dark:text-[#F8FAFC] focus:border-[#0F766E] dark:focus:border-[#14B8A6] focus:bg-white dark:focus:bg-[#111827] focus:outline-none"
                 />
               </div>
             </div>
 
             {/* Document Sections */}
-            <div className="space-y-2.5 border-t border-[#DCD3C6] dark:border-[#37332E] pt-4 text-xs">
-              <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#4B7BB0] dark:text-[#A8CCF5]">
-                Document Sections
+            <div className="space-y-2.5 border-t border-[#E2E8F0] dark:border-[#1F2937] pt-4 text-xs">
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#0F766E] dark:text-[#2DD4BF]">
+                Sections
               </h2>
 
               <label className="flex items-center justify-between gap-3 py-1 cursor-pointer">
-                <span className="text-[#2E2A25] dark:text-[#DCD3C6]">
-                  Include Client Signature Block
+                <span className="text-[#0F172A] dark:text-[#F8FAFC]">
+                  Signature Block
                 </span>
                 <input
                   type="checkbox"
                   checked={showSignatureBlock}
                   onChange={(e) => setShowSignatureBlock(e.target.checked)}
-                  className="h-4 w-4 accent-[#1E3A5F] cursor-pointer"
+                  className="h-4 w-4 accent-[#0F766E] cursor-pointer"
                 />
               </label>
 
               <label className="flex items-center justify-between gap-3 py-1 cursor-pointer">
-                <span className="text-[#2E2A25] dark:text-[#DCD3C6]">
-                  Include Vendor Notes
+                <span className="text-[#0F172A] dark:text-[#F8FAFC]">
+                  Vendor Notes
                 </span>
                 <input
                   type="checkbox"
                   checked={showVendorNotes}
                   onChange={(e) => setShowVendorNotes(e.target.checked)}
-                  className="h-4 w-4 accent-[#1E3A5F] cursor-pointer"
+                  className="h-4 w-4 accent-[#0F766E] cursor-pointer"
                 />
               </label>
 
               <label className="flex items-center justify-between gap-3 py-1 cursor-pointer">
-                <span className="text-[#2E2A25] dark:text-[#DCD3C6]">
-                  Show Catalog Rate Savings
+                <span className="text-[#0F172A] dark:text-[#F8FAFC]">
+                  Catalog Rate Savings
                 </span>
                 <input
                   type="checkbox"
                   checked={showCatalogDiscounts}
                   onChange={(e) => setShowCatalogDiscounts(e.target.checked)}
-                  className="h-4 w-4 accent-[#1E3A5F] cursor-pointer"
+                  className="h-4 w-4 accent-[#0F766E] cursor-pointer"
                 />
               </label>
             </div>
 
             {/* Export Actions */}
-            <div className="space-y-2.5 border-t border-[#DCD3C6] dark:border-[#37332E] pt-5">
+            <div className="space-y-2.5 border-t border-[#E2E8F0] dark:border-[#1F2937] pt-5">
               <button
                 type="button"
                 onClick={handleDownloadPdf}
-                className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs ${AP_SURFACES.btnPrimary}`}
+                className={`flex w-full items-center justify-center gap-2 rounded-[var(--ap-radius-lg,10px)] px-4 py-2.5 text-xs ${AP_SURFACES.btnPrimary}`}
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 Download {paperFormat === 'a4' ? 'A4' : 'Letter'} PDF
@@ -786,10 +769,10 @@ export const QuoteExportView: React.FC = () => {
               <button
                 type="button"
                 onClick={handleBrowserPrint}
-                className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#DCD3C6] dark:border-[#635B50] bg-[#EDE7DC] dark:bg-[#37332E] px-4 py-2.5 text-xs font-medium text-[#2E2A25] dark:text-[#DCD3C6] transition-colors hover:bg-[#F1EBE1] dark:hover:bg-[#635B50] cursor-pointer"
+                className="flex w-full items-center justify-center gap-2 rounded-[var(--ap-radius-lg,10px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9] dark:bg-[#1F2937] px-4 py-2.5 text-xs font-medium text-[#0F172A] dark:text-[#F8FAFC] transition-colors hover:bg-[#E2E8F0] dark:hover:bg-[#334155] cursor-pointer"
               >
                 <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-                Print via Browser Dialog
+                Print
               </button>
             </div>
           </div>

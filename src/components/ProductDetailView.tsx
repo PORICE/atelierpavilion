@@ -66,12 +66,14 @@ export const ProductDetailView: React.FC = () => {
   const [duration, setDuration] = useState<RentalDuration>(
     () => bagEntry?.duration ?? '1-day'
   );
+  const [showFullDesc, setShowFullDesc] = useState(false);
   const wishlisted = product ? wishlistIds.includes(product.id) : false;
 
   useEffect(() => {
     if (product) {
       setQuantity(product.minOrderQty);
       setDuration(bagEntry?.duration ?? '1-day');
+      setShowFullDesc(false);
     }
   }, [product?.id]);
 
@@ -97,13 +99,13 @@ export const ProductDetailView: React.FC = () => {
   if (!product) {
     return (
       <div className="mx-auto max-w-[1200px] px-6 py-16 text-center">
-        <h1 className="text-3xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
+        <h1 className="text-3xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
           Product not found
         </h1>
         <button
           type="button"
           onClick={() => setActiveView('catalog')}
-          className={`mt-5 rounded-xl px-5 py-2.5 text-xs ${AP_SURFACES.btnPrimary}`}
+          className={`mt-5 rounded-[var(--ap-radius-md,8px)] px-5 py-2.5 text-xs ${AP_SURFACES.btnPrimary}`}
         >
           Back to Catalog
         </button>
@@ -145,25 +147,25 @@ export const ProductDetailView: React.FC = () => {
         {/* Breadcrumb Navigation */}
         <nav
           aria-label="Breadcrumb"
-          className="flex flex-wrap items-center justify-between gap-4 border-b border-[#CBD2DE] dark:border-[#272B36] pb-4 text-xs text-[#525C6E] dark:text-[#9CA3AF]"
+          className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2E8F0] dark:border-[#1F2937] pb-4 text-xs text-[#64748B] dark:text-[#94A3B8]"
         >
           <div className="flex items-center gap-2 overflow-x-auto whitespace-nowrap">
             <button
               type="button"
               onClick={() => setActiveView('catalog')}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] px-3 py-1.5 font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:border-[#1E3A5F] hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] px-3 py-1.5 font-semibold text-[#0F172A] dark:text-[#F8FAFC] hover:border-[#0F766E] hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              Back to marketplace
+              Catalog
             </button>
             <span
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${catToken.badgeClass}`}
+              className={`inline-flex items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] border px-2.5 py-1 text-[11px] font-semibold ${catToken.badgeClass}`}
             >
               <CategoryIcon className="h-3.5 w-3.5" aria-hidden="true" />
               {product.category}
             </span>
             <span aria-hidden="true">/</span>
-            <span className="truncate font-semibold text-[#20232B] dark:text-[#F4F5F7]">
+            <span className="truncate font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
               {product.name}
             </span>
           </div>
@@ -178,13 +180,13 @@ export const ProductDetailView: React.FC = () => {
                       product.id
                     )}`
                   );
-                  showToast('Link copied to clipboard');
+                  showToast('Link copied');
                 } catch {
                   /* ignore */
                 }
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] px-2.5 py-1.5 font-mono text-[11px] font-medium text-[#20232B] dark:text-[#F4F5F7] hover:border-[#1E3A5F] hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] transition-colors cursor-pointer"
-              title="Copy link to this item"
+              className="inline-flex items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] px-2.5 py-1.5 font-mono text-[11px] font-medium text-[#0F172A] dark:text-[#F8FAFC] hover:border-[#0F766E] hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors cursor-pointer"
+              title="Copy link"
             >
               <Copy className="h-3 w-3" aria-hidden="true" />
               Copy link
@@ -197,7 +199,7 @@ export const ProductDetailView: React.FC = () => {
               )}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E3A5F]/35 bg-[#1E3A5F]/10 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#162D4A] dark:text-[#A8CCF5] hover:bg-[#1E3A5F]/18 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-[var(--ap-radius-md,8px)] border border-[#0F766E]/35 bg-[#F0FDFA] dark:bg-[#134E4A]/35 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#0F766E] dark:text-[#2DD4BF] hover:bg-[#0F766E]/15 transition-colors cursor-pointer"
               title="Share on WhatsApp"
             >
               <Share2 className="h-3 w-3" aria-hidden="true" />
@@ -210,7 +212,7 @@ export const ProductDetailView: React.FC = () => {
         <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Left: Visual Showcase */}
           <div className="lg:col-span-7 space-y-5">
-            <div className={`group relative aspect-[4/3] overflow-hidden ${AP_SURFACES.card} bg-[#F3F0EA] dark:bg-[#111318]`}>
+            <div className={`group relative aspect-[4/3] overflow-hidden ${AP_SURFACES.card} bg-[#F1F5F9] dark:bg-[#090D16]`}>
               <ProductVisual
                 imageUrl={product.imageUrl}
                 visualPreset={product.visualPreset}
@@ -223,33 +225,33 @@ export const ProductDetailView: React.FC = () => {
             </div>
 
             {/* Technical & Logistics Notes */}
-            <div className={`${AP_SURFACES.card} p-6`}>
-              <h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#1E3A5F] dark:text-[#A8CCF5]">
-                Specifications &amp; Fulfillment
+            <div className={`${AP_SURFACES.card} p-5 sm:p-6`}>
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#0F766E] dark:text-[#2DD4BF]">
+                Specs
               </h2>
-              <dl className="mt-4 grid grid-cols-2 gap-4 text-xs sm:grid-cols-4">
-                <div className="rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] p-3">
-                  <dt className="text-[#525C6E] dark:text-[#9CA3AF]">Location</dt>
-                  <dd className="mt-1 inline-flex items-center gap-1 font-semibold text-[#20232B] dark:text-[#F4F5F7]">
-                    <MapPin className="h-3.5 w-3.5 text-[#1E3A5F] dark:text-[#A8CCF5]" aria-hidden="true" />
+              <dl className="mt-3.5 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+                <div className="rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9] dark:bg-[#090D16] p-3">
+                  <dt className="text-[#64748B] dark:text-[#94A3B8]">Location</dt>
+                  <dd className="mt-1 inline-flex items-center gap-1 font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                    <MapPin className="h-3.5 w-3.5 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
                     {vendor?.city ?? 'Nairobi'}
                   </dd>
                 </div>
-                <div className="rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] p-3">
-                  <dt className="text-[#525C6E] dark:text-[#9CA3AF]">Dimensions</dt>
-                  <dd className="mt-1 font-semibold text-[#20232B] dark:text-[#F4F5F7]">
+                <div className="rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9] dark:bg-[#090D16] p-3">
+                  <dt className="text-[#64748B] dark:text-[#94A3B8]">Dimensions</dt>
+                  <dd className="mt-1 font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
                     {product.dimensions}
                   </dd>
                 </div>
-                <div className="rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] p-3">
-                  <dt className="text-[#525C6E] dark:text-[#9CA3AF]">Material</dt>
-                  <dd className="mt-1 font-semibold text-[#20232B] dark:text-[#F4F5F7]">
+                <div className="rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9] dark:bg-[#090D16] p-3">
+                  <dt className="text-[#64748B] dark:text-[#94A3B8]">Material</dt>
+                  <dd className="mt-1 font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
                     {product.material}
                   </dd>
                 </div>
-                <div className="rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] p-3">
-                  <dt className="text-[#525C6E] dark:text-[#9CA3AF]">Minimum Order</dt>
-                  <dd className="mt-1 font-mono font-semibold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
+                <div className="rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9] dark:bg-[#090D16] p-3">
+                  <dt className="text-[#64748B] dark:text-[#94A3B8]">Min Order</dt>
+                  <dd className="mt-1 font-mono font-semibold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
                     {product.minOrderQty}{' '}
                     {product.minOrderQty === 1 ? 'unit' : 'units'}
                   </dd>
@@ -262,23 +264,22 @@ export const ProductDetailView: React.FC = () => {
           <div className="lg:col-span-5">
             <div className={`${AP_SURFACES.card} p-6 sm:p-7 space-y-5`}>
               <div>
-                <div className="flex flex-wrap items-center gap-2 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
-                  <span className={`inline-flex h-6 w-6 items-center justify-center rounded-lg ${catToken.iconBoxClass}`}>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[#64748B] dark:text-[#94A3B8]">
+                  <span className={`inline-flex h-6 w-6 items-center justify-center rounded-[var(--ap-radius-sm,4px)] ${catToken.iconBoxClass}`}>
                     <CategoryIcon className="h-3.5 w-3.5" aria-hidden="true" />
                   </span>
-                  <span className="font-semibold text-[#20232B] dark:text-[#F4F5F7]">
+                  <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
                     {catToken.shortLabel}
                   </span>
                   <span aria-hidden="true">·</span>
-                  <span>by </span>
                   {vendor ? (
                     <button
                       type="button"
                       onClick={() => openVendorProfile(vendor.id)}
-                      className="inline-flex items-center gap-1 font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] hover:underline underline-offset-4 cursor-pointer"
+                      className="inline-flex items-center gap-1 font-semibold text-[#0F766E] dark:text-[#2DD4BF] hover:underline underline-offset-4 cursor-pointer"
                     >
                       {vendor.kycStatus === 'verified' && (
-                        <span className="inline-flex items-center gap-0.5 rounded-md bg-[#1E3A5F]/12 px-1.5 py-0.5 text-[10px] font-semibold text-[#162D4A] dark:text-[#A8CCF5]">
+                        <span className="inline-flex items-center gap-0.5 rounded-[var(--ap-radius-sm,4px)] bg-[#F0FDFA] dark:bg-[#134E4A]/40 px-1.5 py-0.5 text-[10px] font-semibold text-[#0F766E] dark:text-[#2DD4BF]">
                           <BadgeCheck className="h-3 w-3" aria-hidden="true" />
                           Verified
                         </span>
@@ -286,36 +287,52 @@ export const ProductDetailView: React.FC = () => {
                       {vendor.name}
                     </button>
                   ) : (
-                    <span className="font-semibold text-[#20232B] dark:text-[#F4F5F7]">
+                    <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
                       Partner Supplier
                     </span>
                   )}
                 </div>
 
-                <h1 className="mt-3 text-2xl sm:text-3xl font-bold tracking-tight leading-tight text-[#20232B] dark:text-[#F4F5F7] text-balance">
+                <h1 className="mt-3 text-2xl sm:text-3xl font-bold tracking-tight leading-tight text-[#0F172A] dark:text-[#F8FAFC] text-balance">
                   {product.name}
                 </h1>
 
-                <p className="mt-2.5 text-sm leading-relaxed text-[#525C6E] dark:text-[#9CA3AF]">
-                  {product.description}
-                </p>
+                {product.description && (
+                  <div className="mt-2">
+                    <p
+                      className={`text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8] ${
+                        showFullDesc ? '' : 'line-clamp-2'
+                      }`}
+                    >
+                      {product.description}
+                    </p>
+                    {product.description.length > 110 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowFullDesc((v) => !v)}
+                        className="mt-1 text-xs font-semibold text-[#0F766E] dark:text-[#2DD4BF] hover:underline cursor-pointer"
+                      >
+                        {showFullDesc ? 'Less' : 'More'}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Inline Event Date Checker */}
-              <div className="rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] p-4 space-y-3">
+              <div className="rounded-[var(--ap-radius-lg,10px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9] dark:bg-[#090D16] p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#20232B] dark:text-[#F4F5F7]">
-                    <Calendar className="h-3.5 w-3.5 text-[#1E3A5F] dark:text-[#A8CCF5]" aria-hidden="true" />
-                    Check Dates ({rentalDays}{' '}
-                    {rentalDays === 1 ? 'day' : 'days'})
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#0F172A] dark:text-[#F8FAFC]">
+                    <Calendar className="h-3.5 w-3.5 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
+                    Dates ({rentalDays}d)
                   </span>
                   <span
-                    className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
+                    className={`inline-flex items-center gap-1 rounded-[var(--ap-radius-sm,4px)] px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
                       available === 0
-                        ? 'bg-[#F05252]/12 text-[#B42318] dark:text-[#FCA5A5]'
+                        ? 'bg-[#FEF2F2] text-[#DC2626] dark:bg-[#450A0A]/60 dark:text-[#F87171]'
                         : available < product.minOrderQty
-                          ? 'bg-[#FFC247]/22 text-[#7A5100] dark:text-[#FFD67A]'
-                          : 'bg-[#1E3A5F]/12 text-[#162D4A] dark:text-[#A8CCF5]'
+                          ? 'bg-[#FFFBEB] text-[#B45309] dark:bg-[#451A03]/50 dark:text-[#FBBF24]'
+                          : 'bg-[#ECFDF5] text-[#059669] dark:bg-[#064E3B]/50 dark:text-[#34D399]'
                     }`}
                   >
                     {available === 0 ? (
@@ -323,13 +340,13 @@ export const ProductDetailView: React.FC = () => {
                     ) : (
                       <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                     )}
-                    {available} of {product.stockQty} avail
+                    {available}/{product.stockQty} avail
                   </span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5">
                   <label className="block">
-                    <span className="text-[11px] font-medium text-[#525C6E] dark:text-[#9CA3AF]">
+                    <span className="text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8]">
                       Load-In
                     </span>
                     <input
@@ -338,11 +355,11 @@ export const ProductDetailView: React.FC = () => {
                       onChange={(e) =>
                         updateEventContext({ startDate: e.target.value })
                       }
-                      className="mt-1 w-full rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] px-2.5 py-1.5 font-mono text-xs text-[#20232B] dark:text-[#F4F5F7] tabular-nums focus:border-[#1E3A5F] focus:outline-none"
+                      className="mt-1 w-full rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] px-2.5 py-1.5 font-mono text-xs text-[#0F172A] dark:text-[#F8FAFC] tabular-nums focus:border-[#0F766E] focus:outline-none"
                     />
                   </label>
                   <label className="block">
-                    <span className="text-[11px] font-medium text-[#525C6E] dark:text-[#9CA3AF]">
+                    <span className="text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8]">
                       Pickup
                     </span>
                     <input
@@ -352,19 +369,19 @@ export const ProductDetailView: React.FC = () => {
                       onChange={(e) =>
                         updateEventContext({ endDate: e.target.value })
                       }
-                      className="mt-1 w-full rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] px-2.5 py-1.5 font-mono text-xs text-[#20232B] dark:text-[#F4F5F7] tabular-nums focus:border-[#1E3A5F] focus:outline-none"
+                      className="mt-1 w-full rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] px-2.5 py-1.5 font-mono text-xs text-[#0F172A] dark:text-[#F8FAFC] tabular-nums focus:border-[#0F766E] focus:outline-none"
                     />
                   </label>
                 </div>
 
-                <div className="h-2 w-full overflow-hidden rounded-full bg-[#CBD2DE] dark:bg-[#272B36]">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0] dark:bg-[#1F2937]">
                   <div
                     className={`h-full rounded-full transition-all ${
                       available === 0
-                        ? 'bg-[#F05252]'
+                        ? 'bg-[#DC2626]'
                         : available < product.minOrderQty
-                          ? 'bg-[#FFC247]'
-                          : 'bg-[#1E3A5F]'
+                          ? 'bg-[#D97706]'
+                          : 'bg-[#0F766E]'
                     }`}
                     style={{
                       width: `${Math.min(
@@ -379,10 +396,10 @@ export const ProductDetailView: React.FC = () => {
               {/* Rental Duration Selector with Savings */}
               <div>
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
-                    Package Tier
+                  <span className="font-semibold text-[#64748B] dark:text-[#94A3B8]">
+                    Tier
                   </span>
-                  <span className="font-mono font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
+                  <span className="font-mono font-bold text-[#0F766E] dark:text-[#2DD4BF] tabular-nums">
                     {formatCurrency(unitPackagePrice)} / {durationMeta.unitLabel}
                   </span>
                 </div>
@@ -407,30 +424,30 @@ export const ProductDetailView: React.FC = () => {
                         type="button"
                         aria-pressed={active}
                         onClick={() => handleDurationChange(opt.id)}
-                        className={`rounded-xl border p-2.5 text-left transition-all cursor-pointer ${
+                        className={`rounded-[var(--ap-radius-md,8px)] border p-2.5 text-left transition-all cursor-pointer ${
                           active
-                            ? 'border-[#1E3A5F] dark:border-[#A8CCF5] bg-[#1E3A5F]/8 dark:bg-[#1E3A5F]/20 ring-1 ring-[#1E3A5F]/25'
-                            : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] hover:border-[#1E3A5F]/40'
+                            ? 'border-[#0F766E] dark:border-[#2DD4BF] bg-[#F0FDFA] dark:bg-[#134E4A]/35 ring-1 ring-[#0F766E]/20'
+                            : 'border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9] dark:bg-[#090D16] hover:border-[#0F766E]/40'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-1">
-                          <span className="text-xs font-bold text-[#20232B] dark:text-[#F4F5F7]">
+                          <span className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                             {opt.label}
                           </span>
-                          <span className="text-[10px] font-mono text-[#525C6E] dark:text-[#9CA3AF]">
+                          <span className="text-[10px] font-mono text-[#64748B] dark:text-[#94A3B8]">
                             {opt.shortLabel}
                           </span>
                         </div>
-                        <p className="mt-1 font-mono text-[11px] font-bold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
+                        <p className="mt-1 font-mono text-[11px] font-bold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
                           {formatCurrency(tierPrice)} / {getDurationMeta(opt.id).unitLabel}
                         </p>
                         {savingsPct > 0 ? (
-                          <p className="mt-0.5 text-[10px] font-bold text-[#162D4A] dark:text-[#A8CCF5]">
+                          <p className="mt-0.5 text-[10px] font-bold text-[#059669] dark:text-[#34D399]">
                             Save {savingsPct}%
                           </p>
                         ) : (
-                          <p className="mt-0.5 text-[10px] text-[#525C6E] dark:text-[#9CA3AF]">
-                            Base daily
+                          <p className="mt-0.5 text-[10px] text-[#64748B] dark:text-[#94A3B8]">
+                            Daily
                           </p>
                         )}
                       </button>
@@ -439,41 +456,40 @@ export const ProductDetailView: React.FC = () => {
                 </div>
 
                 {duration !== recommendedDuration && (
-                  <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-[#1E3A5F]/25 bg-[#1E3A5F]/8 px-3 py-2 text-[11px] text-[#162D4A] dark:text-[#A8CCF5]">
+                  <div className="mt-2.5 flex items-center justify-between gap-2 rounded-[var(--ap-radius-md,8px)] border border-[#0F766E]/25 bg-[#F0FDFA] dark:bg-[#134E4A]/35 px-3 py-2 text-[11px] text-[#0F766E] dark:text-[#2DD4BF]">
                     <span>
-                      Your dates span {rentalDays} days (
-                      {getDurationMeta(recommendedDuration).label} tier fits best).
+                      Use {getDurationMeta(recommendedDuration).label} ({rentalDays}d)
                     </span>
                     <button
                       type="button"
                       onClick={() => handleDurationChange(recommendedDuration)}
                       className="font-bold underline underline-offset-2 shrink-0 cursor-pointer"
                     >
-                      Use {getDurationMeta(recommendedDuration).label}
+                      Apply
                     </button>
                   </div>
                 )}
               </div>
 
               {/* Quantity + Line Estimate */}
-              <div className="flex items-center justify-between gap-4 border-t border-[#CBD2DE] dark:border-[#272B36] pt-4">
+              <div className="flex items-center justify-between gap-4 border-t border-[#E2E8F0] dark:border-[#1F2937] pt-4">
                 <div>
-                  <p className="text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">
-                    Line Estimate ({durationMeta.label})
+                  <p className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
+                    Estimate ({durationMeta.label})
                   </p>
-                  <p className="font-mono text-2xl sm:text-3xl font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
+                  <p className="font-mono text-2xl sm:text-3xl font-bold text-[#0F766E] dark:text-[#2DD4BF] tabular-nums">
                     {formatCurrency(unitPackagePrice * quantity)}
                   </p>
                 </div>
 
-                <div className="flex items-center rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318]">
+                <div className="flex items-center rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9] dark:bg-[#090D16]">
                   <button
                     type="button"
                     aria-label="Decrease quantity"
                     onClick={() =>
                       setQuantity((q) => Math.max(product.minOrderQty, q - 1))
                     }
-                    className="flex h-10 w-10 items-center justify-center rounded-l-xl text-[#20232B] dark:text-[#F4F5F7] hover:bg-[#CBD2DE] dark:hover:bg-[#272B36] cursor-pointer"
+                    className="flex h-10 w-10 items-center justify-center rounded-l-[var(--ap-radius-md,8px)] text-[#0F172A] dark:text-[#F8FAFC] hover:bg-[#E2E8F0] dark:hover:bg-[#1F2937] cursor-pointer"
                   >
                     <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -487,13 +503,13 @@ export const ProductDetailView: React.FC = () => {
                         Math.max(product.minOrderQty, Number(e.target.value) || 1)
                       )
                     }
-                    className="h-10 w-14 bg-transparent text-center font-mono text-sm font-bold text-[#20232B] dark:text-[#F4F5F7] tabular-nums focus:outline-none"
+                    className="h-10 w-14 bg-transparent text-center font-mono text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums focus:outline-none"
                   />
                   <button
                     type="button"
                     aria-label="Increase quantity"
                     onClick={() => setQuantity((q) => q + 1)}
-                    className="flex h-10 w-10 items-center justify-center rounded-r-xl text-[#20232B] dark:text-[#F4F5F7] hover:bg-[#CBD2DE] dark:hover:bg-[#272B36] cursor-pointer"
+                    className="flex h-10 w-10 items-center justify-center rounded-r-[var(--ap-radius-md,8px)] text-[#0F172A] dark:text-[#F8FAFC] hover:bg-[#E2E8F0] dark:hover:bg-[#1F2937] cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -501,7 +517,7 @@ export const ProductDetailView: React.FC = () => {
               </div>
 
               {capacityHint && (
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-3 py-2 text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
+                <div className="flex items-center justify-between gap-2 rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9] dark:bg-[#090D16] px-3 py-2 text-[11px] text-[#475569] dark:text-[#94A3B8]">
                   <span>{capacityHint.label}</span>
                   <button
                     type="button"
@@ -512,7 +528,7 @@ export const ProductDetailView: React.FC = () => {
                           : capacityHint.recommendedQty
                       )
                     }
-                    className="font-bold text-[#1E3A5F] dark:text-[#A8CCF5] underline underline-offset-2 shrink-0 cursor-pointer"
+                    className="font-bold text-[#0F766E] dark:text-[#2DD4BF] underline underline-offset-2 shrink-0 cursor-pointer"
                   >
                     Use{' '}
                     {available > 0
@@ -523,17 +539,17 @@ export const ProductDetailView: React.FC = () => {
               )}
 
               {exceedsAvailable && (
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-[#FFC247]/55 bg-[#FFC247]/18 px-3 py-2 text-[11px] font-medium text-[#7A5100] dark:text-[#FFD67A]">
+                <div className="flex items-center justify-between gap-2 rounded-[var(--ap-radius-md,8px)] border border-[#D97706]/35 bg-[#FFFBEB] dark:bg-[#451A03]/45 px-3 py-2 text-[11px] font-medium text-[#B45309] dark:text-[#FBBF24]">
                   <span className="inline-flex items-center gap-1.5">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    Only {available} units available on these dates.
+                    Only {available} avail
                   </span>
                   <button
                     type="button"
                     onClick={() => setQuantity(available)}
                     className="font-bold underline underline-offset-2 shrink-0 cursor-pointer"
                   >
-                    Cap to {available}
+                    Cap {available}
                   </button>
                 </div>
               )}
@@ -546,22 +562,22 @@ export const ProductDetailView: React.FC = () => {
                     addToBag(product.id, quantity, duration);
                     openQuoteBagDrawer();
                   }}
-                  className={`flex-1 rounded-xl px-5 py-3 text-sm ${AP_SURFACES.btnPrimary} disabled:cursor-not-allowed disabled:bg-[#CBD2DE] disabled:text-[#525C6E] disabled:shadow-none dark:disabled:bg-[#272B36] dark:disabled:text-[#9CA3AF]`}
+                  className={`flex-1 rounded-[var(--ap-radius-md,8px)] px-5 py-3 text-sm ${AP_SURFACES.btnPrimary} disabled:cursor-not-allowed disabled:bg-[#E2E8F0] disabled:text-[#64748B] disabled:shadow-none dark:disabled:bg-[#1F2937] dark:disabled:text-[#94A3B8]`}
                 >
                   {available === 0
-                    ? 'Booked Out on Selected Dates'
+                    ? 'Booked Out'
                     : bagEntry
-                      ? 'Add More to Quote Bag'
+                      ? 'Add More'
                       : 'Add to Quote Bag'}
                 </button>
 
                 <button
                   type="button"
                   onClick={toggleWishlist}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors cursor-pointer ${
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-[var(--ap-radius-md,8px)] border px-4 py-3 text-sm font-semibold transition-colors cursor-pointer ${
                     wishlisted
-                      ? 'border-[#F05252] bg-[#F05252]/10 text-[#B42318] dark:text-[#FCA5A5]'
-                      : 'border-[#F05252]/45 bg-[#FAF7F2] dark:bg-[#181B22] text-[#B42318] dark:text-[#FCA5A5] hover:bg-[#F05252]/10'
+                      ? 'border-[#DC2626] bg-[#FEF2F2] text-[#DC2626] dark:bg-[#450A0A]/50 dark:text-[#F87171]'
+                      : 'border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] text-[#475569] dark:text-[#94A3B8] hover:border-[#DC2626] hover:text-[#DC2626]'
                   }`}
                 >
                   <Heart
@@ -572,18 +588,8 @@ export const ProductDetailView: React.FC = () => {
                 </button>
               </div>
 
-              <div className="hidden lg:flex items-center justify-between gap-2 text-xs">
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
-                  <span>{vendor?.city ?? 'Nairobi'}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>1% Ata service fee</span>
-                </div>
-              </div>
-
-              <p className="text-[11px] leading-relaxed text-[#525C6E] dark:text-[#9CA3AF]">
-                Fulfilled by {vendor?.name ?? 'supplier'}. Final quotation includes
-                supplier delivery/setup plus a 1% Ata service charge. Direct supplier
-                contacts unlock upon booking confirmation.
+              <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                +1% Ata fee · Contacts unlock on booking
               </p>
             </div>
           </div>
@@ -591,17 +597,17 @@ export const ProductDetailView: React.FC = () => {
 
         {/* More from this supplier */}
         {relatedByVendor.length > 0 && vendor && (
-          <section className="mt-14 border-t border-[#CBD2DE] dark:border-[#272B36] pt-10">
+          <section className="mt-14 border-t border-[#E2E8F0] dark:border-[#1F2937] pt-10">
             <div className="flex items-baseline justify-between gap-4">
-              <h2 className="text-2xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
-                You may also like
+              <h2 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+                Related Items
               </h2>
               <button
                 type="button"
                 onClick={() => openVendorProfile(vendor.id)}
-                className="text-xs font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] hover:underline underline-offset-4 cursor-pointer"
+                className="text-xs font-semibold text-[#0F766E] dark:text-[#2DD4BF] hover:underline underline-offset-4 cursor-pointer"
               >
-                View all from {vendor.name}
+                More from {vendor.name}
               </button>
             </div>
 
@@ -617,7 +623,7 @@ export const ProductDetailView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => openProductPage(rel.id)}
-                      className="aspect-[4/3] w-full text-left cursor-pointer bg-[#F3F0EA] dark:bg-[#111318]"
+                      className="aspect-[4/3] w-full text-left cursor-pointer bg-[#F1F5F9] dark:bg-[#090D16]"
                     >
                       <ProductVisual
                         imageUrl={rel.imageUrl}
@@ -629,31 +635,22 @@ export const ProductDetailView: React.FC = () => {
                       />
                     </button>
                     <div className="p-4">
-                      <div className="flex items-center gap-2 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
-                        <span className={`inline-flex h-5 w-5 items-center justify-center rounded-md ${relCat.iconBoxClass}`}>
+                      <div className="flex items-center gap-2 text-xs text-[#64748B] dark:text-[#94A3B8]">
+                        <span className={`inline-flex h-5 w-5 items-center justify-center rounded-[var(--ap-radius-sm,4px)] ${relCat.iconBoxClass}`}>
                           <RelIcon className="h-3 w-3" aria-hidden="true" />
                         </span>
-                        <span className="truncate">
-                          {relCat.shortLabel} · by{' '}
-                          <button
-                            type="button"
-                            onClick={() => openVendorProfile(vendor.id)}
-                            className="font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] hover:underline underline-offset-4 cursor-pointer"
-                          >
-                            {vendor.name}
-                          </button>
-                        </span>
+                        <span className="truncate">{relCat.shortLabel}</span>
                       </div>
                       <button
                         type="button"
                         onClick={() => openProductPage(rel.id)}
-                        className="mt-1.5 text-left text-base font-bold text-[#20232B] dark:text-[#F4F5F7] hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] cursor-pointer"
+                        className="mt-1.5 text-left text-base font-bold text-[#0F172A] dark:text-[#F8FAFC] hover:text-[#0F766E] dark:hover:text-[#2DD4BF] cursor-pointer"
                       >
                         {rel.name}
                       </button>
-                      <p className="mt-2 font-mono text-sm font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
+                      <p className="mt-2 font-mono text-sm font-bold text-[#0F766E] dark:text-[#2DD4BF] tabular-nums">
                         {formatCurrency(rel.dailyRate)}{' '}
-                        <span className="font-sans text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">
+                        <span className="font-sans text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
                           / day
                         </span>
                       </p>
@@ -667,12 +664,12 @@ export const ProductDetailView: React.FC = () => {
       </div>
 
       {/* Sticky mobile CTA */}
-      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] px-4 py-3 flex items-center justify-between gap-3">
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] px-4 py-3 flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] text-[#525C6E] dark:text-[#9CA3AF] truncate">
+          <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] truncate">
             {durationMeta.label} · {quantity} units
           </p>
-          <p className="font-mono text-base font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
+          <p className="font-mono text-base font-bold text-[#0F766E] dark:text-[#2DD4BF] tabular-nums">
             {formatCurrency(unitPackagePrice * quantity)}
           </p>
         </div>
@@ -681,10 +678,10 @@ export const ProductDetailView: React.FC = () => {
             type="button"
             onClick={toggleWishlist}
             aria-label={wishlisted ? 'Remove from saved' : 'Save item'}
-            className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
+            className={`flex h-10 w-10 items-center justify-center rounded-[var(--ap-radius-md,8px)] border transition-colors cursor-pointer ${
               wishlisted
-                ? 'border-[#F05252] bg-[#F05252]/12 text-[#D63838] dark:text-[#FCA5A5]'
-                : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] text-[#525C6E] dark:text-[#9CA3AF]'
+                ? 'border-[#DC2626] bg-[#FEF2F2] text-[#DC2626] dark:bg-[#450A0A]/50 dark:text-[#F87171]'
+                : 'border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] text-[#64748B] dark:text-[#94A3B8]'
             }`}
           >
             <Heart className={`h-4 w-4 ${wishlisted ? 'fill-current' : ''}`} aria-hidden="true" />
@@ -696,7 +693,7 @@ export const ProductDetailView: React.FC = () => {
               addToBag(product.id, quantity, duration);
               openQuoteBagDrawer();
             }}
-            className={`rounded-xl px-5 py-2.5 text-sm ${AP_SURFACES.btnPrimary} disabled:cursor-not-allowed disabled:bg-[#CBD2DE] disabled:text-[#525C6E] disabled:shadow-none dark:disabled:bg-[#272B36] dark:disabled:text-[#9CA3AF]`}
+            className={`rounded-[var(--ap-radius-md,8px)] px-5 py-2.5 text-sm ${AP_SURFACES.btnPrimary} disabled:cursor-not-allowed disabled:bg-[#E2E8F0] disabled:text-[#64748B] disabled:shadow-none dark:disabled:bg-[#1F2937] dark:disabled:text-[#94A3B8]`}
           >
             {available === 0
               ? 'Booked Out'

@@ -12,7 +12,7 @@ interface ESignatureDialogProps {
 
 type SignatureMode = 'draw' | 'type';
 
-const SIGNATURE_INK = '#1E3A5F';
+const SIGNATURE_INK = '#0F766E';
 
 export const ESignatureDialog: React.FC<ESignatureDialogProps> = ({
   isOpen,
@@ -115,18 +115,18 @@ export const ESignatureDialog: React.FC<ESignatureDialogProps> = ({
     context.fillStyle = SIGNATURE_INK;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    context.font = 'italic 112px "Cormorant Garamond", Georgia, serif';
+    context.font = 'italic 104px "Geist", Georgia, serif';
     context.fillText(typedName.trim(), canvas.width / 2, canvas.height / 2, canvas.width - 48);
     return canvas.toDataURL('image/png');
   };
 
   const handleSave = async () => {
     if (mode === 'draw' && !hasStroke) {
-      setError('Draw your signature or switch to a typed signature.');
+      setError('Draw or type your signature.');
       return;
     }
     if (mode === 'type' && !typedName.trim()) {
-      setError('Enter the name to use as your typed signature.');
+      setError('Enter your name.');
       return;
     }
 
@@ -136,7 +136,7 @@ export const ESignatureDialog: React.FC<ESignatureDialogProps> = ({
         : await buildTypedSignature();
 
     if (!imageDataUrl) {
-      setError('The signature could not be saved. Try again.');
+      setError('Could not save signature.');
       return;
     }
     onSave(imageDataUrl);
@@ -156,28 +156,28 @@ export const ESignatureDialog: React.FC<ESignatureDialogProps> = ({
         aria-modal="true"
         aria-labelledby="esignature-title"
         aria-describedby="esignature-description"
-        className="w-full max-w-lg rounded-sm border border-[#DCD3C6] dark:border-[#635B50] bg-[#FAF7F2] p-6 dark:bg-[#1C1A18]"
+        className="w-full max-w-lg rounded-[var(--ap-radius-xl,12px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white p-6 dark:bg-[#111827] shadow-xl"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2
               id="esignature-title"
-              className="font-editorial text-2xl font-semibold text-[#191714] dark:text-[#F2EEE7]"
+              className="text-xl font-semibold text-[#0F172A] dark:text-[#F8FAFC]"
             >
-              Create e-signature
+              Add E-Signature
             </h2>
             <p
               id="esignature-description"
-              className="mt-1 text-xs text-[#635B50] dark:text-[#B3A89A]"
+              className="mt-1 text-xs text-[#475569] dark:text-[#94A3B8]"
             >
-              Saved for {clientName || 'this client'}. Add it to future quotations with one click.
+              For {clientName || 'this quote'}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close e-signature dialog"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-[#635B50] hover:bg-[#EDE7DC] dark:text-[#DCD3C6] dark:hover:bg-[#37332E] cursor-pointer"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--ap-radius-md,8px)] text-[#475569] hover:bg-[#F1F5F9] dark:text-[#94A3B8] dark:hover:bg-[#1F2937] cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -186,7 +186,7 @@ export const ESignatureDialog: React.FC<ESignatureDialogProps> = ({
         <div
           role="group"
           aria-label="Signature method"
-          className="mt-5 grid grid-cols-2 gap-1 border border-[#DCD3C6] dark:border-[#635B50] bg-[#EDE7DC] dark:bg-[#37332E] p-1"
+          className="mt-4 grid grid-cols-2 gap-1 rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9] dark:bg-[#090D16] p-1"
         >
           <button
             type="button"
@@ -195,10 +195,10 @@ export const ESignatureDialog: React.FC<ESignatureDialogProps> = ({
               setError('');
             }}
             aria-pressed={mode === 'draw'}
-            className={`inline-flex h-11 items-center justify-center gap-2 text-xs font-semibold cursor-pointer ${
+            className={`inline-flex h-10 items-center justify-center gap-2 rounded-[var(--ap-radius-sm,4px)] text-xs font-semibold cursor-pointer ${
               mode === 'draw'
-                ? 'bg-[#1E3A5F] text-white'
-                : 'text-[#4A443C] dark:text-[#DCD3C6] hover:text-[#191714] dark:hover:text-[#F2EEE7]'
+                ? 'bg-[var(--ap-primary,#0F766E)] text-white'
+                : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
             }`}
           >
             <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
@@ -211,10 +211,10 @@ export const ESignatureDialog: React.FC<ESignatureDialogProps> = ({
               setError('');
             }}
             aria-pressed={mode === 'type'}
-            className={`inline-flex h-11 items-center justify-center gap-2 text-xs font-semibold cursor-pointer ${
+            className={`inline-flex h-10 items-center justify-center gap-2 rounded-[var(--ap-radius-sm,4px)] text-xs font-semibold cursor-pointer ${
               mode === 'type'
-                ? 'bg-[#1E3A5F] text-white'
-                : 'text-[#4A443C] dark:text-[#DCD3C6] hover:text-[#191714] dark:hover:text-[#F2EEE7]'
+                ? 'bg-[var(--ap-primary,#0F766E)] text-white'
+                : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
             }`}
           >
             <Type className="h-3.5 w-3.5" aria-hidden="true" />
@@ -231,16 +231,16 @@ export const ESignatureDialog: React.FC<ESignatureDialogProps> = ({
               onPointerUp={handlePointerUp}
               onPointerCancel={handlePointerUp}
               aria-label="Draw your signature here"
-              className="h-40 w-full touch-none border border-[#C9BFB2] dark:border-[#635B50] bg-[#FAF7F2] dark:bg-[#FBFAF8] cursor-crosshair"
+              className="h-40 w-full touch-none rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-[#F8FAFC] dark:bg-[#F8FAFC] cursor-crosshair"
             />
             <div className="mt-2 flex items-center justify-between gap-3">
-              <p className="text-[11px] text-[#635B50] dark:text-[#B3A89A]">
-                Draw with a mouse, trackpad, or touchscreen.
+              <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                Sign in the box above.
               </p>
               <button
                 type="button"
                 onClick={clearDrawing}
-                className="h-11 px-3 text-xs font-medium text-[#1E3A5F] hover:bg-[#EDE7DC] dark:text-[#A8CCF5] dark:hover:bg-[#37332E] cursor-pointer"
+                className="h-9 px-3 rounded-[var(--ap-radius-md,8px)] text-xs font-medium text-[#0F766E] hover:bg-[#F1F5F9] dark:text-[#2DD4BF] dark:hover:bg-[#1F2937] cursor-pointer"
               >
                 Clear
               </button>
@@ -248,8 +248,8 @@ export const ESignatureDialog: React.FC<ESignatureDialogProps> = ({
           </div>
         ) : (
           <label className="mt-4 block">
-            <span className="text-xs font-medium text-[#4A443C] dark:text-[#DCD3C6]">
-              Typed signature
+            <span className="text-xs font-medium text-[#475569] dark:text-[#94A3B8]">
+              Full name
             </span>
             <input
               type="text"
@@ -258,11 +258,11 @@ export const ESignatureDialog: React.FC<ESignatureDialogProps> = ({
                 setTypedName(event.target.value);
                 setError('');
               }}
-              className="mt-1 h-11 w-full border border-[#DCD3C6] dark:border-[#635B50] bg-[#FAF7F2] px-3 text-sm text-[#191714] dark:bg-[#2A2723] dark:text-[#F2EEE7] focus:border-[#1E3A5F] focus:outline-none"
+              className="mt-1 h-11 w-full rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white px-3 text-sm text-[#0F172A] dark:bg-[#090D16] dark:text-[#F8FAFC] focus:border-[var(--ap-primary,#0F766E)] focus:outline-none"
             />
             <span
               aria-hidden="true"
-              className="mt-3 block h-20 border-b border-[#191714] dark:border-[#F2EEE7] text-center font-editorial text-4xl italic leading-[4.5rem] text-[#1E3A5F] dark:text-[#A8CCF5]"
+              className="mt-3 block h-20 border-b border-[#E2E8F0] dark:border-[#1F2937] text-center text-3xl italic leading-[4.5rem] text-[#0F766E] dark:text-[#2DD4BF]"
             >
               {typedName || ' '}
             </span>
@@ -272,7 +272,7 @@ export const ESignatureDialog: React.FC<ESignatureDialogProps> = ({
         {error && (
           <p
             role="alert"
-            className="mt-3 border-l-2 border-[#7A5D34] pl-3 text-xs text-[#5B4526] dark:text-[#D4B27C]"
+            className="mt-3 border-l-2 border-[#DC2626] pl-3 text-xs text-[#DC2626] dark:text-[#F87171]"
           >
             {error}
           </p>
@@ -282,16 +282,16 @@ export const ESignatureDialog: React.FC<ESignatureDialogProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="h-11 border border-[#DCD3C6] dark:border-[#635B50] px-4 text-xs font-medium text-[#4A443C] dark:text-[#DCD3C6] hover:bg-[#EDE7DC] dark:hover:bg-[#37332E] cursor-pointer"
+            className="h-10 rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] px-4 text-xs font-medium text-[#475569] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#1F2937] cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={handleSave}
-            className="h-11 bg-[#1E3A5F] px-4 text-xs font-semibold text-white hover:bg-[#162D4A] cursor-pointer"
+            className="h-10 rounded-[var(--ap-radius-md,8px)] bg-[var(--ap-primary,#0F766E)] hover:bg-[var(--ap-primary-hover,#115E59)] px-4 text-xs font-semibold text-white cursor-pointer"
           >
-            Save e-signature
+            Save Signature
           </button>
         </div>
       </div>

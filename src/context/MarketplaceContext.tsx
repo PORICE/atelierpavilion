@@ -7,11 +7,26 @@ import React, {
  useState,
 } from 'react';
 import { flushSync } from 'react-dom';
+import {
+ collection,
+ deleteDoc,
+ deleteField,
+ doc,
+ onSnapshot,
+ query,
+ serverTimestamp,
+ setDoc,
+ updateDoc,
+ where,
+ writeBatch,
+} from 'firebase/firestore';
+import { db, handleFirestoreError, OperationType } from '../firebase';
+import { sanitizeRentalProductPayload } from '../utils/firebaseValidation';
 import { useAdminAuth } from './AdminAuthContext';
+import { useFirebaseAuth } from './FirebaseAuthContext';
 import { kesToMinor, minorToKes } from '../shared/finance';
 import {
  DEFAULT_EVENT_CONTEXT,
- SEED_PRODUCTS,
  SEED_VENDORS,
 } from '../data/seedData';
 import {
@@ -106,7 +121,31 @@ import {
 
 const STORAGE_KEY = 'atelier_pavilion_nairobi_v4';
 const SEED_CATALOG_VERSION_KEY = 'atelier_pavilion_seed_catalog_version';
-const SEED_CATALOG_VERSION = '2026-11-30-entertainment';
+const SEED_CATALOG_VERSION = '2026-11-30-no-demo-products';
+const LEGACY_DEMO_PRODUCT_IDS = new Set([
+ 'prod-crossback-chair',
+ 'prod-sailcloth-44x83',
+ 'prod-oak-banquet-table',
+ 'prod-belgian-place-setting',
+ 'prod-brass-candelabra',
+ 'prod-starab-velvet-lounge',
+ 'prod-clearspan-glass-tent',
+ 'prod-modular-oak-stage',
+ 'prod-festoon-canopy-lighting',
+ 'prod-round-cocktail-tables',
+ 'prod-dj-mc-package',
+ 'prod-money-queen-act',
+ 'prod-inflatable-castle',
+ 'prod-inflatable-slide',
+ 'prod-balloon-arch',
+ 'prod-photo-booth',
+ 'prod-led-video-wall',
+ 'prod-dance-floor',
+ 'prod-treats-cart',
+ 'prod-live-band-set',
+ 'prod-karaoke-dj-booth',
+ 'prod-kids-activity-zone',
+]);
 
 function permissionForPlatformAction(action: PlatformAction): PlatformPermission {
   if (action === 'update_platform_config') return 'configure';
@@ -460,11 +499,11 @@ interface MarketplaceContextValue {
   removeFromBag: (productId: string) => void;
   clearBag: () => void;
   submitQuoteRequests: (overrideContext?: Partial<EventContext>) => string[];
- addProduct: (product: Omit<RentalProduct, 'id'>) => void;
- updateProduct: (id: string, patch: Partial<RentalProduct>) => void;
- deleteProduct: (id: string) => void;
- bulkUpdateProductsStatus: (ids: string[], isActive: boolean) => boolean;
- bulkDeleteProducts: (ids: string[]) => boolean;
+ addProduct: (product: Omit<RentalProduct, 'id'>) => Promise<boolean>;
+ updateProduct: (id: string, patch: Partial<RentalProduct>) => Promise<boolean>;
+ deleteProduct: (id: string) => Promise<boolean>;
+ bulkUpdateProductsStatus: (ids: string[], isActive: boolean) => Promise<boolean>;
+ bulkDeleteProducts: (ids: string[]) => Promise<boolean>;
  saveSellerQuote: (
  quoteId: string,
  lineItems: QuoteLineItem[],
@@ -473,7 +512,6 @@ interface MarketplaceContextValue {
  ) => void;
  unlockQuoteRequest: (quoteId: string) => Promise<boolean>;
  createShop: (input: CreateShopInput) => string;
- approveDemoKyc: (vendorId: string) => void;
  updateShopProfileAndTerms: (vendorId: string, patch: UpdateShopPatch) => void;
  updateVendorQuoteTemplate: (
  vendorId: string,
@@ -487,7 +525,6 @@ interface MarketplaceContextValue {
  topUpVendorWallet: (vendorId: string, amountKes: number) => void;
  stripeStatus: StripeStatusResponse;
  stripeBusy: boolean;
- sampleCheckoutPlanId: 'growth' | 'enterprise';
  pendingStripeCheckout: {
  sessionId: string;
  url: string;
@@ -495,17 +532,6 @@ interface MarketplaceContextValue {
  planId: 'growth' | 'enterprise';
  } | null;
  clearPendingStripeCheckout: () => void;
- openStripeSampleCheckout: (
- vendorId: string,
- planId: 'growth' | 'enterprise'
- ) => void;
-  completeSampleStripeSubscription: (params: {
-    vendorId: string;
-    planId: 'growth' | 'enterprise';
-    cardBrand: string;
-    cardLast4: string;
-    paymentMethod?: 'card' | 'mpesa';
-  }) => void;
  startStripeSubscriptionCheckout: (
  vendorId: string,
  planId: 'growth' | 'enterprise'
@@ -644,7 +670,6 @@ interface MarketplaceContextValue {
   entityId: string;
   details: string;
  }) => void;
- resetDemoData: () => void;
  theme: 'light' | 'dark';
  toggleTheme: (event?: React.MouseEvent) => void;
 }
@@ -669,20 +694,28 @@ function createDefaultPlatformState() {
   };
 }
 
-function mergeSeedCatalog(products: RentalProduct[]): RentalProduct[] {
+function stripLegacyDemoProducts(products: RentalProduct[]): RentalProduct[] {
  try {
- if (localStorage.getItem(SEED_CATALOG_VERSION_KEY) === SEED_CATALOG_VERSION) {
- return products;
- }
- const existingIds = new Set(products.map((product) => product.id));
- const merged = [
- ...products,
- ...SEED_PRODUCTS.filter((product) => !existingIds.has(product.id)),
- ];
- localStorage.setItem(SEED_CATALOG_VERSION_KEY, SEED_CATALOG_VERSION);
- return merged;
+  if (localStorage.getItem(SEED_CATALOG_VERSION_KEY) === SEED_CATALOG_VERSION) {
+   return products;
+  }
+  const cleaned = products.filter((product) => !LEGACY_DEMO_PRODUCT_IDS.has(product.id));
+  for (const key of ['atelier_wishlist', 'atelier_recently_viewed'] as const) {
+   const rawIds = localStorage.getItem(key);
+   if (rawIds) {
+    const parsedIds = JSON.parse(rawIds);
+    if (Array.isArray(parsedIds)) {
+     const filteredIds = parsedIds.filter(
+      (id) => typeof id === 'string' && !LEGACY_DEMO_PRODUCT_IDS.has(id)
+     );
+     localStorage.setItem(key, JSON.stringify(filteredIds));
+    }
+   }
+  }
+  localStorage.setItem(SEED_CATALOG_VERSION_KEY, SEED_CATALOG_VERSION);
+  return cleaned;
  } catch {
- return products;
+  return products.filter((product) => !LEGACY_DEMO_PRODUCT_IDS.has(product.id));
  }
 }
 
@@ -705,11 +738,15 @@ function loadInitialState(): PersistedState {
  activeMemberId: v.activeMemberId ?? members[0]?.id,
  };
  });
+ const cleanedProducts = stripLegacyDemoProducts(parsed.products);
+ const validProductIds = new Set(cleanedProducts.map((p) => p.id));
  return {
  vendors: normalizedVendors,
- products: mergeSeedCatalog(parsed.products),
+ products: cleanedProducts,
  quoteBag: Array.isArray(parsed.quoteBag)
- ? parsed.quoteBag.map((item) => ({
+ ? parsed.quoteBag
+   .filter((item) => validProductIds.has(item.productId))
+   .map((item) => ({
  ...item,
  duration: item.duration ?? '1-day',
  }))
@@ -749,11 +786,16 @@ function loadInitialState(): PersistedState {
  }
  }
  } catch {
- // Fallback to seed data if storage is unavailable
+ // Fallback to clean initial state if storage is unavailable
+ }
+ try {
+  localStorage.setItem(SEED_CATALOG_VERSION_KEY, SEED_CATALOG_VERSION);
+ } catch {
+  // ignore
  }
  return {
  vendors: SEED_VENDORS,
- products: mergeSeedCatalog(SEED_PRODUCTS),
+ products: [],
  quoteBag: [],
  eventContext: DEFAULT_EVENT_CONTEXT,
  quoteRequests: [],
@@ -870,15 +912,6 @@ function parseHashRoute(
       editingProductId: null,
     };
   }
-  if (hash === '#/seller/stripe-checkout') {
-    return {
-      view: 'stripe_checkout',
-      productId: null,
-      vendorId: null,
-      quoteExportId: null,
-      editingProductId: null,
-    };
-  }
   if (hash === '#/seller' || hash === '#/seller/dashboard') {
     return {
       view: 'seller_studio',
@@ -938,7 +971,12 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  children,
 }) => {
  const [state, setState] = useState<PersistedState>(() => loadInitialState());
-  const adminAuth = useAdminAuth();
+ const adminAuth = useAdminAuth();
+ const {
+ user: firebaseUser,
+ authReady: firebaseAuthReady,
+ ensureAccountProfile,
+ } = useFirebaseAuth();
  const initialRoute = useMemo(
  () => parseHashRoute(state.products, state.vendors, state.quoteRequests),
  []
@@ -982,9 +1020,6 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  webhookConfigured: false,
  });
  const [stripeBusy, setStripeBusy] = useState(false);
- const [sampleCheckoutPlanId, setSampleCheckoutPlanId] = useState<
- 'growth' | 'enterprise'
- >('growth');
  const [pendingStripeCheckout, setPendingStripeCheckout] = useState<{
  sessionId: string;
  url: string;
@@ -1081,12 +1116,94 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  }, [theme]);
 
  useEffect(() => {
- try {
- localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
- } catch {
- // Ignore quota errors
- }
+  try {
+   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+   // Ignore quota errors
+  }
  }, [state]);
+
+ useEffect(() => {
+  if (!firebaseAuthReady) return;
+
+  const publicMap = new Map<string, RentalProduct>();
+  const ownedMap = new Map<string, RentalProduct>();
+
+  const syncMergedProducts = () => {
+   const merged = new Map<string, RentalProduct>(publicMap);
+   for (const [id, item] of ownedMap.entries()) {
+    merged.set(id, item);
+   }
+   setState((prev) => ({
+    ...prev,
+    products: Array.from(merged.values()),
+   }));
+  };
+
+  const toProduct = (raw: Record<string, unknown>, docId: string): RentalProduct => ({
+   id: typeof raw.id === 'string' ? raw.id : docId,
+   ownerUid: typeof raw.ownerUid === 'string' ? raw.ownerUid : undefined,
+   vendorId: String(raw.vendorId ?? ''),
+   name: String(raw.name ?? ''),
+   category: raw.category as ProductCategory,
+   dailyRate: Number(raw.dailyRate ?? 0),
+   weekendRate: Number(raw.weekendRate ?? 0),
+   weeklyRate: raw.weeklyRate !== undefined ? Number(raw.weeklyRate) : undefined,
+   stockQty: Number(raw.stockQty ?? 1),
+   minOrderQty: Number(raw.minOrderQty ?? 1),
+   dimensions: String(raw.dimensions ?? ''),
+   material: String(raw.material ?? ''),
+   description: String(raw.description ?? ''),
+   imageUrl: typeof raw.imageUrl === 'string' ? raw.imageUrl : undefined,
+   visualPreset: raw.visualPreset as RentalProduct['visualPreset'],
+   isActive: Boolean(raw.isActive),
+   isNew: raw.isNew !== undefined ? Boolean(raw.isNew) : undefined,
+  });
+
+  const publicQuery = query(
+   collection(db, 'products'),
+   where('isActive', '==', true)
+  );
+  const unsubPublic = onSnapshot(
+   publicQuery,
+   (snapshot) => {
+    publicMap.clear();
+    for (const d of snapshot.docs) {
+     publicMap.set(d.id, toProduct(d.data() as Record<string, unknown>, d.id));
+    }
+    syncMergedProducts();
+   },
+   (error) => {
+    handleFirestoreError(error, OperationType.LIST, 'products');
+   }
+  );
+
+  let unsubOwned: (() => void) | undefined;
+  if (firebaseUser) {
+   const ownedQuery = query(
+    collection(db, 'products'),
+    where('ownerUid', '==', firebaseUser.uid)
+   );
+   unsubOwned = onSnapshot(
+    ownedQuery,
+    (snapshot) => {
+     ownedMap.clear();
+     for (const d of snapshot.docs) {
+      ownedMap.set(d.id, toProduct(d.data() as Record<string, unknown>, d.id));
+     }
+     syncMergedProducts();
+    },
+    (error) => {
+     handleFirestoreError(error, OperationType.LIST, 'products');
+    }
+   );
+  }
+
+  return () => {
+   unsubPublic();
+   if (unsubOwned) unsubOwned();
+  };
+ }, [firebaseAuthReady, firebaseUser?.uid]);
 
  useEffect(() => {
  const onHashChange = () => {
@@ -1116,8 +1233,6 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  window.location.hash = '#/quotes';
  } else if (view === 'seller_studio') {
  window.location.hash = '#/seller';
- } else if (view === 'stripe_checkout') {
- window.location.hash = '#/seller/stripe-checkout';
  } else if (view === 'superadmin') {
  window.location.hash = '#/superadmin';
  } else if (view === 'terms') {
@@ -1704,193 +1819,330 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  );
 
  const addProduct = useCallback(
- (productData: Omit<RentalProduct, 'id'>) => {
- if (!requireCapability(productData.vendorId, 'manage_inventory', 'add products')) {
- return;
- }
- const vendor = state.vendors.find((v) => v.id === productData.vendorId);
- const plan = getListingPlan(vendor?.planId, state.platformConfig);
- const activeCount = state.products.filter(
- (p) => p.vendorId === productData.vendorId && p.isActive
- ).length;
+  async (productData: Omit<RentalProduct, 'id'>): Promise<boolean> => {
+   if (!firebaseUser) {
+    showToast('Sign in with your Firebase account to post rental products');
+    return false;
+   }
+   if (!firebaseUser.emailVerified) {
+    showToast('Verify your account email before posting rental products');
+    return false;
+   }
+   if (!requireCapability(productData.vendorId, 'manage_inventory', 'add products')) {
+    return false;
+   }
+   const vendor = state.vendors.find((v) => v.id === productData.vendorId);
+   const plan = getListingPlan(vendor?.planId, state.platformConfig);
+   const activeCount = state.products.filter(
+    (p) => p.vendorId === productData.vendorId && p.isActive
+   ).length;
 
- let shouldPublish = productData.isActive;
- let reasonMessage = shouldPublish
- ? `Published "${productData.name}" to catalog`
- : `Saved "${productData.name}" as draft`;
+   let shouldPublish = productData.isActive;
+   let reasonMessage = shouldPublish
+    ? `Published "${productData.name}" to catalog`
+    : `Saved "${productData.name}" as draft`;
 
- if (vendor?.kycStatus !== 'verified') {
- shouldPublish = false;
- reasonMessage = `Saved "${productData.name}" as draft. Verify shop KYC to publish publicly`;
- } else if (vendor && !isSubscriptionActive(vendor)) {
- shouldPublish = false;
- reasonMessage = `Saved "${productData.name}" as draft. Subscription expired. Renew to publish again`;
- } else if (
- shouldPublish &&
- plan.maxActiveProducts !== null &&
- activeCount >= plan.maxActiveProducts
- ) {
- shouldPublish = false;
- reasonMessage = `Saved as draft. ${plan.name} limit (${plan.maxActiveProducts} active items) reached`;
- }
+   if (vendor?.kycStatus !== 'verified') {
+    shouldPublish = false;
+    reasonMessage = `Saved "${productData.name}" as draft. Verify shop KYC to publish publicly`;
+   } else if (vendor && !isSubscriptionActive(vendor)) {
+    shouldPublish = false;
+    reasonMessage = `Saved "${productData.name}" as draft. Subscription expired. Renew to publish again`;
+   } else if (
+    shouldPublish &&
+    plan.maxActiveProducts !== null &&
+    activeCount >= plan.maxActiveProducts
+   ) {
+    shouldPublish = false;
+    reasonMessage = `Saved as draft. ${plan.name} limit (${plan.maxActiveProducts} active items) reached`;
+   }
 
- const id = `prod-${Date.now()}`;
- setState((prev) => ({
- ...prev,
- products: [{ ...productData, isActive: shouldPublish, id }, ...prev.products],
- }));
- showToast(reasonMessage);
- },
- [requireCapability, state.vendors, state.products, state.platformConfig, showToast]
+   const id = `prod-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+   await ensureAccountProfile(firebaseUser);
+   const sanitized = sanitizeRentalProductPayload(
+    { ...productData, isActive: shouldPublish },
+    id,
+    firebaseUser.uid
+   );
+
+   const productPath = `products/${id}`;
+   try {
+    await setDoc(doc(db, 'products', id), {
+     ...sanitized,
+     createdAt: serverTimestamp(),
+     updatedAt: serverTimestamp(),
+    });
+   } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, productPath);
+   }
+
+   setState((prev) => ({
+    ...prev,
+    products: prev.products.some((p) => p.id === id)
+     ? prev.products
+     : [{ ...sanitized }, ...prev.products],
+   }));
+   showToast(reasonMessage);
+   return true;
+  },
+  [
+   firebaseUser,
+   ensureAccountProfile,
+   requireCapability,
+   state.vendors,
+   state.products,
+   state.platformConfig,
+   showToast,
+  ]
  );
 
  const updateProduct = useCallback(
- (id: string, patch: Partial<RentalProduct>) => {
- const existing = state.products.find((p) => p.id === id);
- if (!existing) return;
- if (!requireCapability(existing.vendorId, 'manage_inventory', 'edit products')) {
- return;
- }
+  async (id: string, patch: Partial<RentalProduct>): Promise<boolean> => {
+   if (!firebaseUser) {
+    showToast('Sign in with your Firebase account to edit rental listings');
+    return false;
+   }
+   const existing = state.products.find((p) => p.id === id);
+   if (!existing) return false;
+   if (existing.ownerUid && existing.ownerUid !== firebaseUser.uid) {
+    showToast('Only the account that created this listing can edit it');
+    return false;
+   }
+   if (!requireCapability(existing.vendorId, 'manage_inventory', 'edit products')) {
+    return false;
+   }
 
- if (patch.isActive === true && !existing.isActive) {
- const vendor = state.vendors.find((v) => v.id === existing.vendorId);
- if (vendor?.kycStatus !== 'verified') {
- showToast('Complete or approve Shop KYC before publishing items');
- return;
- }
- if (!isSubscriptionActive(vendor)) {
- showToast('Subscription expired. Renew before publishing new listings');
- return;
- }
- const plan = getListingPlan(vendor.planId, state.platformConfig);
- const activeCount = state.products.filter(
- (p) => p.vendorId === existing.vendorId && p.isActive
- ).length;
- if (plan.maxActiveProducts !== null && activeCount >= plan.maxActiveProducts) {
- showToast(
- `${plan.name} allows ${plan.maxActiveProducts} active products. Upgrade plan to publish more`
- );
- return;
- }
- }
+   if (patch.isActive === true && !existing.isActive) {
+    const vendor = state.vendors.find((v) => v.id === existing.vendorId);
+    if (vendor?.kycStatus !== 'verified') {
+     showToast('Complete or approve Shop KYC before publishing items');
+     return false;
+    }
+    if (!isSubscriptionActive(vendor)) {
+     showToast('Subscription expired. Renew before publishing new listings');
+     return false;
+    }
+    const plan = getListingPlan(vendor.planId, state.platformConfig);
+    const activeCount = state.products.filter(
+     (p) => p.vendorId === existing.vendorId && p.isActive
+    ).length;
+    if (plan.maxActiveProducts !== null && activeCount >= plan.maxActiveProducts) {
+     showToast(
+      `${plan.name} allows ${plan.maxActiveProducts} active products. Upgrade plan to publish more`
+     );
+     return false;
+    }
+   }
 
- setState((prev) => ({
- ...prev,
- products: prev.products.map((p) => (p.id === id ? { ...p, ...patch } : p)),
- }));
- showToast('Updated inventory listing');
- },
- [requireCapability, state.products, state.vendors, showToast]
+   const merged: Omit<RentalProduct, 'id'> = {
+    ...existing,
+    ...patch,
+   };
+   const sanitized = sanitizeRentalProductPayload(
+    merged,
+    id,
+    existing.ownerUid ?? firebaseUser.uid
+   );
+   const updatePayload: Record<string, unknown> = {
+    vendorId: sanitized.vendorId,
+    name: sanitized.name,
+    category: sanitized.category,
+    dailyRate: sanitized.dailyRate,
+    weekendRate: sanitized.weekendRate,
+    stockQty: sanitized.stockQty,
+    minOrderQty: sanitized.minOrderQty,
+    dimensions: sanitized.dimensions,
+    material: sanitized.material,
+    description: sanitized.description,
+    visualPreset: sanitized.visualPreset,
+    isActive: sanitized.isActive,
+    updatedAt: serverTimestamp(),
+   };
+   if (sanitized.weeklyRate !== undefined) {
+    updatePayload.weeklyRate = sanitized.weeklyRate;
+   }
+   if (sanitized.imageUrl !== undefined) {
+    updatePayload.imageUrl = sanitized.imageUrl;
+   } else if ('imageUrl' in patch) {
+    updatePayload.imageUrl = deleteField();
+   }
+   if (sanitized.isNew !== undefined) {
+    updatePayload.isNew = sanitized.isNew;
+   }
+
+   const productPath = `products/${id}`;
+   try {
+    await updateDoc(doc(db, 'products', id), updatePayload);
+   } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, productPath);
+   }
+
+   setState((prev) => ({
+    ...prev,
+    products: prev.products.map((p) => (p.id === id ? { ...p, ...sanitized } : p)),
+   }));
+   showToast('Updated inventory listing');
+   return true;
+  },
+  [firebaseUser, requireCapability, state.products, state.vendors, state.platformConfig, showToast]
  );
 
  const deleteProduct = useCallback(
- (id: string) => {
- const existing = state.products.find((p) => p.id === id);
- if (!existing) return;
- if (!requireCapability(existing.vendorId, 'manage_inventory', 'delete products')) {
- return;
- }
- setState((prev) => ({
- ...prev,
- products: prev.products.filter((p) => p.id !== id),
- quoteBag: prev.quoteBag.filter((item) => item.productId !== id),
- }));
- showToast('Removed listing from inventory');
- },
- [requireCapability, state.products, showToast]
+  async (id: string): Promise<boolean> => {
+   if (!firebaseUser) {
+    showToast('Sign in with your Firebase account to delete rental listings');
+    return false;
+   }
+   const existing = state.products.find((p) => p.id === id);
+   if (!existing) return false;
+   if (existing.ownerUid && existing.ownerUid !== firebaseUser.uid) {
+    showToast('Only the account that created this listing can delete it');
+    return false;
+   }
+   if (!requireCapability(existing.vendorId, 'manage_inventory', 'delete products')) {
+    return false;
+   }
+
+   const productPath = `products/${id}`;
+   try {
+    await deleteDoc(doc(db, 'products', id));
+   } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, productPath);
+   }
+
+   setState((prev) => ({
+    ...prev,
+    products: prev.products.filter((p) => p.id !== id),
+    quoteBag: prev.quoteBag.filter((item) => item.productId !== id),
+   }));
+   showToast('Removed listing from inventory');
+   return true;
+  },
+  [firebaseUser, requireCapability, state.products, showToast]
  );
 
  const bulkUpdateProductsStatus = useCallback(
- (ids: string[], isActive: boolean): boolean => {
- const uniqueIds = Array.from(new Set(ids));
- if (uniqueIds.length === 0) return false;
- const targets = state.products.filter((p) => uniqueIds.includes(p.id));
- if (targets.length === 0) return false;
+  async (ids: string[], isActive: boolean): Promise<boolean> => {
+   if (!firebaseUser) {
+    showToast('Sign in with your Firebase account to manage listings');
+    return false;
+   }
+   const uniqueIds = Array.from(new Set(ids));
+   if (uniqueIds.length === 0) return false;
+   const targets = state.products.filter((p) => uniqueIds.includes(p.id));
+   if (targets.length === 0) return false;
 
- const vendorId = targets[0].vendorId;
- if (
- !requireCapability(
- vendorId,
- 'manage_inventory',
- isActive ? 'publish products' : 'archive products'
- )
- ) {
- return false;
- }
+   const vendorId = targets[0].vendorId;
+   if (
+    !requireCapability(
+     vendorId,
+     'manage_inventory',
+     isActive ? 'publish products' : 'archive products'
+    )
+   ) {
+    return false;
+   }
 
- const toChange = targets.filter((p) => p.isActive !== isActive);
- if (toChange.length === 0) {
- showToast(
- isActive
- ? 'Selected listings are already published'
- : 'Selected listings are already drafts'
- );
- return true;
- }
+   const toChange = targets.filter((p) => p.isActive !== isActive);
+   if (toChange.length === 0) {
+    showToast(
+     isActive
+      ? 'Selected listings are already published'
+      : 'Selected listings are already drafts'
+    );
+    return true;
+   }
 
- if (isActive) {
- const vendor = state.vendors.find((v) => v.id === vendorId);
- if (vendor?.kycStatus !== 'verified') {
- showToast('Complete or approve Shop KYC before publishing items');
- return false;
- }
- const plan = getListingPlan(vendor.planId);
- const activeCount = state.products.filter(
- (p) => p.vendorId === vendorId && p.isActive
- ).length;
- if (
- plan.maxActiveProducts !== null &&
- activeCount + toChange.length > plan.maxActiveProducts
- ) {
- const remaining = Math.max(0, plan.maxActiveProducts - activeCount);
- showToast(
- `${plan.name} allows ${plan.maxActiveProducts} active products (${remaining} slot${remaining === 1 ? '' : 's'} left). Upgrade plan or select fewer items`
- );
- return false;
- }
- }
+   if (isActive) {
+    const vendor = state.vendors.find((v) => v.id === vendorId);
+    if (vendor?.kycStatus !== 'verified') {
+     showToast('Complete or approve Shop KYC before publishing items');
+     return false;
+    }
+    const plan = getListingPlan(vendor.planId, state.platformConfig);
+    const activeCount = state.products.filter(
+     (p) => p.vendorId === vendorId && p.isActive
+    ).length;
+    if (
+     plan.maxActiveProducts !== null &&
+     activeCount + toChange.length > plan.maxActiveProducts
+    ) {
+     const remaining = Math.max(0, plan.maxActiveProducts - activeCount);
+     showToast(
+      `${plan.name} allows ${plan.maxActiveProducts} active products (${remaining} slot${remaining === 1 ? '' : 's'} left). Upgrade plan or select fewer items`
+     );
+     return false;
+    }
+   }
 
- const changeSet = new Set(toChange.map((p) => p.id));
- setState((prev) => ({
- ...prev,
- products: prev.products.map((p) =>
- changeSet.has(p.id) ? { ...p, isActive } : p
- ),
- }));
- showToast(
- isActive
- ? `Published ${toChange.length} listing${toChange.length === 1 ? '' : 's'} to catalog`
- : `Moved ${toChange.length} listing${toChange.length === 1 ? '' : 's'} to drafts`
- );
- return true;
- },
- [requireCapability, state.products, state.vendors, showToast]
+   const batch = writeBatch(db);
+   for (const target of toChange) {
+    batch.update(doc(db, 'products', target.id), {
+     isActive,
+     updatedAt: serverTimestamp(),
+    });
+   }
+   try {
+    await batch.commit();
+   } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, 'products');
+   }
+
+   const changeSet = new Set(toChange.map((p) => p.id));
+   setState((prev) => ({
+    ...prev,
+    products: prev.products.map((p) =>
+     changeSet.has(p.id) ? { ...p, isActive } : p
+    ),
+   }));
+   showToast(
+    isActive
+     ? `Published ${toChange.length} listing${toChange.length === 1 ? '' : 's'} to catalog`
+     : `Moved ${toChange.length} listing${toChange.length === 1 ? '' : 's'} to drafts`
+   );
+   return true;
+  },
+  [firebaseUser, requireCapability, state.products, state.vendors, state.platformConfig, showToast]
  );
 
  const bulkDeleteProducts = useCallback(
- (ids: string[]): boolean => {
- const uniqueIds = Array.from(new Set(ids));
- if (uniqueIds.length === 0) return false;
- const targets = state.products.filter((p) => uniqueIds.includes(p.id));
- if (targets.length === 0) return false;
+  async (ids: string[]): Promise<boolean> => {
+   if (!firebaseUser) {
+    showToast('Sign in with your Firebase account to delete listings');
+    return false;
+   }
+   const uniqueIds = Array.from(new Set(ids));
+   if (uniqueIds.length === 0) return false;
+   const targets = state.products.filter((p) => uniqueIds.includes(p.id));
+   if (targets.length === 0) return false;
 
- const vendorId = targets[0].vendorId;
- if (!requireCapability(vendorId, 'manage_inventory', 'delete products')) {
- return false;
- }
+   const vendorId = targets[0].vendorId;
+   if (!requireCapability(vendorId, 'manage_inventory', 'delete products')) {
+    return false;
+   }
 
- const idSet = new Set(targets.map((p) => p.id));
- setState((prev) => ({
- ...prev,
- products: prev.products.filter((p) => !idSet.has(p.id)),
- quoteBag: prev.quoteBag.filter((item) => !idSet.has(item.productId)),
- }));
- showToast(
- `Removed ${targets.length} listing${targets.length === 1 ? '' : 's'} from inventory`
- );
- return true;
- },
- [requireCapability, state.products, showToast]
+   const batch = writeBatch(db);
+   for (const target of targets) {
+    batch.delete(doc(db, 'products', target.id));
+   }
+   try {
+    await batch.commit();
+   } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, 'products');
+   }
+
+   const idSet = new Set(targets.map((p) => p.id));
+   setState((prev) => ({
+    ...prev,
+    products: prev.products.filter((p) => !idSet.has(p.id)),
+    quoteBag: prev.quoteBag.filter((item) => !idSet.has(item.productId)),
+   }));
+   showToast(
+    `Removed ${targets.length} listing${targets.length === 1 ? '' : 's'} from inventory`
+   );
+   return true;
+  },
+  [firebaseUser, requireCapability, state.products, showToast]
  );
 
  const saveSellerQuote = useCallback(
@@ -2195,29 +2447,6 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  [setActiveView, showToast, state.platformConfig]
  );
 
- const approveDemoKyc = useCallback(
- (vendorId: string) => {
- if (!requireCapability(vendorId, 'edit_shop_kyc', 'approve shop KYC')) {
- return;
- }
- const nowIso = new Date().toISOString();
- setState((prev) => ({
- ...prev,
- vendors: prev.vendors.map((v) =>
- v.id === vendorId
- ? {
- ...v,
- kycStatus: 'verified',
- kycDetails: { ...v.kycDetails, verifiedAt: nowIso },
- }
- : v
- ),
- }));
- showToast('Shop KYC verified. You can now publish products and unlock RFQs');
- },
- [requireCapability, showToast]
- );
-
  const updateShopProfileAndTerms = useCallback(
  (vendorId: string, patch: UpdateShopPatch) => {
  if (!requireCapability(vendorId, 'edit_shop_kyc', 'edit shop profile & KYC')) {
@@ -2489,82 +2718,6 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  [applyVerifiedStripeActivation, showToast]
  );
 
- const openStripeSampleCheckout = useCallback(
- (vendorId: string, planId: 'growth' | 'enterprise') => {
- if (!requireCapability(vendorId, 'manage_billing', 'manage Stripe plans')) {
- return;
- }
- setState((prev) => ({ ...prev, activeVendorId: vendorId }));
- setSampleCheckoutPlanId(planId);
- setActiveViewState('stripe_checkout');
- window.location.hash = '#/seller/stripe-checkout';
- window.scrollTo({ top: 0, behavior: 'auto' });
- },
- [requireCapability]
- );
-
-  const completeSampleStripeSubscription = useCallback(
-    (params: {
-      vendorId: string;
-      planId: 'growth' | 'enterprise';
-      cardBrand: string;
-      cardLast4: string;
-      paymentMethod?: 'card' | 'mpesa';
-    }) => {
-      const nextPlan = getListingPlan(params.planId);
-      const todayIso = new Date().toISOString().slice(0, 10);
-      const randSuffix = Math.floor(1000 + Math.random() * 9000);
-      const isMpesa = params.paymentMethod === 'mpesa';
-      const txnId = isMpesa
-        ? `MPS-${params.cardLast4}${randSuffix}`
-        : `STR-${params.cardLast4}${randSuffix}`;
-      const sampleSubId = `sub_sample_${params.planId}_${randSuffix}`;
-      const sampleCusId = `cus_sample_${params.vendorId.slice(-6)}_${randSuffix}`;
-      const desc = isMpesa
-        ? `M-Pesa STK Sample Subscription (•••• ${params.cardLast4}) · ${nextPlan.name}`
-        : `Stripe Sample Subscription (${params.cardBrand} •••• ${params.cardLast4}) · ${nextPlan.name}`;
-
-      setState((prev) => ({
-        ...prev,
-        activeVendorId: params.vendorId,
-        vendors: prev.vendors.map((v) =>
-          v.id === params.vendorId
-            ? {
-                ...v,
-                planId: params.planId,
-                stripeCustomerId: sampleCusId,
-                stripeSubscriptionId: sampleSubId,
-                stripeSubscriptionStatus: 'active',
-                stripeCardBrand: params.cardBrand,
-                stripeCardLast4: params.cardLast4,
-                billingTransactions: [
-                  {
-                    id: txnId,
-                    date: todayIso,
-                    type: 'stripe_subscription',
-                    description: desc,
-                    amountKes: -nextPlan.monthlyPriceKes,
-                  },
-                  ...v.billingTransactions,
-                ],
-              }
-            : v
-        ),
-      }));
-
-      setActiveViewState('seller_studio');
-      setSellerTab('plans');
-      window.location.hash = '#/seller';
-      window.scrollTo({ top: 0, behavior: 'auto' });
-      showToast(
-        isMpesa
-          ? `Sample M-Pesa STK (•••• ${params.cardLast4}) confirmed. ${nextPlan.name} and ${nextPlan.includedQuoteFormats} quotation formats unlocked`
-          : `Sample ${params.cardBrand} •••• ${params.cardLast4} approved. ${nextPlan.name} and ${nextPlan.includedQuoteFormats} quotation formats unlocked`
-      );
-    },
-    [showToast]
-  );
-
  const startStripeSubscriptionCheckout = useCallback(
  async (vendorId: string, planId: 'growth' | 'enterprise') => {
  if (!requireCapability(vendorId, 'manage_billing', 'subscribe via Stripe')) {
@@ -2574,7 +2727,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  if (!vendor) return;
 
  if (!stripeStatus.configured) {
- openStripeSampleCheckout(vendorId, planId);
+ showToast('Stripe billing is not configured on this server. Configure STRIPE_SECRET_KEY or switch plans using your Ata Wallet.');
  return;
  }
 
@@ -2603,7 +2756,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  setStripeBusy(false);
  }
  },
- [requireCapability, state.vendors, stripeStatus.configured, openStripeSampleCheckout, showToast]
+ [requireCapability, state.vendors, stripeStatus.configured, showToast]
  );
 
  const cancelVendorStripeSubscription = useCallback(
@@ -2613,21 +2766,6 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  }
  const vendor = state.vendors.find((v) => v.id === vendorId);
  if (!vendor?.stripeSubscriptionId) return;
-
- if (vendor.stripeSubscriptionId.startsWith('sub_sample_')) {
- setState((prev) => ({
- ...prev,
- vendors: prev.vendors.map((v) =>
- v.id === vendorId
- ? { ...v, stripeSubscriptionStatus: 'canceling' }
- : v
- ),
- }));
- showToast(
- 'Sample Stripe subscription set to cancel at end of current billing period'
- );
- return;
- }
 
  setStripeBusy(true);
  try {
@@ -3153,26 +3291,6 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  const setActiveVendorId = useCallback((id: string) => {
  setState((prev) => ({ ...prev, activeVendorId: id }));
  }, []);
-
- const resetDemoData = useCallback(() => {
- const fresh: PersistedState = {
- vendors: SEED_VENDORS,
- products: SEED_PRODUCTS,
- quoteBag: [],
- eventContext: DEFAULT_EVENT_CONTEXT,
- quoteRequests: [],
- dispatches: [],
- reminders: [],
- alertStates: {},
- activeVendorId: SEED_VENDORS[0].id,
- ...createDefaultPlatformState(),
- platformConfig: state.platformConfig,
- };
- setState(fresh);
- setCatalogVendorFilter('all');
- setSelectedQuoteId(null);
- showToast('Nairobi catalog and team roles restored with a clean first-run state');
- }, [showToast, state.platformConfig]);
 
   const activeEmployee = useMemo(
   () =>
@@ -4080,18 +4198,14 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  saveSellerQuote,
  unlockQuoteRequest,
  createShop,
- approveDemoKyc,
  updateShopProfileAndTerms,
  updateVendorQuoteTemplate,
  switchVendorPlan,
  topUpVendorWallet,
  stripeStatus,
  stripeBusy,
- sampleCheckoutPlanId,
  pendingStripeCheckout,
  clearPendingStripeCheckout,
- openStripeSampleCheckout,
- completeSampleStripeSubscription,
  startStripeSubscriptionCheckout,
  verifyAndApplyStripeSession,
  cancelVendorStripeSubscription,
@@ -4149,7 +4263,6 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  updateInternalTask,
  createAnnouncement,
  appendAuditLog,
- resetDemoData,
  theme,
  toggleTheme,
  };

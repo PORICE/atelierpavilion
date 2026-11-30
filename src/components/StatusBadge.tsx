@@ -112,31 +112,31 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
 
   const toneClasses: Record<typeof tone, string> = {
     success:
-      'bg-[#1E3A5F]/12 text-[#162D4A] border-[#1E3A5F]/30 dark:bg-[#1E3A5F]/20 dark:text-[#A8CCF5] dark:border-[#1E3A5F]/40',
+      'bg-[#ECFDF5] text-[#059669] border-[#059669]/25 dark:bg-[#064E3B]/50 dark:text-[#34D399] dark:border-[#34D399]/30',
     warning:
-      'bg-[#FFC247]/22 text-[#7A5100] border-[#FFC247]/55 dark:bg-[#FFC247]/20 dark:text-[#FFD67A] dark:border-[#FFC247]/45',
+      'bg-[#FFFBEB] text-[#B45309] border-[#D97706]/35 dark:bg-[#451A03]/50 dark:text-[#FBBF24] dark:border-[#FBBF24]/30',
     danger:
-      'bg-[#F05252]/12 text-[#B42318] border-[#F05252]/35 dark:bg-[#F05252]/20 dark:text-[#FCA5A5] dark:border-[#F05252]/40',
+      'bg-[#FEF2F2] text-[#DC2626] border-[#DC2626]/30 dark:bg-[#450A0A]/60 dark:text-[#F87171] dark:border-[#F87171]/35',
     info:
-      'bg-[#1E3A5F]/10 text-[#162D4A] border-[#1E3A5F]/25 dark:bg-[#1E3A5F]/20 dark:text-[#A8CCF5] dark:border-[#1E3A5F]/40',
+      'bg-[#F0FDFA] text-[#0F766E] border-[#0F766E]/25 dark:bg-[#134E4A]/50 dark:text-[#2DD4BF] dark:border-[#14B8A6]/30',
     category:
-      'bg-[#1E3A5F]/12 text-[#162D4A] border-[#1E3A5F]/30 dark:bg-[#1E3A5F]/22 dark:text-[#A8CCF5] dark:border-[#1E3A5F]/40',
+      'bg-[#F0FDFA] text-[#0F766E] border-[#0F766E]/25 dark:bg-[#134E4A]/50 dark:text-[#2DD4BF] dark:border-[#14B8A6]/30',
     neutral:
-      'bg-[#CBD2DE] text-[#20232B] border-[#DDE1EA] dark:bg-[#272B36] dark:text-[#F4F5F7] dark:border-[#363B49]',
+      'bg-[#F1F5F9] text-[#475569] border-[#E2E8F0] dark:bg-[#1F2937] dark:text-[#94A3B8] dark:border-[#334155]',
   };
 
   const iconClasses: Record<typeof tone, string> = {
-    success: 'text-[#1E3A5F] dark:text-[#A8CCF5]',
-    warning: 'text-[#B27400] dark:text-[#FFC247]',
-    danger: 'text-[#F05252] dark:text-[#FCA5A5]',
-    info: 'text-[#1E3A5F] dark:text-[#A8CCF5]',
-    category: 'text-[#1E3A5F] dark:text-[#A8CCF5]',
-    neutral: 'text-[#525C6E] dark:text-[#9CA3AF]',
+    success: 'text-[#059669] dark:text-[#34D399]',
+    warning: 'text-[#D97706] dark:text-[#FBBF24]',
+    danger: 'text-[#DC2626] dark:text-[#F87171]',
+    info: 'text-[#0F766E] dark:text-[#2DD4BF]',
+    category: 'text-[#0F766E] dark:text-[#2DD4BF]',
+    neutral: 'text-[#475569] dark:text-[#94A3B8]',
   };
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wide tabular-nums whitespace-nowrap ${toneClasses[tone]} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-[var(--ap-radius-sm,4px)] border px-2 py-0.5 text-[11px] font-semibold tracking-wide tabular-nums whitespace-nowrap ${toneClasses[tone]} ${className}`}
     >
       <Icon className={`h-3.5 w-3.5 shrink-0 ${iconClasses[tone]}`} aria-hidden="true" />
       <span>{defaultText}</span>
