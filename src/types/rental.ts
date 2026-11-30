@@ -4,7 +4,8 @@ export type ProductCategory =
  | 'Tables'
  | 'Audio Visual'
  | 'Linens & Tableware'
- | 'Lighting & Decor';
+ | 'Lighting & Decor'
+ | 'Entertainment & Attractions';
 
 export type VisualPreset =
  | 'clearspan_pavilion'
@@ -33,11 +34,21 @@ export type ActiveView =
  | 'seller_studio'
  | 'product_editor'
  | 'stripe_checkout'
+ | 'superadmin'
+ | 'terms'
+ | 'privacy'
  | 'not_found';
 
 export type RentalDuration = '1-day' | 'weekend' | 'weekly';
 
-export type ListingPlanId = 'starter' | 'growth' | 'enterprise';
+export type ListingPlanId = 'free' | 'starter' | 'growth' | 'enterprise';
+
+export type SubscriptionStatus =
+ | 'active'
+ | 'canceling'
+ | 'past_due'
+ | 'expired'
+ | 'inactive';
 
 export type QuoteTemplateId =
  | 'atelier_classic'
@@ -138,7 +149,15 @@ export interface ListingPlan {
  audience: string;
  monthlyPriceKes: number;
  maxActiveProducts: number | null;
+ /** Legacy display value retained for older screens; live fees use the central RFQ formula. */
  rfqUnlockFeeKes: number;
+ maxStaffAccounts: number;
+ maxLocations: number;
+ features: string[];
+ includedQuoteFormats: number;
+ prioritySupport: boolean;
+ apiAccess: boolean;
+ isActive: boolean;
 }
 
 export interface VendorKycDetails {
@@ -162,12 +181,27 @@ export interface ShopTerms {
  annualRatePolicy: string;
 }
 
+export type BillingCategory = 'subscription' | 'rfq' | 'wallet' | 'refund' | 'credit';
+
 export interface BillingTransaction {
  id: string;
  date: string;
- type: 'plan_subscription' | 'rfq_unlock' | 'wallet_topup' | 'stripe_subscription';
+ type: 'plan_subscription' | 'rfq_unlock' | 'wallet_topup' | 'stripe_subscription' | 'refund' | 'credit';
  description: string;
  amountKes: number;
+ currency?: 'KES';
+ category?: BillingCategory;
+ status?: 'pending' | 'verified' | 'failed' | 'refunded';
+ paymentMethod?: 'wallet' | 'card' | 'mpesa' | 'bank' | 'manual';
+ reference?: string;
+ planId?: ListingPlanId;
+ quoteId?: string;
+ invoiceId?: string;
+ receiptId?: string;
+ taxKes?: number;
+ providerFeeKes?: number;
+ feeBasis?: RfqFeeBreakdown;
+ createdAt?: string;
 }
 
 export interface Vendor {
@@ -189,9 +223,18 @@ export interface Vendor {
  quoteTemplateId?: QuoteTemplateId;
  stripeCustomerId?: string;
  stripeSubscriptionId?: string;
- stripeSubscriptionStatus?: 'active' | 'canceling' | 'inactive';
+ stripeSubscriptionStatus?: SubscriptionStatus;
  stripeCardBrand?: string;
  stripeCardLast4?: string;
+ subscriptionStatus?: SubscriptionStatus;
+ subscriptionStartedAt?: string;
+ currentPeriodEnd?: string;
+ cancelAtPeriodEnd?: boolean;
+ savedPaymentMethods?: SavedPaymentMethod[];
+ defaultPaymentMethodId?: string;
+ autoPayRfqEnabled?: boolean;
+ dailyRfqLimitKes?: number;
+ monthlyRfqLimitKes?: number;
  walletBalance: number;
  billingTransactions: BillingTransaction[];
  teamMembers?: TeamMember[];
@@ -234,6 +277,9 @@ export interface EventContext {
  renterEmail: string;
  renterPhone: string;
  notes: string;
+ estimatedBudgetKes?: number;
+ budgetMinKes?: number;
+ budgetMaxKes?: number;
 }
 
 export interface QuoteLineItem {
@@ -245,6 +291,13 @@ export interface QuoteLineItem {
  catalogRate: number;
  quotedRate: number;
  discountAmount: number;
+}
+
+export interface SavedClientSignature {
+ clientKey: string;
+ clientName: string;
+ imageDataUrl: string;
+ savedAt: string;
 }
 
 export interface EstimateSummary {
@@ -301,4 +354,215 @@ export interface QuoteRequest {
   sellerQuote: SellerQuoteDetails;
   revisionNote?: string;
   revisionMeta?: RevisionMeta;
+  declaredBudgetKes?: number;
+  budgetMinKes?: number;
+  budgetMaxKes?: number;
+  qualityStatus?: 'pending' | 'approved' | 'flagged' | 'rejected';
+  qualityNotes?: string;
+  duplicateOf?: string;
+  materialUpdateAt?: string;
+  distributionCount?: number;
+}
+
+export interface SavedPaymentMethod {
+ id: string;
+ brand: string;
+ last4: string;
+ tokenRef: string;
+ isDefault: boolean;
+ addedAt: string;
+}
+
+export interface RfqFeeBreakdown {
+ feeKes: number;
+ declaredValueKes: number;
+ basis: 'declared_budget' | 'budget_range_midpoint' | 'category_fallback';
+ formula: string;
+ categoryFallbackKes?: number;
+ rangeMidpointUsed?: boolean;
+}
+
+export interface PlatformRfqConfig {
+ rate: number;
+ minFeeKes: number;
+ maxFeeKes: number;
+ fallbackByCategory: Record<ProductCategory, number>;
+ distributionLimit: number;
+ requireModerationApproval: boolean;
+}
+
+export interface PlatformConfig {
+ version: number;
+ plans: ListingPlan[];
+ rfq: PlatformRfqConfig;
+ taxRatePercent: number;
+ paymentProviderChargesNote: string;
+ updatedAt: string;
+ updatedBy: string;
+}
+
+export type PlatformRole =
+ | 'superadmin'
+ | 'executive'
+ | 'finance_manager'
+ | 'finance_officer'
+ | 'moderator_manager'
+ | 'moderator'
+ | 'customer_care_manager'
+ | 'customer_care_agent'
+ | 'operations_manager'
+ | 'technical_administrator';
+
+export type PlatformPermission =
+ | 'view'
+ | 'create'
+ | 'edit'
+ | 'approve'
+ | 'reject'
+ | 'refund'
+ | 'export'
+ | 'delete'
+ | 'suspend'
+ | 'configure';
+
+export interface PlatformEmployee {
+ id: string;
+ name: string;
+ email: string;
+ department: 'Executive' | 'Finance' | 'Moderation' | 'Customer Care' | 'Platform Operations';
+ role: PlatformRole;
+ managerId?: string;
+ permissions: PlatformPermission[];
+ isActive: boolean;
+ mfaEnabled: boolean;
+ createdAt: string;
+ lastLoginAt?: string;
+}
+
+export interface ApprovalRequest {
+ id: string;
+ type: 'refund' | 'pricing_change' | 'account_suspension' | 'security_change' | 'other';
+ subject: string;
+ description: string;
+ amountKes?: number;
+ requestedBy: string;
+ department: string;
+ status: 'pending' | 'approved' | 'rejected';
+ requiredApprovals: number;
+ decisions: { employeeId: string; decision: 'approved' | 'rejected'; note?: string; at: string }[];
+ createdAt: string;
+ resolvedAt?: string;
+}
+
+export interface AuditLogEntry {
+ id: string;
+ at: string;
+ actorId: string;
+ actorName: string;
+ action: string;
+ entityType: string;
+ entityId: string;
+ details: string;
+ immutable: true;
+}
+
+export interface SupportTicketMessage {
+ id: string;
+ at: string;
+ author: string;
+ body: string;
+ isInternal: boolean;
+}
+
+export interface SupportTicket {
+ id: string;
+ subject: string;
+ requesterName: string;
+ requesterEmail: string;
+ requesterType: 'customer' | 'supplier';
+ category: string;
+ priority: 'low' | 'normal' | 'high' | 'urgent';
+ status: 'new' | 'assigned' | 'in_progress' | 'waiting_customer' | 'waiting_department' | 'escalated' | 'resolved' | 'closed';
+ assignedTo?: string;
+ department: 'Customer Care' | 'Finance' | 'Moderation' | 'Platform Operations';
+ createdAt: string;
+ updatedAt: string;
+ messages: SupportTicketMessage[];
+ resolutionNotes?: string;
+ attachments: string[];
+}
+
+export interface ModerationCase {
+ id: string;
+ type: 'supplier_verification' | 'listing' | 'rfq' | 'user_report';
+ subjectId: string;
+ subjectLabel: string;
+ submittedBy: string;
+ status: 'pending' | 'in_review' | 'approved' | 'rejected' | 'escalated';
+ risk: 'low' | 'medium' | 'high';
+ assignedTo?: string;
+ notes: string;
+ createdAt: string;
+ updatedAt: string;
+ resolution?: string;
+}
+
+export interface RfqPayment {
+ id: string;
+ quoteId: string;
+ vendorId: string;
+ feeKes: number;
+ method: 'manual' | 'card';
+ status: 'pending_verification' | 'verified' | 'failed' | 'refunded';
+ feeBasis: RfqFeeBreakdown;
+ reference: string;
+ requestedAt: string;
+ verifiedAt?: string;
+ failureReason?: string;
+ invoiceId?: string;
+ receiptId?: string;
+}
+
+export interface RefundRecord {
+ id: string;
+ paymentId?: string;
+ vendorId?: string;
+ amountKes: number;
+ reason: string;
+ status: 'requested' | 'approved' | 'rejected' | 'processed';
+ requestedBy: string;
+ approvedBy?: string;
+ createdAt: string;
+ processedAt?: string;
+}
+
+export interface InternalTask {
+ id: string;
+ title: string;
+ department: string;
+ assigneeId?: string;
+ dueDate?: string;
+ status: 'open' | 'in_progress' | 'done';
+ createdBy: string;
+ createdAt: string;
+}
+
+export interface Announcement {
+ id: string;
+ title: string;
+ body: string;
+ audience: string;
+ createdBy: string;
+ createdAt: string;
+}
+
+export interface PlatformNotification {
+ id: string;
+ title: string;
+ message: string;
+ department: string;
+ severity: 'info' | 'warning' | 'critical';
+ readBy: string[];
+ createdAt: string;
+ entityRef?: string;
 }

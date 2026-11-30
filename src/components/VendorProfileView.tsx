@@ -167,7 +167,7 @@ export const VendorProfileView: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveView('catalog')}
-            className="inline-flex items-center gap-1.5 font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:text-[#3157E8] dark:hover:text-[#8BA3FF] cursor-pointer"
+            className="inline-flex items-center gap-1.5 font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             Marketplace
@@ -196,12 +196,12 @@ export const VendorProfileView: React.FC = () => {
                   src={vendor.logoDataUrl}
                   alt={`${vendor.name} logo`}
                   referrerPolicy="no-referrer"
-                  className="h-16 w-16 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] object-contain p-1.5 shrink-0"
+                  className="h-16 w-16 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] object-contain p-1.5 shrink-0"
                 />
               ) : (
                 <div
                   aria-hidden="true"
-                  className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[#3157E8]/25 bg-[#3157E8]/10 text-xl font-bold text-[#3157E8] dark:text-[#8BA3FF]"
+                  className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[#1E3A5F]/25 bg-[#1E3A5F]/10 text-xl font-bold text-[#1E3A5F] dark:text-[#A8CCF5]"
                 >
                   {vendor.name.slice(0, 2).toUpperCase()}
                 </div>
@@ -212,7 +212,7 @@ export const VendorProfileView: React.FC = () => {
                   <span
                     className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold ${
                       vendor.kycStatus === 'verified'
-                        ? 'border-[#16A36A]/30 bg-[#16A36A]/12 text-[#0D6E47] dark:text-[#6EE7B7]'
+                        ? 'border-[#1E3A5F]/30 bg-[#1E3A5F]/12 text-[#162D4A] dark:text-[#A8CCF5]'
                         : 'border-[#FFC247]/55 bg-[#FFC247]/22 text-[#7A5100] dark:text-[#FFD67A]'
                     }`}
                   >
@@ -238,12 +238,12 @@ export const VendorProfileView: React.FC = () => {
             <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
               <span className="inline-flex items-center gap-1.5 font-medium text-[#20232B] dark:text-[#F4F5F7]">
                 <MapPin
-                  className="h-3.5 w-3.5 text-[#3157E8] dark:text-[#8BA3FF]"
+                  className="h-3.5 w-3.5 text-[#1E3A5F] dark:text-[#A8CCF5]"
                   aria-hidden="true"
                 />
                 {vendor.city}
               </span>
-              <span className="font-semibold text-[#3157E8] dark:text-[#8BA3FF]">
+              <span className="font-semibold text-[#1E3A5F] dark:text-[#A8CCF5]">
                 Direct phone &amp; email unlock via Ata once booking is confirmed
               </span>
             </div>
@@ -254,8 +254,8 @@ export const VendorProfileView: React.FC = () => {
               <dt className="text-[#525C6E] dark:text-[#9CA3AF]">
                 Standard Delivery
               </dt>
-              <dd className="mt-1 font-mono text-sm font-bold text-[#3157E8] dark:text-[#8BA3FF] tabular-nums">
-                {formatCurrency(vendor.defaultDeliveryFee)}
+              <dd className="mt-1 font-mono text-sm font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
+                {formatCurrency(vendor.defaultDeliveryFee)} / delivery
               </dd>
             </div>
             <div>
@@ -321,10 +321,10 @@ export const VendorProfileView: React.FC = () => {
           </div>
 
           {/* Inline Event Date Checker */}
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] px-3.5 py-2 text-xs shadow-[0_2px_8px_rgba(0,0,0,0.05)]">
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] px-3.5 py-2 text-xs">
             <span className="inline-flex items-center gap-1.5 font-semibold text-[#20232B] dark:text-[#F4F5F7]">
               <Calendar
-                className="h-3.5 w-3.5 text-[#3157E8] dark:text-[#8BA3FF]"
+                className="h-3.5 w-3.5 text-[#1E3A5F] dark:text-[#A8CCF5]"
                 aria-hidden="true"
               />
               Event Dates:
@@ -336,18 +336,18 @@ export const VendorProfileView: React.FC = () => {
               onChange={(e) =>
                 updateEventContext({ startDate: e.target.value })
               }
-              className="rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-2 py-1 font-mono text-[11px] text-[#20232B] dark:text-[#F4F5F7] focus:border-[#3157E8] focus:outline-none"
+              className="rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-2 py-1 font-mono text-[11px] text-[#20232B] dark:text-[#F4F5F7] focus:border-[#1E3A5F] focus:outline-none"
             />
-            <span className="text-[#525C6E]">–</span>
+            <span className="text-[#525C6E] dark:text-[#9CA3AF]">–</span>
             <input
               type="date"
               aria-label="Pickup date"
               min={eventContext.startDate}
               value={eventContext.endDate}
               onChange={(e) => updateEventContext({ endDate: e.target.value })}
-              className="rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-2 py-1 font-mono text-[11px] text-[#20232B] dark:text-[#F4F5F7] focus:border-[#3157E8] focus:outline-none"
+              className="rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-2 py-1 font-mono text-[11px] text-[#20232B] dark:text-[#F4F5F7] focus:border-[#1E3A5F] focus:outline-none"
             />
-            <span className="rounded-lg bg-[#3157E8]/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[#3157E8] dark:text-[#8BA3FF]">
+            <span className="rounded-lg bg-[#1E3A5F]/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[#1E3A5F] dark:text-[#A8CCF5]">
               {rentalDays}d
             </span>
           </div>
@@ -367,26 +367,26 @@ export const VendorProfileView: React.FC = () => {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={`Search ${vendor.name} items...`}
                 aria-label={`Search ${vendor.name} inventory`}
-                className="h-9 w-full rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] pl-8 pr-8 text-xs text-[#20232B] dark:text-[#F4F5F7] placeholder:text-[#525C6E] dark:placeholder:text-[#9CA3AF] focus:border-[#3157E8] focus:outline-none"
+                className="h-9 w-full rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] pl-8 pr-8 text-xs text-[#20232B] dark:text-[#F4F5F7] placeholder:text-[#525C6E] dark:placeholder:text-[#9CA3AF] focus:border-[#1E3A5F] focus:outline-none"
               />
               {searchQuery && (
                 <button
                   type="button"
                   aria-label="Clear supplier search"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#525C6E] hover:text-[#20232B] dark:hover:text-[#F4F5F7] cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#20232B] dark:hover:text-[#F4F5F7] cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               )}
             </div>
 
-            <label className="inline-flex h-9 items-center gap-2 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] px-3 text-xs font-medium text-[#20232B] dark:text-[#F4F5F7] cursor-pointer">
+            <label className="inline-flex h-9 items-center gap-2 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] px-3 text-xs font-medium text-[#20232B] dark:text-[#F4F5F7] cursor-pointer">
               <input
                 type="checkbox"
                 checked={onlyAvailable}
                 onChange={(e) => setOnlyAvailable(e.target.checked)}
-                className="h-3.5 w-3.5 accent-[#3157E8] cursor-pointer"
+                className="h-3.5 w-3.5 accent-[#1E3A5F] cursor-pointer"
               />
               <span>Available on dates</span>
             </label>
@@ -493,7 +493,7 @@ export const VendorProfileView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => openProductPage(product.id)}
-                    className="aspect-[4/3] w-full bg-[#F3F0EA] dark:bg-[#111318] text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-[#3157E8]"
+                    className="aspect-[4/3] w-full bg-[#F3F0EA] dark:bg-[#111318] text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1E3A5F]"
                   >
                     <ProductVisual
                       imageUrl={product.imageUrl}
@@ -520,7 +520,7 @@ export const VendorProfileView: React.FC = () => {
                           className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
                             available === 0
                               ? 'bg-[#F05252]/12 text-[#B42318] dark:text-[#FCA5A5]'
-                              : 'bg-[#16A36A]/12 text-[#0D6E47] dark:text-[#6EE7B7]'
+                              : 'bg-[#1E3A5F]/12 text-[#162D4A] dark:text-[#A8CCF5]'
                           }`}
                         >
                           {available === 0 ? (
@@ -536,7 +536,7 @@ export const VendorProfileView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => openProductPage(product.id)}
-                          className="text-left hover:text-[#3157E8] dark:hover:text-[#8BA3FF] cursor-pointer"
+                          className="text-left hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] cursor-pointer"
                         >
                           {product.name}
                         </button>
@@ -560,7 +560,7 @@ export const VendorProfileView: React.FC = () => {
                               }
                               className={`rounded-lg px-2 py-1.5 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                                 isSelected
-                                  ? 'bg-white dark:bg-[#181B22] text-[#3157E8] dark:text-[#8BA3FF] shadow-xs'
+                                  ? 'bg-[#FAF7F2] dark:bg-[#181B22] text-[#1E3A5F] dark:text-[#A8CCF5]'
                                   : 'text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#20232B] dark:hover:text-[#F4F5F7]'
                               }`}
                             >
@@ -573,7 +573,7 @@ export const VendorProfileView: React.FC = () => {
 
                     <div className="mt-4 flex items-center justify-between border-t border-[#CBD2DE] dark:border-[#272B36] pt-4">
                       <div>
-                        <span className="font-mono text-base font-bold text-[#3157E8] dark:text-[#8BA3FF] tabular-nums">
+                        <span className="font-mono text-base font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
                           {formatCurrency(durationPrice)}
                         </span>
                         <span className="text-xs text-[#525C6E] dark:text-[#9CA3AF]">
@@ -633,7 +633,7 @@ export const VendorProfileView: React.FC = () => {
                   <p className="mt-1 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
                     {other.specialty}
                   </p>
-                  <p className="mt-3 font-mono text-xs font-bold text-[#3157E8] dark:text-[#8BA3FF] tabular-nums">
+                  <p className="mt-3 font-mono text-xs font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
                     {count} {count === 1 ? 'listing' : 'listings'} →
                   </p>
                 </button>

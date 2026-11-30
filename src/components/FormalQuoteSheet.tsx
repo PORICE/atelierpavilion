@@ -15,8 +15,10 @@ import {
 } from '../utils/pricing';
 import {
   getQuoteTemplate,
+  getHeaderAccent,
   resolveQuoteTemplateId,
 } from '../utils/quoteTemplates';
+import { getLocalTodayIso } from '../utils/operations';
 import { ShopBrandMark } from './ShopBrandMark';
 
 interface FormalQuoteSheetProps {
@@ -27,8 +29,11 @@ interface FormalQuoteSheetProps {
   overrideTemplateId?: QuoteTemplateId;
   compact?: boolean;
   clientRecipientName?: string;
+  maskClientContacts?: boolean;
   clientCoverNote?: string;
   paymentInstructions?: string;
+  signatureDataUrl?: string;
+  signatureDate?: string;
   showSignatureBlock?: boolean;
   showVendorNotes?: boolean;
   showCatalogDiscounts?: boolean;
@@ -50,8 +55,11 @@ export const FormalQuoteSheet: React.FC<FormalQuoteSheetProps> = ({
   overrideTemplateId,
   compact = false,
   clientRecipientName,
+  maskClientContacts = false,
   clientCoverNote,
   paymentInstructions,
+  signatureDataUrl,
+  signatureDate: signatureDateProp,
   showSignatureBlock = false,
   showVendorNotes = true,
   showCatalogDiscounts = true,
@@ -65,15 +73,19 @@ export const FormalQuoteSheet: React.FC<FormalQuoteSheetProps> = ({
   );
   const template = getQuoteTemplate(effectiveTemplateId);
   const { palette, layoutVariant, displayFont, bodyFont } = template;
+  const headerAccent = getHeaderAccent(palette);
 
   const totals = calculateSellerQuoteTotals(lineItems, sellerQuote);
   const statusLabel = STATUS_DISPLAY[quote.status];
-  const displayRecipient = clientRecipientName?.trim() || quote.renterName;
+  const displayRecipient = maskClientContacts
+  ? 'Client contact locked'
+  : clientRecipientName?.trim() || quote.renterName;
+  const signatureDate = signatureDateProp || getLocalTodayIso();
   const effectivePaymentInstructions =
     paymentInstructions?.trim() || sellerQuote.paymentInstructions?.trim() || '';
   const validityInfo = getValidityCountdownLabel(sellerQuote.validUntil);
   const revealVendorContacts = canRevealSupplierContacts(quote.status);
-  const revealRenterContacts = quote.isUnlockedBySeller !== false;
+  const revealRenterContacts = !maskClientContacts && quote.isUnlockedBySeller === true;
 
   const vendorContactLine = vendor
     ? revealVendorContacts
@@ -108,7 +120,7 @@ export const FormalQuoteSheet: React.FC<FormalQuoteSheetProps> = ({
  <div>
  <p
  className="text-[11px] font-semibold uppercase tracking-[0.14em]"
- style={{ color: palette.secondary }}
+ style={{ color: headerAccent }}
  >
  Commercial Rental Quotation
  </p>
@@ -136,7 +148,7 @@ export const FormalQuoteSheet: React.FC<FormalQuoteSheetProps> = ({
  </p>
  <p
  className="mt-1 text-xs font-semibold"
- style={{ color: palette.secondary }}
+ style={{ color: headerAccent }}
  >
  {statusLabel}
  </p>
@@ -171,7 +183,7 @@ export const FormalQuoteSheet: React.FC<FormalQuoteSheetProps> = ({
  />
  <p
  className="mt-3 text-[11px] font-semibold uppercase tracking-[0.16em]"
- style={{ color: palette.secondary }}
+ style={{ color: headerAccent }}
  >
  Commercial Rental Quotation
  </p>
@@ -199,7 +211,7 @@ export const FormalQuoteSheet: React.FC<FormalQuoteSheetProps> = ({
  {quote.id}
  </span>
  <span aria-hidden="true">·</span>
- <span className="font-semibold" style={{ color: palette.secondary }}>
+ <span className="font-semibold" style={{ color: headerAccent }}>
  {statusLabel}
  </span>
  <span aria-hidden="true">·</span>
@@ -231,7 +243,7 @@ export const FormalQuoteSheet: React.FC<FormalQuoteSheetProps> = ({
  <div>
  <p
  className="text-[11px] font-semibold uppercase tracking-[0.12em]"
- style={{ color: palette.secondary }}
+ style={{ color: headerAccent }}
  >
  Equipment Rental Proposal
  </p>
@@ -305,7 +317,7 @@ export const FormalQuoteSheet: React.FC<FormalQuoteSheetProps> = ({
  <div>
  <p
  className="text-xs font-semibold uppercase tracking-[0.12em]"
- style={{ color: palette.secondary }}
+ style={{ color: headerAccent }}
  >
  Commercial Rental Quotation
  </p>
@@ -426,7 +438,7 @@ export const FormalQuoteSheet: React.FC<FormalQuoteSheetProps> = ({
  )}
 
  {/* Line Items Table */}
- <div className="mt-6 overflow-x-auto">
+ <div className="mt-7 overflow-x-auto">
  <table className="w-full border-collapse text-left text-sm">
  <caption className="sr-only">Quoted rental line items</caption>
  <thead>
@@ -438,22 +450,22 @@ export const FormalQuoteSheet: React.FC<FormalQuoteSheetProps> = ({
  color: palette.muted,
  }}
  >
- <th scope="col" className="py-2.5 pl-3 pr-4 text-xs font-semibold uppercase tracking-wider">
+ <th scope="col" className="py-3.5 pl-3 pr-4 text-xs font-semibold uppercase tracking-wider">
  Item
  </th>
- <th scope="col" className="py-2.5 px-3 text-right text-xs font-semibold uppercase tracking-wider">
+ <th scope="col" className="py-3.5 px-3 text-right text-xs font-semibold uppercase tracking-wider">
  Qty
  </th>
- <th scope="col" className="py-2.5 px-3 text-right text-xs font-semibold uppercase tracking-wider">
+ <th scope="col" className="py-3.5 px-3 text-right text-xs font-semibold uppercase tracking-wider">
  Days
  </th>
- <th scope="col" className="py-2.5 px-3 text-right text-xs font-semibold uppercase tracking-wider">
+ <th scope="col" className="py-3.5 px-3 text-right text-xs font-semibold uppercase tracking-wider">
  Unit Rate
  </th>
- <th scope="col" className="py-2.5 px-3 text-right text-xs font-semibold uppercase tracking-wider">
+ <th scope="col" className="py-3.5 px-3 text-right text-xs font-semibold uppercase tracking-wider">
  Discount
  </th>
- <th scope="col" className="py-2.5 pl-3 pr-3 text-right text-xs font-semibold uppercase tracking-wider">
+ <th scope="col" className="py-3.5 pl-3 pr-3 text-right text-xs font-semibold uppercase tracking-wider">
  Line Total
  </th>
  </tr>
@@ -475,11 +487,11 @@ export const FormalQuoteSheet: React.FC<FormalQuoteSheetProps> = ({
  borderBottom: `1px solid ${palette.border}`,
  }}
  >
- <td className="py-3 pl-3 pr-4">
- <p className="font-semibold" style={{ color: palette.ink }}>
+ <td className="py-4 md:py-5 pl-3 pr-4">
+ <p className="font-semibold leading-snug" style={{ color: palette.ink }}>
  {item.productName}
  </p>
- <p className="text-xs" style={{ color: palette.muted }}>
+ <p className="mt-1.5 text-xs leading-relaxed" style={{ color: palette.muted }}>
  {item.category}
  {showCatalogDiscounts && item.quotedRate !== item.catalogRate && (
  <>
@@ -493,25 +505,25 @@ export const FormalQuoteSheet: React.FC<FormalQuoteSheetProps> = ({
  </p>
  </td>
  <td
- className="py-3 px-3 text-right font-mono text-xs tabular-nums"
+ className="py-4 md:py-5 px-3 text-right font-mono text-xs tabular-nums"
  style={{ color: palette.ink }}
  >
  {item.quantity}
  </td>
  <td
- className="py-3 px-3 text-right font-mono text-xs tabular-nums"
+ className="py-4 md:py-5 px-3 text-right font-mono text-xs tabular-nums"
  style={{ color: palette.ink }}
  >
  {item.days}
  </td>
  <td
- className="py-3 px-3 text-right font-mono text-xs tabular-nums"
+ className="py-4 md:py-5 px-3 text-right font-mono text-xs tabular-nums"
  style={{ color: palette.ink }}
  >
  {formatCurrency(item.quotedRate)}
  </td>
  <td
- className="py-3 px-3 text-right font-mono text-xs tabular-nums"
+ className="py-4 md:py-5 px-3 text-right font-mono text-xs tabular-nums"
  style={{ color: palette.muted }}
  >
  {item.discountAmount > 0
@@ -519,7 +531,7 @@ export const FormalQuoteSheet: React.FC<FormalQuoteSheetProps> = ({
  : 'N/A'}
  </td>
  <td
- className="py-3 pl-3 pr-3 text-right font-mono text-xs font-semibold tabular-nums"
+ className="py-4 md:py-5 pl-3 pr-3 text-right font-mono text-xs font-semibold tabular-nums"
  style={{ color: palette.ink }}
  >
  {formatCurrency(net)}
@@ -532,7 +544,7 @@ export const FormalQuoteSheet: React.FC<FormalQuoteSheetProps> = ({
  </div>
 
  {/* Financial Totals & Terms */}
- <div className="mt-6 flex flex-col gap-6 md:flex-row md:justify-between">
+ <div className="mt-7 flex flex-col gap-6 md:flex-row md:justify-between">
  <div className="max-w-md space-y-3 text-xs" style={{ color: palette.muted }}>
  {showVendorNotes && sellerQuote.sellerNotes && (
  <div>
@@ -632,7 +644,7 @@ export const FormalQuoteSheet: React.FC<FormalQuoteSheetProps> = ({
 
  {showSignatureBlock && (
  <div
- className="mt-7 border-t pt-6"
+ className="mt-8 border-t pt-7"
  style={{ borderColor: palette.border }}
  >
  <p
@@ -641,34 +653,50 @@ export const FormalQuoteSheet: React.FC<FormalQuoteSheetProps> = ({
  >
  Client Acceptance & Inventory Reservation
  </p>
- <p className="mt-1 text-xs" style={{ color: palette.muted }}>
+ <p className="mt-1 text-xs leading-relaxed" style={{ color: palette.muted }}>
  By signing below, client approves the itemized rental schedule, logistics
  fees, and deposit terms above.
  </p>
- <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-12">
+ <div className="mt-7 grid grid-cols-1 gap-6 sm:grid-cols-12">
  <div className="sm:col-span-5">
  <div
- className="border-b pb-1"
+ className="flex h-14 items-end border-b pb-1"
  style={{ borderColor: palette.ink }}
+ >
+ {signatureDataUrl && (
+ <img
+ src={signatureDataUrl}
+ alt={`E-signature for ${displayRecipient}`}
+ className="max-h-12 max-w-full object-contain object-left-bottom"
  />
+ )}
+ </div>
  <p className="mt-1.5 text-[11px]" style={{ color: palette.muted }}>
  Client Authorized Signature
  </p>
  </div>
  <div className="sm:col-span-4">
  <div
- className="border-b pb-1"
+ className="flex h-14 items-end border-b pb-1"
  style={{ borderColor: palette.ink }}
- />
+ >
+ <span className="text-sm font-medium" style={{ color: palette.ink }}>
+ {displayRecipient}
+ </span>
+ </div>
  <p className="mt-1.5 text-[11px]" style={{ color: palette.muted }}>
  Printed Name
  </p>
  </div>
  <div className="sm:col-span-3">
  <div
- className="border-b pb-1"
+ className="flex h-14 items-end border-b pb-1"
  style={{ borderColor: palette.ink }}
- />
+ >
+ <span className="font-mono text-xs tabular-nums" style={{ color: palette.ink }}>
+ {formatDateShort(signatureDate)}
+ </span>
+ </div>
  <p className="mt-1.5 text-[11px]" style={{ color: palette.muted }}>
  Date
  </p>

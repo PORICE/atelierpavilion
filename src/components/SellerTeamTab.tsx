@@ -179,7 +179,7 @@ export const SellerTeamTab: React.FC<SellerTeamTabProps> = ({
       <div className={`${AP_SURFACES.card} p-6 space-y-4`}>
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3157E8] dark:text-[#8BA3FF]">
+            <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E3A5F] dark:text-[#A8CCF5]">
               <Users className="h-3.5 w-3.5" aria-hidden="true" />
               Role-Based Staff Access · {teamMembers.length} member
               {teamMembers.length === 1 ? '' : 's'}
@@ -209,7 +209,7 @@ export const SellerTeamTab: React.FC<SellerTeamTabProps> = ({
                 aria-pressed={viewMode === 'directory'}
                 className={`inline-flex h-7.5 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors cursor-pointer ${
                   viewMode === 'directory'
-                    ? 'bg-[#3157E8] text-white shadow-xs'
+                    ? 'bg-[#1E3A5F] text-white'
                     : 'text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#20232B] dark:hover:text-[#F4F5F7]'
                 }`}
               >
@@ -222,7 +222,7 @@ export const SellerTeamTab: React.FC<SellerTeamTabProps> = ({
                 aria-pressed={viewMode === 'matrix'}
                 className={`inline-flex h-7.5 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors cursor-pointer ${
                   viewMode === 'matrix'
-                    ? 'bg-[#3157E8] text-white shadow-xs'
+                    ? 'bg-[#1E3A5F] text-white'
                     : 'text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#20232B] dark:hover:text-[#F4F5F7]'
                 }`}
               >
@@ -306,7 +306,7 @@ export const SellerTeamTab: React.FC<SellerTeamTabProps> = ({
       {showAddForm && canManageTeam && (
         <form
           onSubmit={handleAddSubmit}
-          className="rounded-2xl border border-[#3157E8]/30 bg-white dark:bg-[#181B22] p-6 space-y-5 shadow-[0_2px_8px_rgba(0,0,0,0.08)]"
+          className="rounded-2xl border border-[#1E3A5F]/30 bg-[#FAF7F2] dark:bg-[#181B22] p-6 space-y-5"
         >
           <div className="border-b border-[#CBD2DE] dark:border-[#272B36] pb-4">
             <h3 className="text-xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
@@ -393,15 +393,15 @@ export const SellerTeamTab: React.FC<SellerTeamTabProps> = ({
                     key={cap.id}
                     className={`flex items-start gap-2.5 rounded-xl border p-3 text-xs cursor-pointer transition-colors ${
                       checked
-                        ? 'border-[#3157E8]/45 bg-[#3157E8]/6 dark:border-[#3157E8]/50 dark:bg-[#3157E8]/15'
-                        : 'border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] hover:border-[#3157E8]/30'
+                        ? 'border-[#1E3A5F]/45 bg-[#1E3A5F]/6 dark:border-[#1E3A5F]/50 dark:bg-[#1E3A5F]/15'
+                        : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] hover:border-[#1E3A5F]/30'
                     }`}
                   >
                     <input
                       type="checkbox"
                       checked={checked}
                       onChange={() => toggleNewMemberCapability(cap.id)}
-                      className="mt-0.5 h-4 w-4 accent-[#3157E8]"
+                      className="mt-0.5 h-4 w-4 accent-[#1E3A5F]"
                     />
                     <div>
                       <p className="font-semibold text-[#20232B] dark:text-[#F4F5F7]">
@@ -487,13 +487,13 @@ export const SellerTeamTab: React.FC<SellerTeamTabProps> = ({
                       key={member.id}
                       className={`transition-colors ${
                         isCurrentOperator
-                          ? 'bg-[#3157E8]/[0.04] dark:bg-[#3157E8]/[0.08]'
+                          ? 'bg-[#1E3A5F]/[0.04] dark:bg-[#1E3A5F]/[0.08]'
                           : 'hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D]/50'
                       }`}
                     >
                       <td className="py-3.5 px-5">
                         <div className="flex items-center gap-2.5">
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#3157E8] text-[11px] font-bold text-white">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#1E3A5F] text-[11px] font-bold text-white">
                             {member.name
                               .split(' ')
                               .map((n) => n[0])
@@ -561,9 +561,9 @@ export const SellerTeamTab: React.FC<SellerTeamTabProps> = ({
                               }
                               className={`inline-flex h-6 w-6 items-center justify-center rounded-lg border transition-colors ${
                                 hasCap
-                                  ? 'border-[#16A36A]/35 bg-[#16A36A]/15 text-[#0D6E47] dark:text-[#6EE7B7]'
+                                  ? 'border-[#1E3A5F]/35 bg-[#1E3A5F]/15 text-[#162D4A] dark:text-[#A8CCF5]'
                                   : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] text-[#525C6E]/50'
-                              } ${disabled ? 'cursor-default opacity-80' : 'cursor-pointer hover:border-[#3157E8]'}`}
+                              } ${disabled ? 'cursor-default opacity-80' : 'cursor-pointer hover:border-[#1E3A5F]'}`}
                             >
                               {hasCap ? (
                                 <Check className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" />
@@ -577,7 +577,7 @@ export const SellerTeamTab: React.FC<SellerTeamTabProps> = ({
 
                       <td className="py-3.5 px-5 text-right whitespace-nowrap">
                         {isCurrentOperator ? (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-[#16A36A]/30 bg-[#16A36A]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[#0D6E47] dark:text-[#6EE7B7]">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#1E3A5F]/30 bg-[#1E3A5F]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[#162D4A] dark:text-[#A8CCF5]">
                             <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                             Active
                           </span>
@@ -623,15 +623,15 @@ export const SellerTeamTab: React.FC<SellerTeamTabProps> = ({
             return (
               <article
                 key={member.id}
-                className={`rounded-2xl border bg-white dark:bg-[#181B22] shadow-[0_2px_8px_rgba(0,0,0,0.08)] transition-all ${
+                className={`rounded-2xl border bg-[#FAF7F2] dark:bg-[#181B22] transition-all ${
                   isCurrentOperator
-                    ? 'border-[#3157E8] ring-2 ring-[#3157E8]/15'
+                    ? 'border-[#1E3A5F] ring-2 ring-[#1E3A5F]/15'
                     : 'border-[#CBD2DE] dark:border-[#272B36]'
                 }`}
               >
                 <div className="p-4 sm:p-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                   <div className="flex items-start gap-3.5 min-w-0">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#3157E8] text-sm font-bold text-white">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1E3A5F] text-sm font-bold text-white">
                       {member.name
                         .split(' ')
                         .map((n) => n[0])
@@ -644,11 +644,11 @@ export const SellerTeamTab: React.FC<SellerTeamTabProps> = ({
                         <h3 className="text-sm font-bold text-[#20232B] dark:text-[#F4F5F7]">
                           {member.name}
                         </h3>
-                        <span className="inline-flex items-center rounded-full border border-[#3157E8]/25 bg-[#3157E8]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#2545C7] dark:text-[#9DB2FF]">
+                        <span className="inline-flex items-center rounded-full border border-[#1E3A5F]/25 bg-[#1E3A5F]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#162D4A] dark:text-[#A8CCF5]">
                           {ROLE_PRESET_INFO[member.rolePreset].label}
                         </span>
                         {isCurrentOperator && (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-[#16A36A]/30 bg-[#16A36A]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[#0D6E47] dark:text-[#6EE7B7]">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#1E3A5F]/30 bg-[#1E3A5F]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[#162D4A] dark:text-[#A8CCF5]">
                             <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                             Operating Now
                           </span>
@@ -716,8 +716,8 @@ export const SellerTeamTab: React.FC<SellerTeamTabProps> = ({
                       }
                       className={`inline-flex h-8 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors cursor-pointer ${
                         isExpanded
-                          ? 'border-[#3157E8] bg-[#3157E8] text-white'
-                          : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] text-[#20232B] dark:text-[#F4F5F7] hover:border-[#3157E8]/40'
+                          ? 'border-[#1E3A5F] bg-[#1E3A5F] text-white'
+                          : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] text-[#20232B] dark:text-[#F4F5F7] hover:border-[#1E3A5F]/40'
                       }`}
                     >
                       <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
@@ -767,7 +767,7 @@ export const SellerTeamTab: React.FC<SellerTeamTabProps> = ({
                         <button
                           type="button"
                           onClick={() => setConfirmRemoveId(member.id)}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] text-[#525C6E] dark:text-[#9CA3AF] hover:border-[#F05252]/50 hover:text-[#B42318] dark:hover:text-[#FCA5A5] cursor-pointer transition-colors"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] text-[#525C6E] dark:text-[#9CA3AF] hover:border-[#F05252]/50 hover:text-[#B42318] dark:hover:text-[#FCA5A5] cursor-pointer transition-colors"
                           aria-label={`Remove ${member.name}`}
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -801,9 +801,9 @@ export const SellerTeamTab: React.FC<SellerTeamTabProps> = ({
                             key={cap.id}
                             className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-xs transition-colors ${
                               hasCap
-                                ? 'border-[#3157E8]/35 bg-white dark:bg-[#181B22]'
-                                : 'border-[#CBD2DE] dark:border-[#272B36] bg-white/60 dark:bg-[#181B22]/60 opacity-75'
-                            } ${disabled ? 'cursor-default' : 'cursor-pointer hover:border-[#3157E8]'}`}
+                                ? 'border-[#1E3A5F]/35 bg-[#FAF7F2] dark:bg-[#181B22]'
+                                : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2]/60 dark:bg-[#181B22]/60 opacity-75'
+                            } ${disabled ? 'cursor-default' : 'cursor-pointer hover:border-[#1E3A5F]'}`}
                           >
                             <input
                               type="checkbox"
@@ -817,7 +817,7 @@ export const SellerTeamTab: React.FC<SellerTeamTabProps> = ({
                                   cap.id
                                 )
                               }
-                              className="mt-0.5 h-3.5 w-3.5 accent-[#3157E8]"
+                              className="mt-0.5 h-3.5 w-3.5 accent-[#1E3A5F]"
                             />
                             <div>
                               <p className="font-semibold text-[#20232B] dark:text-[#F4F5F7]">

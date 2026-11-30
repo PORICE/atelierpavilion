@@ -7,34 +7,47 @@ import React, {
  useState,
 } from 'react';
 import { flushSync } from 'react-dom';
+import { useAdminAuth } from './AdminAuthContext';
+import { kesToMinor, minorToKes } from '../shared/finance';
 import {
  DEFAULT_EVENT_CONTEXT,
- SEED_DISPATCHES,
  SEED_PRODUCTS,
- SEED_QUOTE_REQUESTS,
- SEED_REMINDERS,
  SEED_VENDORS,
 } from '../data/seedData';
 import {
  ActiveView,
  AlertStateEntry,
+ Announcement,
+ ApprovalRequest,
+ AuditLogEntry,
  BillingTransaction,
  DispatchLineItem,
  DispatchStatus,
  EventContext,
+ InternalTask,
  ListingPlanId,
+ ModerationCase,
  OperationalReminder,
+ PlatformConfig,
+ PlatformEmployee,
+ PlatformNotification,
+ PlatformPermission,
   ProductCategory,
   QuoteBagItem,
   QuoteLineItem,
   QuoteRequest,
   QuoteTemplateId,
+  RefundRecord,
   RentalDispatch,
   RentalDuration,
   RentalProduct,
   RevisionMeta,
+  RfqFeeBreakdown,
+  RfqPayment,
+  SavedPaymentMethod,
   SellerQuoteDetails,
   ShopTerms,
+  SupportTicket,
   TeamCapability,
   TeamRolePreset,
   Vendor,
@@ -51,6 +64,26 @@ import {
  getListingPlan,
  getProductDurationPrice,
 } from '../utils/pricing';
+import {
+ authorizePlatformAction,
+ calculateRfqUnlockFee,
+ canViewRfqContacts,
+ createDefaultPlatformConfig,
+ createDefaultPlatformEmployees,
+ derivePlatformAnalytics,
+ findDuplicateRfq,
+ getDailyRfqSpend,
+ getMonthlyRfqSpend,
+ getPlatformAdminToken,
+ invoiceNumber,
+ isSubscriptionActive,
+ loadPlatformConfig,
+ PLATFORM_ROLE_PERMISSIONS,
+ PlatformAction,
+ receiptNumber,
+ savePlatformConfig,
+ validateRfqQuality,
+} from '../utils/monetization';
 import {
  buildDefaultOwnerMember,
  deriveOperationalAlerts,
@@ -72,6 +105,204 @@ import {
 } from '../utils/stripeClient';
 
 const STORAGE_KEY = 'atelier_pavilion_nairobi_v4';
+const SEED_CATALOG_VERSION_KEY = 'atelier_pavilion_seed_catalog_version';
+const SEED_CATALOG_VERSION = '2026-11-30-entertainment';
+
+function permissionForPlatformAction(action: PlatformAction): PlatformPermission {
+  if (action === 'update_platform_config') return 'configure';
+  if (action === 'invite_employee' || action === 'update_employee') return 'edit';
+  if (action === 'request_rfq_refund') return 'refund';
+  if (action === 'fail_rfq_payment' || action === 'reject_approval') return 'reject';
+  return 'approve';
+}
+
+interface ServerPlatformConfigPayload {
+  version: number;
+  plans: {
+    id: string;
+    name: string;
+    monthlyPriceKes: number;
+    maxActiveProducts: number | null;
+    features: string[];
+    includedQuoteFormats: number;
+    isActive: boolean;
+  }[];
+  rfq: {
+    rate: number;
+    minFeeKes: number;
+    maxFeeKes: number;
+    distributionLimit: number;
+    fallbackByCategory: Record<string, number>;
+  };
+  taxRatePercent: number;
+  paymentProviderChargesNote: string;
+  updatedAt: string;
+  updatedBy: string;
+}
+
+interface ServerRfqFeeBasisPayload {
+  feeMinor: number;
+  declaredValueMinor: number;
+  basis: RfqFeeBreakdown['basis'];
+  formula: string;
+  categoryFallbackMinor?: number;
+  rangeMidpointUsed?: boolean;
+}
+
+interface ServerRfqPaymentPayload {
+  id: string;
+  quoteId: string;
+  vendorId: string;
+  amountMinor: number;
+  method: 'manual' | 'card' | 'stripe_checkout';
+  status: RfqPayment['status'];
+  feeBasis: ServerRfqFeeBasisPayload;
+  reference: string;
+  providerReference: string | null;
+  requestedAt: string;
+  verifiedAt: string | null;
+}
+
+interface ServerRefundPayload {
+  id: string;
+  paymentId: string;
+  vendorId: string;
+  amountMinor: number;
+  reason: string;
+  status: RefundRecord['status'];
+  requiredApprovals: number;
+  requestedBy: string;
+  processedAt: string | null;
+  createdAt: string;
+}
+
+function serverRfqPaymentToLocal(payment: ServerRfqPaymentPayload): RfqPayment {
+  return {
+    id: payment.id,
+    quoteId: payment.quoteId,
+    vendorId: payment.vendorId,
+    feeKes: minorToKes(payment.amountMinor),
+    method: payment.method === 'manual' ? 'manual' : 'card',
+    status: payment.status,
+    feeBasis: {
+      feeKes: minorToKes(payment.feeBasis.feeMinor),
+      declaredValueKes: minorToKes(payment.feeBasis.declaredValueMinor),
+      basis: payment.feeBasis.basis,
+      formula: payment.feeBasis.formula,
+      categoryFallbackKes:
+        payment.feeBasis.categoryFallbackMinor == null
+          ? undefined
+          : minorToKes(payment.feeBasis.categoryFallbackMinor),
+      rangeMidpointUsed: payment.feeBasis.rangeMidpointUsed,
+    },
+    reference: payment.providerReference ?? payment.reference,
+    requestedAt: payment.requestedAt,
+    verifiedAt: payment.verifiedAt ?? undefined,
+    invoiceId: `INV-${payment.id.toUpperCase()}`,
+    receiptId: payment.status === 'verified' ? `REC-${payment.id.toUpperCase()}` : undefined,
+  };
+}
+
+function serverRefundToLocal(refund: ServerRefundPayload): RefundRecord {
+  return {
+    id: refund.id,
+    paymentId: refund.paymentId,
+    vendorId: refund.vendorId,
+    amountKes: minorToKes(refund.amountMinor),
+    reason: refund.reason,
+    status: refund.status,
+    requestedBy: refund.requestedBy,
+    createdAt: refund.createdAt,
+    processedAt: refund.processedAt ?? undefined,
+  };
+}
+
+function newIdempotencyKey(prefix: string): string {
+  const source =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return `${prefix}-${source.replace(/[^A-Za-z0-9_-]/g, '-')}`.slice(0, 120);
+}
+
+async function readApiPayload<T>(response: Response): Promise<T> {
+  const payload = (await response.json().catch(() => ({}))) as T & { message?: string };
+  if (!response.ok) {
+    throw new Error(payload.message ?? 'The server rejected the request.');
+  }
+  return payload;
+}
+
+function toServerPlatformConfig(config: PlatformConfig): ServerPlatformConfigPayload {
+  return {
+    version: config.version,
+    plans: config.plans.map((plan) => ({
+      id: plan.id,
+      name: plan.name,
+      monthlyPriceKes: plan.monthlyPriceKes,
+      maxActiveProducts: plan.maxActiveProducts,
+      features: plan.features,
+      includedQuoteFormats: plan.includedQuoteFormats,
+      isActive: plan.isActive,
+    })),
+    rfq: {
+      rate: config.rfq.rate,
+      minFeeKes: config.rfq.minFeeKes,
+      maxFeeKes: config.rfq.maxFeeKes,
+      distributionLimit: config.rfq.distributionLimit,
+      fallbackByCategory: config.rfq.fallbackByCategory,
+    },
+    taxRatePercent: config.taxRatePercent,
+    paymentProviderChargesNote: config.paymentProviderChargesNote,
+    updatedAt: config.updatedAt,
+    updatedBy: config.updatedBy,
+  };
+}
+
+function fromServerPlatformConfig(
+  payload: ServerPlatformConfigPayload,
+  fallback: PlatformConfig
+): PlatformConfig {
+  const plans = payload.plans.map((serverPlan) => {
+    const previous = fallback.plans.find((plan) => plan.id === serverPlan.id);
+    return {
+      id: serverPlan.id as ListingPlanId,
+      name: serverPlan.name,
+      audience: previous?.audience ?? '',
+      monthlyPriceKes: serverPlan.monthlyPriceKes,
+      maxActiveProducts: serverPlan.maxActiveProducts,
+      rfqUnlockFeeKes: previous?.rfqUnlockFeeKes ?? 50,
+      maxStaffAccounts: previous?.maxStaffAccounts ?? 1,
+      maxLocations: previous?.maxLocations ?? 1,
+      features: serverPlan.features,
+      includedQuoteFormats: serverPlan.includedQuoteFormats,
+      prioritySupport: previous?.prioritySupport ?? serverPlan.id === 'enterprise',
+      apiAccess: previous?.apiAccess ?? serverPlan.id === 'enterprise',
+      isActive: serverPlan.isActive,
+    };
+  });
+  return {
+    ...fallback,
+    version: payload.version ?? fallback.version,
+    plans: plans.length ? plans : fallback.plans,
+    rfq: {
+      ...fallback.rfq,
+      rate: payload.rfq.rate,
+      minFeeKes: payload.rfq.minFeeKes,
+      maxFeeKes: payload.rfq.maxFeeKes,
+      distributionLimit: payload.rfq.distributionLimit,
+      fallbackByCategory: {
+        ...fallback.rfq.fallbackByCategory,
+        ...payload.rfq.fallbackByCategory,
+      },
+    },
+    taxRatePercent: payload.taxRatePercent ?? fallback.taxRatePercent,
+    paymentProviderChargesNote:
+      payload.paymentProviderChargesNote ?? fallback.paymentProviderChargesNote,
+    updatedAt: payload.updatedAt ?? fallback.updatedAt,
+    updatedBy: payload.updatedBy ?? fallback.updatedBy,
+  };
+}
 
 interface PersistedState {
  vendors: Vendor[];
@@ -83,6 +314,18 @@ interface PersistedState {
  reminders: OperationalReminder[];
  alertStates: Record<string, AlertStateEntry>;
  activeVendorId: string;
+ platformConfig: PlatformConfig;
+ platformEmployees: PlatformEmployee[];
+ activeEmployeeId: string;
+ rfqPayments: RfqPayment[];
+ refundRecords: RefundRecord[];
+ supportTickets: SupportTicket[];
+ moderationCases: ModerationCase[];
+ approvalRequests: ApprovalRequest[];
+ auditLogs: AuditLogEntry[];
+ internalTasks: InternalTask[];
+ announcements: Announcement[];
+ platformNotifications: PlatformNotification[];
 }
 
 export type SellerStudioTab =
@@ -176,6 +419,7 @@ interface MarketplaceContextValue {
   selectedQuoteId: string | null;
   editingProductId: string | null;
   exportingQuoteId: string | null;
+  quoteExportAccess: 'renter' | 'seller';
   catalogVendorFilter: string;
   rentalDays: number;
   totalBagCount: number;
@@ -200,7 +444,8 @@ interface MarketplaceContextValue {
   isQuoteBagOpen: boolean;
   openQuoteBagDrawer: () => void;
   closeQuoteBagDrawer: () => void;
-  openQuoteExportPage: (quoteId: string) => void;
+  openQuoteExportPage: (quoteId: string, access?: 'renter' | 'seller') => boolean;
+  canViewQuoteContacts: (quote: QuoteRequest) => boolean;
   openProductEditor: (productId: string | null) => void;
   showToast: (
     msg: string,
@@ -226,7 +471,7 @@ interface MarketplaceContextValue {
  sellerQuote: SellerQuoteDetails,
  sendToRenter: boolean
  ) => void;
- unlockQuoteRequest: (quoteId: string) => boolean;
+ unlockQuoteRequest: (quoteId: string) => Promise<boolean>;
  createShop: (input: CreateShopInput) => string;
  approveDemoKyc: (vendorId: string) => void;
  updateShopProfileAndTerms: (vendorId: string, patch: UpdateShopPatch) => void;
@@ -234,7 +479,11 @@ interface MarketplaceContextValue {
  vendorId: string,
  templateId: QuoteTemplateId
  ) => boolean;
- switchVendorPlan: (vendorId: string, planId: ListingPlanId) => boolean;
+ switchVendorPlan: (
+  vendorId: string,
+  planId: ListingPlanId,
+  deactivateProductIds?: string[]
+ ) => boolean;
  topUpVendorWallet: (vendorId: string, amountKes: number) => void;
  stripeStatus: StripeStatusResponse;
  stripeBusy: boolean;
@@ -300,12 +549,142 @@ interface MarketplaceContextValue {
     revisionMeta?: RevisionMeta
   ) => void;
   declineQuote: (quoteId: string) => void;
+ platformConfig: PlatformConfig;
+ platformEmployees: PlatformEmployee[];
+ activeEmployeeId: string;
+ rfqPayments: RfqPayment[];
+ refundRecords: RefundRecord[];
+ supportTickets: SupportTicket[];
+ moderationCases: ModerationCase[];
+ approvalRequests: ApprovalRequest[];
+ auditLogs: AuditLogEntry[];
+ internalTasks: InternalTask[];
+ announcements: Announcement[];
+ platformNotifications: PlatformNotification[];
+ platformAnalytics: ReturnType<typeof derivePlatformAnalytics>;
+ setActiveEmployeeId: (id: string) => void;
+ hasPlatformPermission: (permission: PlatformPermission) => boolean;
+ syncPlatformConfigFromServer: () => Promise<boolean>;
+ updatePlatformConfig: (config: PlatformConfig) => Promise<boolean>;
+ updatePlatformPlan: (id: ListingPlanId, patch: Partial<PlatformConfig['plans'][number]>) => Promise<boolean>;
+ updateRfqConfig: (patch: Partial<PlatformConfig['rfq']>) => Promise<boolean>;
+ invitePlatformEmployee: (input: {
+  name: string;
+  email: string;
+  department: PlatformEmployee['department'];
+  role: PlatformEmployee['role'];
+  managerId?: string;
+ }) => Promise<boolean>;
+ updatePlatformEmployee: (
+  id: string,
+  patch: Partial<Pick<PlatformEmployee, 'permissions' | 'isActive' | 'mfaEnabled' | 'department' | 'role'>>
+ ) => Promise<boolean>;
+ createSupportTicket: (input: {
+  subject: string;
+  requesterName: string;
+  requesterEmail: string;
+  requesterType: SupportTicket['requesterType'];
+  category: string;
+  priority: SupportTicket['priority'];
+  message: string;
+ }) => string;
+ updateSupportTicket: (id: string, patch: Partial<SupportTicket>) => void;
+ addSupportTicketMessage: (id: string, body: string, isInternal: boolean) => void;
+ createModerationCase: (input: {
+  type: ModerationCase['type'];
+  subjectId: string;
+  subjectLabel: string;
+  submittedBy: string;
+  risk: ModerationCase['risk'];
+  notes: string;
+ }) => string;
+ updateModerationCase: (id: string, patch: Partial<ModerationCase>) => void;
+ initiateRfqUnlock: (quoteId: string, method: 'manual' | 'card') => Promise<boolean>;
+ verifyRfqPayment: (paymentId: string, evidenceReference?: string) => Promise<boolean>;
+ failRfqPayment: (paymentId: string, reason: string) => Promise<boolean>;
+ requestRfqRefund: (paymentId: string, reason: string) => Promise<boolean>;
+ createApprovalRequest: (input: {
+  type: ApprovalRequest['type'];
+  subject: string;
+  description: string;
+  amountKes?: number;
+  department: string;
+  requiredApprovals?: number;
+ }) => Promise<boolean>;
+ decideApprovalRequest: (
+  id: string,
+  decision: 'approved' | 'rejected',
+  note?: string
+ ) => Promise<boolean>;
+ setVendorRfqSettings: (
+  vendorId: string,
+  settings: {
+   autoPayRfqEnabled?: boolean;
+   dailyRfqLimitKes?: number;
+   monthlyRfqLimitKes?: number;
+  }
+ ) => void;
+ addSavedPaymentMethod: (
+  vendorId: string,
+  method: { brand: string; last4: string; tokenRef: string }
+ ) => void;
+ removeSavedPaymentMethod: (vendorId: string, methodId: string) => void;
+ setDefaultPaymentMethod: (vendorId: string, methodId: string) => void;
+ createInternalTask: (input: {
+  title: string;
+  department: string;
+  assigneeId?: string;
+  dueDate?: string;
+ }) => void;
+ updateInternalTask: (id: string, patch: Partial<InternalTask>) => void;
+ createAnnouncement: (input: { title: string; body: string; audience: string }) => void;
+ appendAuditLog: (input: {
+  action: string;
+  entityType: string;
+  entityId: string;
+  details: string;
+ }) => void;
  resetDemoData: () => void;
  theme: 'light' | 'dark';
  toggleTheme: (event?: React.MouseEvent) => void;
 }
 
 const MarketplaceContext = createContext<MarketplaceContextValue | null>(null);
+
+function createDefaultPlatformState() {
+  const employees = createDefaultPlatformEmployees();
+  return {
+    platformConfig: createDefaultPlatformConfig(),
+    platformEmployees: employees,
+    activeEmployeeId: employees[0].id,
+    rfqPayments: [] as RfqPayment[],
+    refundRecords: [] as RefundRecord[],
+    supportTickets: [] as SupportTicket[],
+    moderationCases: [] as ModerationCase[],
+    approvalRequests: [] as ApprovalRequest[],
+    auditLogs: [] as AuditLogEntry[],
+    internalTasks: [] as InternalTask[],
+    announcements: [] as Announcement[],
+    platformNotifications: [] as PlatformNotification[],
+  };
+}
+
+function mergeSeedCatalog(products: RentalProduct[]): RentalProduct[] {
+ try {
+ if (localStorage.getItem(SEED_CATALOG_VERSION_KEY) === SEED_CATALOG_VERSION) {
+ return products;
+ }
+ const existingIds = new Set(products.map((product) => product.id));
+ const merged = [
+ ...products,
+ ...SEED_PRODUCTS.filter((product) => !existingIds.has(product.id)),
+ ];
+ localStorage.setItem(SEED_CATALOG_VERSION_KEY, SEED_CATALOG_VERSION);
+ return merged;
+ } catch {
+ return products;
+ }
+}
 
 function loadInitialState(): PersistedState {
  try {
@@ -328,7 +707,7 @@ function loadInitialState(): PersistedState {
  });
  return {
  vendors: normalizedVendors,
- products: parsed.products,
+ products: mergeSeedCatalog(parsed.products),
  quoteBag: Array.isArray(parsed.quoteBag)
  ? parsed.quoteBag.map((item) => ({
  ...item,
@@ -339,15 +718,33 @@ function loadInitialState(): PersistedState {
  quoteRequests: parsed.quoteRequests,
  dispatches: Array.isArray(parsed.dispatches)
  ? parsed.dispatches
- : SEED_DISPATCHES,
+ : [],
  reminders: Array.isArray(parsed.reminders)
  ? parsed.reminders
- : SEED_REMINDERS,
+ : [],
  alertStates:
  parsed.alertStates && typeof parsed.alertStates === 'object'
  ? parsed.alertStates
  : {},
  activeVendorId: parsed.activeVendorId || normalizedVendors[0]?.id || SEED_VENDORS[0].id,
+ ...createDefaultPlatformState(),
+ platformConfig: loadPlatformConfig(),
+ platformEmployees:
+  Array.isArray(parsed.platformEmployees) && parsed.platformEmployees.length
+   ? parsed.platformEmployees
+   : createDefaultPlatformEmployees(),
+ activeEmployeeId: parsed.activeEmployeeId ?? 'emp_owner',
+ rfqPayments: Array.isArray(parsed.rfqPayments) ? parsed.rfqPayments : [],
+ refundRecords: Array.isArray(parsed.refundRecords) ? parsed.refundRecords : [],
+ supportTickets: Array.isArray(parsed.supportTickets) ? parsed.supportTickets : [],
+ moderationCases: Array.isArray(parsed.moderationCases) ? parsed.moderationCases : [],
+ approvalRequests: Array.isArray(parsed.approvalRequests) ? parsed.approvalRequests : [],
+ auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
+ internalTasks: Array.isArray(parsed.internalTasks) ? parsed.internalTasks : [],
+ announcements: Array.isArray(parsed.announcements) ? parsed.announcements : [],
+ platformNotifications: Array.isArray(parsed.platformNotifications)
+  ? parsed.platformNotifications
+  : [],
  };
  }
  }
@@ -356,7 +753,7 @@ function loadInitialState(): PersistedState {
  }
  return {
  vendors: SEED_VENDORS,
- products: SEED_PRODUCTS,
+ products: mergeSeedCatalog(SEED_PRODUCTS),
  quoteBag: [],
  eventContext: DEFAULT_EVENT_CONTEXT,
  quoteRequests: [],
@@ -364,6 +761,8 @@ function loadInitialState(): PersistedState {
  reminders: [],
  alertStates: {},
  activeVendorId: SEED_VENDORS[0].id,
+ ...createDefaultPlatformState(),
+ platformConfig: loadPlatformConfig(),
  };
 }
 
@@ -489,6 +888,24 @@ function parseHashRoute(
       editingProductId: null,
     };
   }
+  if (hash === '#/superadmin') {
+    return {
+      view: 'superadmin',
+      productId: null,
+      vendorId: null,
+      quoteExportId: null,
+      editingProductId: null,
+    };
+  }
+  if (hash === '#/terms' || hash === '#/privacy') {
+    return {
+      view: hash === '#/terms' ? 'terms' : 'privacy',
+      productId: null,
+      vendorId: null,
+      quoteExportId: null,
+      editingProductId: null,
+    };
+  }
   // Empty or root hash → dedicated Home landing view
   if (hash === '' || hash === '#/' || hash === '#') {
     return {
@@ -521,6 +938,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  children,
 }) => {
  const [state, setState] = useState<PersistedState>(() => loadInitialState());
+  const adminAuth = useAdminAuth();
  const initialRoute = useMemo(
  () => parseHashRoute(state.products, state.vendors, state.quoteRequests),
  []
@@ -536,12 +954,13 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  const [exportingQuoteId, setExportingQuoteId] = useState<string | null>(
  initialRoute.quoteExportId
  );
+ const [quoteExportAccess, setQuoteExportAccess] = useState<'renter' | 'seller'>('seller');
  const [editingProductId, setEditingProductId] = useState<string | null>(
  initialRoute.editingProductId
  );
  const [sellerTab, setSellerTab] = useState<SellerStudioTab>('dashboard');
  const [selectedQuoteId, setSelectedQuoteId] = useState<string | null>(
- SEED_QUOTE_REQUESTS[0]?.id ?? null
+ state.quoteRequests[0]?.id ?? null
  );
  const [catalogVendorFilter, setCatalogVendorFilter] = useState<string>('all');
   const [preselectedDispatchProductId, setPreselectedDispatchProductId] = useState<
@@ -699,6 +1118,12 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  window.location.hash = '#/seller';
  } else if (view === 'stripe_checkout') {
  window.location.hash = '#/seller/stripe-checkout';
+ } else if (view === 'superadmin') {
+ window.location.hash = '#/superadmin';
+ } else if (view === 'terms') {
+ window.location.hash = '#/terms';
+ } else if (view === 'privacy') {
+ window.location.hash = '#/privacy';
  }
  window.scrollTo({ top: 0, behavior: 'auto' });
  }, []);
@@ -791,14 +1216,6 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  const openQuoteBagDrawer = useCallback(() => setIsQuoteBagOpen(true), []);
  const closeQuoteBagDrawer = useCallback(() => setIsQuoteBagOpen(false), []);
 
- const openQuoteExportPage = useCallback((quoteId: string) => {
- setSelectedQuoteId(quoteId);
- setExportingQuoteId(quoteId);
- setActiveViewState('quote_export');
- window.location.hash = `#/quotes/${encodeURIComponent(quoteId)}/export`;
- window.scrollTo({ top: 0, behavior: 'auto' });
- }, []);
-
  const openProductEditor = useCallback((productId: string | null) => {
  setEditingProductId(productId);
  setActiveViewState('product_editor');
@@ -820,6 +1237,99 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
       });
     },
     []
+  );
+
+  const syncFinanceFromServer = useCallback(async () => {
+    if (adminAuth.status !== 'authenticated') return;
+    try {
+      const [paymentsPayload, refundsPayload] = await Promise.all([
+        adminAuth.authFetch<{ payments: ServerRfqPaymentPayload[] }>(
+          '/api/finance/payments?limit=1000'
+        ),
+        adminAuth.authFetch<{ refunds: ServerRefundPayload[] }>(
+          '/api/finance/refunds?limit=1000'
+        ),
+      ]);
+      const payments = (paymentsPayload.payments ?? []).map(serverRfqPaymentToLocal);
+      const refunds = (refundsPayload.refunds ?? []).map(serverRefundToLocal);
+      setState((prev) => ({
+        ...prev,
+        rfqPayments: payments,
+        refundRecords: refunds,
+        quoteRequests: prev.quoteRequests.map((quote) => {
+          const unlocked = payments.some(
+            (payment) => payment.quoteId === quote.id && payment.status === 'verified'
+          );
+          return unlocked && !quote.isUnlockedBySeller
+            ? { ...quote, isUnlockedBySeller: true }
+            : quote;
+        }),
+      }));
+    } catch {
+      // Keep the local cache if the server cannot be reached.
+    }
+  }, [adminAuth.authFetch, adminAuth.status]);
+
+  const syncSellerFinanceFromServer = useCallback(async () => {
+    const vendorId = state.activeVendorId;
+    if (!vendorId) return;
+    try {
+      const response = await fetch(
+        `/api/finance/unlocks?vendorId=${encodeURIComponent(vendorId)}`,
+        { cache: 'no-store' }
+      );
+      const payload = await readApiPayload<{ payments: ServerRfqPaymentPayload[] }>(response);
+      const payments = payload.payments.map(serverRfqPaymentToLocal);
+      setState((prev) => ({
+        ...prev,
+        rfqPayments: [
+          ...payments,
+          ...prev.rfqPayments.filter(
+            (payment) =>
+              payment.vendorId !== vendorId &&
+              !payments.some((serverPayment) => serverPayment.id === payment.id)
+          ),
+        ],
+        quoteRequests: prev.quoteRequests.map((quote) => {
+          const unlocked = payments.some(
+            (payment) => payment.quoteId === quote.id && payment.status === 'verified'
+          );
+          return unlocked && !quote.isUnlockedBySeller
+            ? { ...quote, isUnlockedBySeller: true }
+            : quote;
+        }),
+      }));
+    } catch {
+      // Keep local records if the server cannot be reached.
+    }
+  }, [state.activeVendorId]);
+
+  useEffect(() => {
+    if (adminAuth.status === 'authenticated') void syncFinanceFromServer();
+    else void syncSellerFinanceFromServer();
+  }, [adminAuth.status, syncFinanceFromServer, syncSellerFinanceFromServer]);
+
+  const canViewQuoteContacts = useCallback(
+   (quote: QuoteRequest) => canViewRfqContacts(quote, state.rfqPayments),
+   [state.rfqPayments]
+  );
+
+  const openQuoteExportPage = useCallback(
+   (quoteId: string, access: 'renter' | 'seller' = 'renter') => {
+    const quote = state.quoteRequests.find((item) => item.id === quoteId);
+    if (access === 'seller' && (!quote || !canViewRfqContacts(quote, state.rfqPayments))) {
+     showToast('Verify the RFQ unlock payment before exporting client quotations.');
+     return false;
+    }
+    setSelectedQuoteId(quoteId);
+    setExportingQuoteId(quoteId);
+    setQuoteExportAccess(access);
+    setActiveViewState('quote_export');
+    window.location.hash = `#/quotes/${encodeURIComponent(quoteId)}/export`;
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    return true;
+   },
+   [showToast, state.quoteRequests, state.rfqPayments]
   );
 
   const toggleWishlist = useCallback(
@@ -1078,7 +1588,12 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  const newRequests: QuoteRequest[] = [];
  let sequenceBase = 104 + state.quoteRequests.length;
 
- grouped.forEach((vendorItems, vendorId) => {
+ const selectedGroups = Array.from(grouped.entries()).slice(
+  0,
+  state.platformConfig.rfq.distributionLimit
+ );
+
+ for (const [vendorId, vendorItems] of selectedGroups) {
  const vendor = state.vendors.find((v) => v.id === vendorId);
  const quoteId = `QT-2026-${sequenceBase++}`;
  createdIds.push(quoteId);
@@ -1107,7 +1622,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  vendor
  );
 
- newRequests.push({
+ const draft: QuoteRequest = {
  id: quoteId,
  vendorId,
  renterName: ctx.renterName,
@@ -1143,8 +1658,22 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  vendor?.paymentTerms ??
  '40% deposit upon confirmation to lock event dates.',
  },
+ };
+ const quality = validateRfqQuality(draft);
+ const duplicate = findDuplicateRfq(draft, [...newRequests, ...state.quoteRequests]);
+ newRequests.push({
+ ...draft,
+ declaredBudgetKes: ctx.estimatedBudgetKes,
+ budgetMinKes: ctx.budgetMinKes,
+ budgetMaxKes: ctx.budgetMaxKes,
+ qualityStatus: duplicate ? 'flagged' : quality.passed ? 'approved' : 'pending',
+ qualityNotes: duplicate
+  ? `Possible duplicate of ${duplicate.id}`
+  : quality.issues.join('; ') || 'Quality checks passed',
+ duplicateOf: duplicate?.id,
+ distributionCount: 1,
  });
- });
+ }
 
  setState((prev) => ({
  ...prev,
@@ -1180,7 +1709,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  return;
  }
  const vendor = state.vendors.find((v) => v.id === productData.vendorId);
- const plan = getListingPlan(vendor?.planId);
+ const plan = getListingPlan(vendor?.planId, state.platformConfig);
  const activeCount = state.products.filter(
  (p) => p.vendorId === productData.vendorId && p.isActive
  ).length;
@@ -1193,6 +1722,9 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  if (vendor?.kycStatus !== 'verified') {
  shouldPublish = false;
  reasonMessage = `Saved "${productData.name}" as draft. Verify shop KYC to publish publicly`;
+ } else if (vendor && !isSubscriptionActive(vendor)) {
+ shouldPublish = false;
+ reasonMessage = `Saved "${productData.name}" as draft. Subscription expired. Renew to publish again`;
  } else if (
  shouldPublish &&
  plan.maxActiveProducts !== null &&
@@ -1209,7 +1741,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  }));
  showToast(reasonMessage);
  },
- [requireCapability, state.vendors, state.products, showToast]
+ [requireCapability, state.vendors, state.products, state.platformConfig, showToast]
  );
 
  const updateProduct = useCallback(
@@ -1226,7 +1758,11 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  showToast('Complete or approve Shop KYC before publishing items');
  return;
  }
- const plan = getListingPlan(vendor.planId);
+ if (!isSubscriptionActive(vendor)) {
+ showToast('Subscription expired. Renew before publishing new listings');
+ return;
+ }
+ const plan = getListingPlan(vendor.planId, state.platformConfig);
  const activeCount = state.products.filter(
  (p) => p.vendorId === existing.vendorId && p.isActive
  ).length;
@@ -1366,6 +1902,10 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  ) => {
  const targetQuote = state.quoteRequests.find((q) => q.id === quoteId);
  if (!targetQuote) return;
+ if (!canViewRfqContacts(targetQuote, state.rfqPayments)) {
+ showToast('Verify the RFQ unlock payment before preparing this quotation.');
+ return;
+ }
  if (
  !requireCapability(
  targetQuote.vendorId,
@@ -1412,85 +1952,166 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  : `Saved draft for ${quoteId}`
  );
  },
- [requireCapability, state.quoteRequests, state.vendors, showToast]
+ [requireCapability, state.quoteRequests, state.rfqPayments, state.vendors, showToast]
+ );
+
+ const initiateRfqUnlock = useCallback(
+  async (quoteId: string, method: 'manual' | 'card' = 'manual'): Promise<boolean> => {
+   const quote = state.quoteRequests.find((q) => q.id === quoteId);
+   if (!quote) return false;
+   if (canViewRfqContacts(quote, state.rfqPayments)) {
+    setSelectedQuoteId(quoteId);
+    setSellerTab('builder');
+    return true;
+   }
+   if (!requireCapability(quote.vendorId, 'approve_quotes', 'unlock RFQs')) {
+    return false;
+   }
+   const vendor = state.vendors.find((v) => v.id === quote.vendorId);
+   if (!vendor) return false;
+
+   if (vendor.kycStatus !== 'verified') {
+    showToast('Verify your shop KYC in Shop & KYC before unlocking RFQs');
+    setSellerTab('shop_kyc');
+    return false;
+   }
+
+   if (
+    state.platformConfig.rfq.requireModerationApproval &&
+    (quote.qualityStatus === 'flagged' ||
+     quote.qualityStatus === 'rejected' ||
+     quote.qualityStatus === 'pending')
+   ) {
+    showToast('This RFQ is awaiting quality approval before it can be offered as a paid opportunity.');
+    return false;
+   }
+
+   const serverMethod = method === 'card' ? 'stripe_checkout' : 'manual';
+   const idempotencyKey = `rfq-${quoteId}-${quote.vendorId}`
+    .replace(/[^A-Za-z0-9_-]/g, '-')
+    .slice(0, 120);
+
+   try {
+    const response = await fetch('/api/finance/rfq-payments', {
+     method: 'POST',
+     headers: {
+      'Content-Type': 'application/json',
+      'Idempotency-Key': idempotencyKey,
+     },
+     body: JSON.stringify({
+      quoteId,
+      vendorId: quote.vendorId,
+      method: serverMethod,
+      declaredBudgetKes: quote.declaredBudgetKes,
+      budgetMinKes: quote.budgetMinKes,
+      budgetMaxKes: quote.budgetMaxKes,
+      category: quote.lineItems[0]?.category,
+      vendorEmail: vendor.contactEmail,
+     }),
+    });
+    const payload = await readApiPayload<{
+     payment: ServerRfqPaymentPayload;
+     checkoutUrl: string | null;
+     sessionId?: string;
+     duplicate: boolean;
+    }>(response);
+    const payment = serverRfqPaymentToLocal(payload.payment);
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const txn: BillingTransaction = {
+     id: `TXN-${payment.id}`,
+     date: todayIso,
+     type: 'rfq_unlock',
+     description: `RFQ Unlock · ${quote.id} (${payment.feeBasis.formula})`,
+     amountKes: -payment.feeKes,
+     currency: 'KES',
+     category: 'rfq',
+     status: 'pending',
+     paymentMethod: payment.method,
+     reference: payment.reference,
+     planId: vendor.planId,
+     quoteId,
+     invoiceId: payment.invoiceId,
+     receiptId: payment.receiptId,
+     feeBasis: payment.feeBasis,
+     createdAt: payment.requestedAt,
+    };
+
+    setState((prev) => ({
+     ...prev,
+     rfqPayments: [
+      payment,
+      ...prev.rfqPayments.filter((entry) => entry.id !== payment.id),
+     ],
+     platformNotifications: [
+      {
+       id: `NT-${payment.id}`,
+       title: 'RFQ unlock awaiting verification',
+       message: `${vendor.name} requested unlock for ${quote.id} (${formatCurrency(payment.feeKes)}).`,
+       department: 'Finance',
+       severity: 'info',
+       readBy: [],
+       createdAt: new Date().toISOString(),
+       entityRef: payment.id,
+      },
+      ...prev.platformNotifications.filter((item) => item.entityRef !== payment.id),
+     ],
+     vendors: prev.vendors.map((v) =>
+      v.id === vendor.id
+       ? {
+          ...v,
+          billingTransactions: [
+           txn,
+           ...v.billingTransactions.filter((item) => item.reference !== payment.reference),
+          ],
+         }
+       : v
+     ),
+    }));
+
+    setSelectedQuoteId(quoteId);
+    setSellerTab('requests');
+    if (payload.checkoutUrl) {
+     showToast('Hosted Stripe checkout opened. Contacts unlock only after the signed provider callback.');
+     window.location.assign(payload.checkoutUrl);
+    } else {
+     showToast(
+      `Unlock request submitted for ${formatCurrency(payment.feeKes)}. Contacts open after finance verification.`
+     );
+    }
+    return true;
+   } catch (error) {
+    showToast(
+     error instanceof Error ? error.message : 'The server could not create the unlock request.'
+    );
+    return false;
+   }
+  },
+  [
+   requireCapability,
+   state.quoteRequests,
+   state.vendors,
+   state.rfqPayments,
+   state.platformConfig,
+   showToast,
+  ]
  );
 
  const unlockQuoteRequest = useCallback(
- (quoteId: string): boolean => {
- const quote = state.quoteRequests.find((q) => q.id === quoteId);
- if (!quote) return false;
- if (quote.isUnlockedBySeller) {
- setSelectedQuoteId(quoteId);
- setSellerTab('builder');
- return true;
- }
- if (!requireCapability(quote.vendorId, 'approve_quotes', 'unlock RFQs')) {
- return false;
- }
- const vendor = state.vendors.find((v) => v.id === quote.vendorId);
- if (!vendor) return false;
-
- if (vendor.kycStatus !== 'verified') {
- showToast('Verify your shop KYC in Shop & KYC before unlocking RFQs');
- setSellerTab('shop_kyc');
- return false;
- }
-
- const plan = getListingPlan(vendor.planId);
- const fee = plan.rfqUnlockFeeKes;
- if (vendor.walletBalance < fee) {
- showToast(
- `Insufficient Ata Wallet balance (${formatCurrency(vendor.walletBalance)}). Top up to unlock for ${formatCurrency(fee)}.`
- );
- setSellerTab('plans');
- return false;
- }
-
- const todayIso = new Date().toISOString().slice(0, 10);
- const txn: BillingTransaction = {
- id: `TXN-${Date.now()}`,
- date: todayIso,
- type: 'rfq_unlock',
- description: `RFQ Unlock · ${quote.id} (${quote.eventContext.eventName})`,
- amountKes: -fee,
- };
-
- setState((prev) => ({
- ...prev,
- vendors: prev.vendors.map((v) =>
- v.id === vendor.id
- ? {
- ...v,
- walletBalance: v.walletBalance - fee,
- billingTransactions: [txn, ...v.billingTransactions],
- }
- : v
- ),
- quoteRequests: prev.quoteRequests.map((q) =>
- q.id === quoteId
- ? { ...q, isUnlockedBySeller: true, updatedAt: new Date().toISOString() }
- : q
- ),
- }));
-
- setSelectedQuoteId(quoteId);
- setSellerTab('builder');
- showToast(
- `Unlocked ${quoteId} for ${formatCurrency(fee)}. Planner contacts revealed`
- );
- return true;
- },
- [state.quoteRequests, state.vendors, showToast]
+ (quoteId: string): Promise<boolean> => initiateRfqUnlock(quoteId, 'manual'),
+ [initiateRfqUnlock]
  );
 
  const createShop = useCallback(
  (input: CreateShopInput): string => {
  const nowIso = new Date().toISOString();
  const todayIso = nowIso.slice(0, 10);
- const plan = getListingPlan(input.planId);
+ const plan = getListingPlan(input.planId, state.platformConfig);
  const topUp = Math.max(plan.monthlyPriceKes, input.initialWalletTopUpKes);
  const openingBalance = topUp - plan.monthlyPriceKes;
  const newVendorId = `vendor-${Date.now()}`;
+ const periodEnd = new Date();
+ periodEnd.setMonth(periodEnd.getMonth() + 1);
+ const periodEndIso = periodEnd.toISOString().slice(0, 10);
 
  const newVendor: Vendor = {
  id: newVendorId,
@@ -1512,6 +2133,14 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  shopTerms: input.shopTerms,
  planId: input.planId,
  quoteTemplateId: 'atelier_classic',
+ subscriptionStatus: 'active',
+ subscriptionStartedAt: nowIso,
+ currentPeriodEnd: periodEndIso,
+ cancelAtPeriodEnd: false,
+ autoPayRfqEnabled: false,
+ dailyRfqLimitKes: 3000,
+ monthlyRfqLimitKes: 30000,
+ savedPaymentMethods: [],
  walletBalance: openingBalance,
  billingTransactions: [
  {
@@ -1520,6 +2149,13 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  type: 'plan_subscription',
  description: `${plan.name} Monthly Subscription`,
  amountKes: -plan.monthlyPriceKes,
+ currency: 'KES',
+ category: 'subscription',
+ status: 'verified',
+ planId: input.planId,
+ invoiceId: invoiceNumber('PLAN', newVendorId),
+ receiptId: receiptNumber('PLAN', newVendorId),
+ createdAt: nowIso,
  },
  {
  id: `TXN-${Date.now()}`,
@@ -1527,6 +2163,10 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  type: 'wallet_topup',
  description: 'Initial Ata Wallet Opening Deposit',
  amountKes: topUp,
+ currency: 'KES',
+ category: 'wallet',
+ status: 'verified',
+ createdAt: nowIso,
  },
  ],
  teamMembers: [
@@ -1552,7 +2192,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  showToast(`Created "${newVendor.name}". Add products or verify KYC`);
  return newVendorId;
  },
- [setActiveView, showToast]
+ [setActiveView, showToast, state.platformConfig]
  );
 
  const approveDemoKyc = useCallback(
@@ -1639,15 +2279,23 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  );
 
  const switchVendorPlan = useCallback(
- (vendorId: string, planId: ListingPlanId): boolean => {
+ (
+ vendorId: string,
+ planId: ListingPlanId,
+ deactivateProductIds: string[] = []
+ ): boolean => {
  if (!requireCapability(vendorId, 'manage_billing', 'change subscription plan')) {
  return false;
  }
  const vendor = state.vendors.find((v) => v.id === vendorId);
  if (!vendor || vendor.planId === planId) return false;
- const nextPlan = getListingPlan(planId);
+ const nextPlan = getListingPlan(planId, state.platformConfig);
+ const deactivateSet = new Set(deactivateProductIds);
  const activeCount = state.products.filter(
- (p) => p.vendorId === vendorId && p.isActive
+ (p) =>
+  p.vendorId === vendorId &&
+  p.isActive &&
+  !deactivateSet.has(p.id)
  ).length;
 
  if (
@@ -1655,50 +2303,75 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  activeCount > nextPlan.maxActiveProducts
  ) {
  showToast(
- `Archive ${activeCount - nextPlan.maxActiveProducts} active product(s) before downgrading to ${nextPlan.name}`
+ `Choose ${activeCount - nextPlan.maxActiveProducts} more active listing(s) to archive before downgrading to ${nextPlan.name}`
  );
  return false;
  }
 
- if (vendor.walletBalance < nextPlan.monthlyPriceKes) {
+ if (nextPlan.monthlyPriceKes > 0 && vendor.walletBalance < nextPlan.monthlyPriceKes) {
  showToast(
  `Top up Ata Wallet to at least ${formatCurrency(nextPlan.monthlyPriceKes)} to activate ${nextPlan.name}`
  );
  return false;
  }
 
- const todayIso = new Date().toISOString().slice(0, 10);
+ const nowIso = new Date().toISOString();
+ const todayIso = nowIso.slice(0, 10);
+ const periodEnd = new Date();
+ periodEnd.setMonth(periodEnd.getMonth() + 1);
  const txn: BillingTransaction = {
  id: `TXN-${Date.now()}`,
  date: todayIso,
  type: 'plan_subscription',
- description: `Switched to ${nextPlan.name} (${nextPlan.maxActiveProducts ? `Up to ${nextPlan.maxActiveProducts} products` : 'Unlimited products'})`,
+ description: `${vendor.planId === 'free' ? 'Started' : 'Switched to'} ${nextPlan.name} (${nextPlan.maxActiveProducts === null ? 'Unlimited' : `Up to ${nextPlan.maxActiveProducts}`} products)`,
  amountKes: -nextPlan.monthlyPriceKes,
+ currency: 'KES',
+ category: 'subscription',
+ status: 'verified',
+ paymentMethod: nextPlan.monthlyPriceKes > 0 ? 'wallet' : 'manual',
+ planId,
+ invoiceId: invoiceNumber('PLAN', vendorId + Date.now()),
+ receiptId: receiptNumber('PLAN', vendorId + Date.now()),
+ createdAt: nowIso,
  };
 
  setState((prev) => ({
  ...prev,
+ products: prev.products.map((product) =>
+  deactivateSet.has(product.id) ? { ...product, isActive: false } : product
+ ),
  vendors: prev.vendors.map((v) =>
  v.id === vendorId
  ? {
  ...v,
  planId,
+ subscriptionStatus: 'active',
+ subscriptionStartedAt: nowIso,
+ currentPeriodEnd: periodEnd.toISOString().slice(0, 10),
+ cancelAtPeriodEnd: false,
  quoteTemplateId: isQuoteTemplateUnlocked(
  v.quoteTemplateId ?? 'atelier_classic',
  planId
  )
  ? v.quoteTemplateId
  : 'atelier_classic',
- walletBalance: v.walletBalance - nextPlan.monthlyPriceKes,
- billingTransactions: [txn, ...v.billingTransactions],
+ walletBalance:
+  v.walletBalance - (nextPlan.monthlyPriceKes > 0 ? nextPlan.monthlyPriceKes : 0),
+ billingTransactions: nextPlan.monthlyPriceKes > 0
+  ? [txn, ...v.billingTransactions]
+  : v.billingTransactions,
  }
  : v
  ),
  }));
- showToast(`Activated ${nextPlan.name}`);
+ showToast(
+ nextPlan.monthlyPriceKes > 0
+  ? `Activated ${nextPlan.name} · renews ${periodEnd.toISOString().slice(0, 10)}`
+  : `Moved to ${nextPlan.name}. Existing records were preserved`
+ );
  return true;
  },
- [requireCapability, state.vendors, state.products, showToast]
+ [requireCapability, state.vendors, state.products, state.platformConfig, showToast]
  );
 
  const topUpVendorWallet = useCallback(
@@ -1885,8 +2558,8 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
       window.scrollTo({ top: 0, behavior: 'auto' });
       showToast(
         isMpesa
-          ? `Sample M-Pesa STK (•••• ${params.cardLast4}) confirmed. ${nextPlan.name} & all 7 premium quotation formats unlocked`
-          : `Sample ${params.cardBrand} •••• ${params.cardLast4} approved. ${nextPlan.name} & all 7 premium quotation formats unlocked`
+          ? `Sample M-Pesa STK (•••• ${params.cardLast4}) confirmed. ${nextPlan.name} and ${nextPlan.includedQuoteFormats} quotation formats unlocked`
+          : `Sample ${params.cardBrand} •••• ${params.cardLast4} approved. ${nextPlan.name} and ${nextPlan.includedQuoteFormats} quotation formats unlocked`
       );
     },
     [showToast]
@@ -2378,6 +3051,10 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  (quoteId: string) => {
  const nowIso = new Date().toISOString();
  const targetQuote = state.quoteRequests.find((q) => q.id === quoteId);
+ if (!targetQuote || !canViewRfqContacts(targetQuote, state.rfqPayments)) {
+ showToast('Verify the RFQ unlock payment before confirming this booking.');
+ return;
+ }
  setState((prev) => {
  const nextQuotes = prev.quoteRequests.map((req) =>
  req.id === quoteId ? { ...req, status: 'accepted' as const, updatedAt: nowIso } : req
@@ -2425,10 +3102,10 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  };
  });
  showToast(
- `Booking confirmed for ${quoteId}. Supplier contacts unlocked & scheduled in Dispatches`
+ `Booking confirmed for ${quoteId}. Contacts unlocked and scheduled in Dispatches`
  );
  },
- [state.quoteRequests, showToast]
+ [state.quoteRequests, state.rfqPayments, showToast]
  );
 
   const requestQuoteRevision = useCallback(
@@ -2481,22 +3158,863 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  const fresh: PersistedState = {
  vendors: SEED_VENDORS,
  products: SEED_PRODUCTS,
- quoteBag: [
- { productId: 'prod-crossback-chair', quantity: 80, duration: 'weekend' },
- { productId: 'prod-oak-banquet-table', quantity: 8, duration: 'weekend' },
- ],
+ quoteBag: [],
  eventContext: DEFAULT_EVENT_CONTEXT,
- quoteRequests: SEED_QUOTE_REQUESTS,
- dispatches: SEED_DISPATCHES,
- reminders: SEED_REMINDERS,
+ quoteRequests: [],
+ dispatches: [],
+ reminders: [],
  alertStates: {},
  activeVendorId: SEED_VENDORS[0].id,
+ ...createDefaultPlatformState(),
+ platformConfig: state.platformConfig,
  };
  setState(fresh);
  setCatalogVendorFilter('all');
- setSelectedQuoteId(SEED_QUOTE_REQUESTS[0]?.id ?? null);
- showToast('Nairobi demo catalog, dispatches, team roles, and sample quotes restored');
- }, [showToast]);
+ setSelectedQuoteId(null);
+ showToast('Nairobi catalog and team roles restored with a clean first-run state');
+ }, [showToast, state.platformConfig]);
+
+  const activeEmployee = useMemo(
+  () =>
+   state.platformEmployees.find((employee) => employee.id === state.activeEmployeeId) ??
+   state.platformEmployees[0],
+  [state.platformEmployees, state.activeEmployeeId]
+  );
+
+  const platformAnalytics = useMemo(
+  () =>
+   derivePlatformAnalytics(
+    state.vendors,
+    state.products,
+    state.quoteRequests,
+    state.platformConfig
+   ),
+  [state.vendors, state.products, state.quoteRequests, state.platformConfig]
+  );
+
+  const appendAuditLog = useCallback(
+  (input: {
+   action: string;
+   entityType: string;
+   entityId: string;
+   details: string;
+  }) => {
+   const entry: AuditLogEntry = {
+    id: `AUD-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    at: new Date().toISOString(),
+    actorId: activeEmployee?.id ?? 'system',
+    actorName: activeEmployee?.name ?? 'System',
+    action: input.action,
+    entityType: input.entityType,
+    entityId: input.entityId,
+    details: input.details,
+    immutable: true,
+   };
+   setState((prev) => ({ ...prev, auditLogs: [entry, ...prev.auditLogs] }));
+  },
+  [activeEmployee]
+  );
+
+  const hasPlatformPermission = useCallback(
+  (permission: PlatformPermission) =>
+   Boolean(
+    activeEmployee?.isActive &&
+     activeEmployee.mfaEnabled &&
+     activeEmployee.permissions.includes(permission)
+   ),
+  [activeEmployee]
+  );
+
+  const authorizeAction = useCallback(
+  async (input: {
+   action: PlatformAction;
+   entityType: string;
+   entityId: string;
+   details: string;
+   department?: string;
+  }) => {
+   const permission = permissionForPlatformAction(input.action);
+   if (!hasPlatformPermission(permission)) {
+    showToast(`Your administrator role does not have ${permission} permission.`);
+    return false;
+   }
+   const result = await authorizePlatformAction({
+    ...input,
+    actorName: activeEmployee?.name ?? 'System',
+   });
+   if (!result.authorized) {
+    showToast(result.message ?? 'Server authorization was denied.');
+    return false;
+   }
+   return true;
+  },
+  [activeEmployee, hasPlatformPermission, showToast]
+  );
+
+  const syncPlatformConfigFromServer = useCallback(async () => {
+   try {
+    const response = await fetch('/api/platform/config');
+    if (!response.ok) return false;
+    const payload = (await response.json()) as ServerPlatformConfigPayload;
+    if (!Array.isArray(payload.plans) || !payload.rfq) return false;
+    const nextConfig = fromServerPlatformConfig(payload, state.platformConfig);
+    savePlatformConfig(nextConfig);
+    setState((prev) => ({ ...prev, platformConfig: nextConfig }));
+    return true;
+   } catch {
+    return false;
+   }
+  }, [state.platformConfig]);
+
+  useEffect(() => {
+   void syncPlatformConfigFromServer();
+  }, []);
+
+  const setActiveEmployeeId = useCallback((id: string) => {
+   setState((prev) => ({ ...prev, activeEmployeeId: id }));
+  }, []);
+
+  const updatePlatformConfig = useCallback(
+  async (config: PlatformConfig) => {
+   const authorized = await authorizeAction({
+    action: 'update_platform_config',
+    entityType: 'platform_config',
+    entityId: 'main',
+    details: `Plans: ${config.plans.length}; RFQ rate: ${config.rfq.rate}`,
+   });
+   if (!authorized) return false;
+   const nextConfig = {
+    ...config,
+    updatedAt: new Date().toISOString(),
+    updatedBy: activeEmployee?.name ?? 'platform_administrator',
+   };
+   savePlatformConfig(nextConfig);
+   setState((prev) => ({ ...prev, platformConfig: nextConfig }));
+   try {
+    const response = await fetch('/api/platform/config', {
+     method: 'POST',
+     headers: {
+      'Content-Type': 'application/json',
+      'x-platform-admin-token': getPlatformAdminToken(),
+     },
+     body: JSON.stringify(toServerPlatformConfig(nextConfig)),
+    });
+    if (!response.ok) {
+     showToast('Saved locally, but the server rejected configuration synchronisation.');
+    }
+   } catch {
+    showToast('Saved locally, but the server configuration could not be reached.');
+   }
+   appendAuditLog({
+    action: 'Updated platform configuration',
+    entityType: 'platform_config',
+    entityId: 'main',
+    details: `Plans: ${nextConfig.plans.length}; RFQ rate: ${nextConfig.rfq.rate}`,
+   });
+   showToast('Platform pricing configuration updated');
+   return true;
+  },
+  [activeEmployee, appendAuditLog, authorizeAction, showToast]
+  );
+
+  const updatePlatformPlan = useCallback(
+  async (id: ListingPlanId, patch: Partial<PlatformConfig['plans'][number]>) => {
+   const nextConfig: PlatformConfig = {
+    ...state.platformConfig,
+    plans: state.platformConfig.plans.map((plan) =>
+     plan.id === id ? { ...plan, ...patch } : plan
+    ),
+   };
+   return updatePlatformConfig(nextConfig);
+  },
+  [state.platformConfig, updatePlatformConfig]
+  );
+
+  const updateRfqConfig = useCallback(
+  async (patch: Partial<PlatformConfig['rfq']>) =>
+   updatePlatformConfig({
+    ...state.platformConfig,
+    rfq: { ...state.platformConfig.rfq, ...patch },
+   }),
+  [state.platformConfig, updatePlatformConfig]
+  );
+
+  const invitePlatformEmployee = useCallback(
+  async (input: {
+   name: string;
+   email: string;
+   department: PlatformEmployee['department'];
+   role: PlatformEmployee['role'];
+   managerId?: string;
+  }) => {
+   if (!input.name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)) {
+    showToast('Enter a valid employee name and email');
+    return false;
+   }
+   const authorized = await authorizeAction({
+    action: 'invite_employee',
+    entityType: 'employee',
+    entityId: input.email.trim().toLowerCase(),
+    details: `${input.name.trim()} · ${input.role}`,
+    department: input.department,
+   });
+   if (!authorized) return false;
+   const employee: PlatformEmployee = {
+    id: `emp-${Date.now()}`,
+    name: input.name.trim(),
+    email: input.email.trim(),
+    department: input.department,
+    role: input.role,
+    managerId: input.managerId,
+    permissions: [...PLATFORM_ROLE_PERMISSIONS[input.role]],
+    isActive: true,
+    mfaEnabled: true,
+    createdAt: new Date().toISOString(),
+   };
+   setState((prev) => ({
+    ...prev,
+    platformEmployees: [...prev.platformEmployees, employee],
+    platformNotifications: [
+     {
+      id: `NT-${Date.now()}`,
+      title: 'Employee invited',
+      message: `${employee.name} joined ${employee.department}.`,
+      department: 'Platform Operations',
+      severity: 'info',
+      readBy: [],
+      createdAt: new Date().toISOString(),
+      entityRef: employee.id,
+     },
+     ...prev.platformNotifications,
+    ],
+   }));
+   appendAuditLog({
+    action: 'Invited employee',
+    entityType: 'employee',
+    entityId: employee.id,
+    details: `${employee.name} · ${employee.role}`,
+   });
+   showToast(`Invited ${employee.name}`);
+   return true;
+  },
+  [appendAuditLog, authorizeAction, showToast]
+  );
+
+  const updatePlatformEmployee = useCallback(
+  async (
+   id: string,
+   patch: Partial<
+    Pick<
+     PlatformEmployee,
+     'permissions' | 'isActive' | 'mfaEnabled' | 'department' | 'role'
+    >
+   >
+  ) => {
+   const target = state.platformEmployees.find((employee) => employee.id === id);
+   if (!target) return false;
+   const authorized = await authorizeAction({
+    action: 'update_employee',
+    entityType: 'employee',
+    entityId: id,
+    details: patch.isActive === false ? 'Suspended employee' : 'Updated employee access',
+    department: patch.department ?? target.department,
+   });
+   if (!authorized) return false;
+   const normalizedPatch =
+    patch.role && patch.permissions === undefined
+     ? { ...patch, permissions: [...PLATFORM_ROLE_PERMISSIONS[patch.role]] }
+     : patch;
+   setState((prev) => ({
+    ...prev,
+    platformEmployees: prev.platformEmployees.map((employee) =>
+     employee.id === id ? { ...employee, ...normalizedPatch } : employee
+    ),
+   }));
+   appendAuditLog({
+    action: normalizedPatch.isActive === false ? 'Suspended employee' : 'Updated employee access',
+    entityType: 'employee',
+    entityId: id,
+    details: target.name,
+   });
+   return true;
+  },
+  [state.platformEmployees, appendAuditLog, authorizeAction]
+  );
+
+  const createSupportTicket = useCallback(
+  (input: {
+   subject: string;
+   requesterName: string;
+   requesterEmail: string;
+   requesterType: SupportTicket['requesterType'];
+   category: string;
+   priority: SupportTicket['priority'];
+   message: string;
+  }) => {
+   const id = `TKT-${Date.now().toString().slice(-6)}`;
+   const nowIso = new Date().toISOString();
+   const ticket: SupportTicket = {
+    id,
+    subject: input.subject,
+    requesterName: input.requesterName,
+    requesterEmail: input.requesterEmail,
+    requesterType: input.requesterType,
+    category: input.category,
+    priority: input.priority,
+    status: 'new',
+    department: 'Customer Care',
+    createdAt: nowIso,
+    updatedAt: nowIso,
+    messages: [
+     {
+      id: `MSG-${Date.now()}`,
+      at: nowIso,
+      author: input.requesterName,
+      body: input.message,
+      isInternal: false,
+     },
+    ],
+    attachments: [],
+   };
+   setState((prev) => ({ ...prev, supportTickets: [ticket, ...prev.supportTickets] }));
+   appendAuditLog({
+    action: 'Created support ticket',
+    entityType: 'support_ticket',
+    entityId: id,
+    details: input.subject,
+   });
+   return id;
+  },
+  [appendAuditLog]
+  );
+
+  const updateSupportTicket = useCallback(
+  (id: string, patch: Partial<SupportTicket>) => {
+   setState((prev) => ({
+    ...prev,
+    supportTickets: prev.supportTickets.map((ticket) =>
+     ticket.id === id ? { ...ticket, ...patch, updatedAt: new Date().toISOString() } : ticket
+    ),
+   }));
+   appendAuditLog({
+    action: 'Updated support ticket',
+    entityType: 'support_ticket',
+    entityId: id,
+    details: Object.keys(patch).join(', '),
+   });
+  },
+  [appendAuditLog]
+  );
+
+  const addSupportTicketMessage = useCallback(
+  (id: string, body: string, isInternal: boolean) => {
+   if (!body.trim()) return;
+   setState((prev) => ({
+    ...prev,
+    supportTickets: prev.supportTickets.map((ticket) =>
+     ticket.id === id
+      ? {
+       ...ticket,
+       updatedAt: new Date().toISOString(),
+       messages: [
+        ...ticket.messages,
+        {
+         id: `MSG-${Date.now()}`,
+         at: new Date().toISOString(),
+         author: activeEmployee?.name ?? 'Administrator',
+         body: body.trim(),
+         isInternal,
+        },
+       ],
+      }
+      : ticket
+    ),
+   }));
+  },
+  [activeEmployee]
+  );
+
+  const createModerationCase = useCallback(
+  (input: {
+   type: ModerationCase['type'];
+   subjectId: string;
+   subjectLabel: string;
+   submittedBy: string;
+   risk: ModerationCase['risk'];
+   notes: string;
+  }) => {
+   const id = `MOD-${Date.now().toString().slice(-6)}`;
+   const nowIso = new Date().toISOString();
+   const moderationCase: ModerationCase = {
+    id,
+    ...input,
+    status: 'pending',
+    createdAt: nowIso,
+    updatedAt: nowIso,
+   };
+   setState((prev) => ({
+    ...prev,
+    moderationCases: [moderationCase, ...prev.moderationCases],
+   }));
+   appendAuditLog({
+    action: 'Created moderation case',
+    entityType: 'moderation_case',
+    entityId: id,
+    details: input.subjectLabel,
+   });
+   return id;
+  },
+  [appendAuditLog]
+  );
+
+  const updateModerationCase = useCallback(
+  (id: string, patch: Partial<ModerationCase>) => {
+   setState((prev) => ({
+    ...prev,
+    moderationCases: prev.moderationCases.map((item) =>
+     item.id === id ? { ...item, ...patch, updatedAt: new Date().toISOString() } : item
+    ),
+   }));
+   appendAuditLog({
+    action: 'Updated moderation case',
+    entityType: 'moderation_case',
+    entityId: id,
+    details: patch.status ?? 'case updated',
+   });
+  },
+  [appendAuditLog]
+  );
+
+  const verifyRfqPayment = useCallback(
+    async (paymentId: string, evidenceReference?: string): Promise<boolean> => {
+      const payment = state.rfqPayments.find((item) => item.id === paymentId);
+      if (
+        !payment ||
+        payment.method !== 'manual' ||
+        payment.status !== 'pending_verification'
+      ) {
+        return false;
+      }
+      try {
+        const payload = await adminAuth.authFetch<{ payment: ServerRfqPaymentPayload }>(
+          `/api/finance/payments/${encodeURIComponent(paymentId)}/verify`,
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              evidenceReference: evidenceReference?.trim() || payment.reference,
+            }),
+          }
+        );
+        const verified = serverRfqPaymentToLocal(payload.payment);
+        setState((prev) => ({
+          ...prev,
+          rfqPayments: prev.rfqPayments.map((item) =>
+            item.id === paymentId ? verified : item
+          ),
+          quoteRequests: prev.quoteRequests.map((quote) =>
+            quote.id === payment.quoteId
+              ? { ...quote, isUnlockedBySeller: true }
+              : quote
+          ),
+          vendors: prev.vendors.map((vendor) =>
+            vendor.id === payment.vendorId
+              ? {
+                  ...vendor,
+                  billingTransactions: vendor.billingTransactions.map((txn) =>
+                    txn.reference === payment.reference
+                      ? { ...txn, status: 'verified' as const }
+                      : txn
+                  ),
+                }
+              : vendor
+          ),
+        }));
+        showToast(`Payment verified. Full RFQ ${payment.quoteId} is now unlocked.`);
+        return true;
+      } catch (error) {
+        showToast(
+          error instanceof Error ? error.message : 'The server could not verify the payment.'
+        );
+        return false;
+      }
+    },
+    [adminAuth.authFetch, state.rfqPayments, showToast]
+  );
+
+  const failRfqPayment = useCallback(
+    async (paymentId: string, reason: string): Promise<boolean> => {
+      const payment = state.rfqPayments.find((item) => item.id === paymentId);
+      if (!payment || payment.status !== 'pending_verification') return false;
+      try {
+        const payload = await adminAuth.authFetch<{ payment: ServerRfqPaymentPayload }>(
+          `/api/finance/payments/${encodeURIComponent(paymentId)}/fail`,
+          { method: 'POST', body: JSON.stringify({ reason }) }
+        );
+        const failed = serverRfqPaymentToLocal(payload.payment);
+        setState((prev) => ({
+          ...prev,
+          rfqPayments: prev.rfqPayments.map((item) => (item.id === paymentId ? failed : item)),
+          vendors: prev.vendors.map((vendor) =>
+            vendor.id === payment.vendorId
+              ? {
+                  ...vendor,
+                  billingTransactions: vendor.billingTransactions.map((txn) =>
+                    txn.reference === payment.reference
+                      ? { ...txn, status: 'failed' as const }
+                      : txn
+                  ),
+                }
+              : vendor
+          ),
+        }));
+        return true;
+      } catch (error) {
+        showToast(
+          error instanceof Error ? error.message : 'The server could not fail the payment.'
+        );
+        return false;
+      }
+    },
+    [adminAuth.authFetch, state.rfqPayments, showToast]
+  );
+
+  const createApprovalRequest = useCallback(
+  async (input: {
+   type: ApprovalRequest['type'];
+   subject: string;
+   description: string;
+   amountKes?: number;
+   department: string;
+   requiredApprovals?: number;
+  }) => {
+   const approval: ApprovalRequest = {
+    id: `APR-${Date.now().toString().slice(-6)}`,
+    ...input,
+    requestedBy: activeEmployee?.id ?? 'system',
+    status: 'pending',
+    requiredApprovals:
+     input.requiredApprovals ?? ((input.amountKes ?? 0) >= 20000 ? 2 : 1),
+    decisions: [],
+    createdAt: new Date().toISOString(),
+   };
+   setState((prev) => ({
+    ...prev,
+    approvalRequests: [approval, ...prev.approvalRequests],
+   }));
+   showToast(`Approval request ${approval.id} created`);
+   return true;
+  },
+  [activeEmployee, showToast]
+  );
+
+  const requestRfqRefund = useCallback(
+    async (paymentId: string, reason: string): Promise<boolean> => {
+      const payment = state.rfqPayments.find((item) => item.id === paymentId);
+      if (!payment || payment.status !== 'verified') return false;
+      const amountMinor = kesToMinor(payment.feeKes);
+      if (amountMinor == null || amountMinor <= 0) return false;
+      try {
+        const payload = await adminAuth.authFetch<{ refund: ServerRefundPayload }>(
+          '/api/finance/refunds',
+          {
+            method: 'POST',
+            headers: { 'Idempotency-Key': newIdempotencyKey(`refund-${paymentId}`) },
+            body: JSON.stringify({ paymentId, amountMinor, reason }),
+          }
+        );
+        const refund = serverRefundToLocal(payload.refund);
+        setState((prev) => ({
+          ...prev,
+          refundRecords: [
+            refund,
+            ...prev.refundRecords.filter((item) => item.id !== refund.id),
+          ],
+        }));
+        await createApprovalRequest({
+          type: 'refund',
+          subject: `Refund ${formatCurrency(refund.amountKes)} for ${payment.quoteId}`,
+          description: refund.id,
+          amountKes: refund.amountKes,
+          department: 'Finance',
+          requiredApprovals: payload.refund.requiredApprovals,
+        });
+        return true;
+      } catch (error) {
+        showToast(
+          error instanceof Error ? error.message : 'The server could not request the refund.'
+        );
+        return false;
+      }
+    },
+    [adminAuth.authFetch, createApprovalRequest, showToast, state.rfqPayments]
+  );
+
+  const decideApprovalRequest = useCallback(
+    async (id: string, decision: 'approved' | 'rejected', note?: string): Promise<boolean> => {
+      const request = state.approvalRequests.find((item) => item.id === id);
+      if (!request || request.status !== 'pending') return false;
+
+      if (request.type === 'refund') {
+        const refundId = request.description;
+        try {
+          const endpoint = decision === 'approved' ? 'approve' : 'reject';
+          const payload = await adminAuth.authFetch<{
+            refund: ServerRefundPayload;
+            processed?: boolean;
+          }>(`/api/finance/refunds/${encodeURIComponent(refundId)}/${endpoint}`, {
+            method: 'POST',
+            body: JSON.stringify({ note }),
+          });
+          const refund = serverRefundToLocal(payload.refund);
+          const at = new Date().toISOString();
+          const resolved =
+            decision === 'rejected' || refund.status === 'processed' || refund.status === 'rejected';
+          setState((prev) => ({
+            ...prev,
+            approvalRequests: prev.approvalRequests.map((item) =>
+              item.id === id
+                ? {
+                    ...item,
+                    decisions: [
+                      ...item.decisions,
+                      {
+                        employeeId: activeEmployee?.id ?? 'system',
+                        decision,
+                        note,
+                        at,
+                      },
+                    ],
+                    status: decision === 'rejected' ? 'rejected' : resolved ? 'approved' : 'pending',
+                    resolvedAt: resolved ? at : undefined,
+                  }
+                : item
+            ),
+            refundRecords: prev.refundRecords.map((item) =>
+              item.id === refund.id || item.id === refundId ? refund : item
+            ),
+            rfqPayments:
+              decision === 'approved' && refund.status === 'processed'
+                ? prev.rfqPayments.map((payment) =>
+                    payment.id === refund.paymentId ? { ...payment, status: 'refunded' as const } : payment
+                  )
+                : prev.rfqPayments,
+          }));
+          appendAuditLog({
+            action: `${decision === 'approved' ? 'Approved' : 'Rejected'} refund request`,
+            entityType: 'refund',
+            entityId: refundId,
+            details: note ?? request.subject,
+          });
+          showToast(
+            refund.status === 'processed'
+              ? 'Refund processed and recorded in the finance ledger.'
+              : refund.status === 'rejected'
+                ? 'Refund rejected.'
+                : 'Additional approval recorded for this refund.'
+          );
+          return true;
+        } catch (error) {
+          showToast(
+            error instanceof Error ? error.message : 'The server could not decide the refund.'
+          );
+          return false;
+        }
+      }
+
+      const authorized = await authorizeAction({
+        action: decision === 'approved' ? 'approve_approval' : 'reject_approval',
+        entityType: 'approval_request',
+        entityId: id,
+        details: `${request.type} · ${request.subject}`,
+        department: request.department,
+      });
+      if (!authorized) return false;
+      const decisions = [
+        ...request.decisions,
+        {
+          employeeId: activeEmployee?.id ?? 'system',
+          decision,
+          note,
+          at: new Date().toISOString(),
+        },
+      ];
+      const isComplete = decisions.length >= request.requiredApprovals;
+      setState((prev) => ({
+        ...prev,
+        approvalRequests: prev.approvalRequests.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                decisions,
+                status: decision === 'rejected' ? 'rejected' : isComplete ? 'approved' : 'pending',
+                resolvedAt: decision === 'rejected' || isComplete ? new Date().toISOString() : undefined,
+              }
+            : item
+        ),
+      }));
+      appendAuditLog({
+        action: `${decision === 'approved' ? 'Approved' : 'Rejected'} request`,
+        entityType: 'approval_request',
+        entityId: id,
+        details: request.subject,
+      });
+      return true;
+    },
+    [
+      activeEmployee,
+      adminAuth.authFetch,
+      appendAuditLog,
+      authorizeAction,
+      showToast,
+      state.approvalRequests,
+    ]
+  );
+
+  const setVendorRfqSettings = useCallback(
+  (
+   vendorId: string,
+   settings: {
+    autoPayRfqEnabled?: boolean;
+    dailyRfqLimitKes?: number;
+    monthlyRfqLimitKes?: number;
+   }
+  ) => {
+   setState((prev) => ({
+    ...prev,
+    vendors: prev.vendors.map((vendor) =>
+     vendor.id === vendorId ? { ...vendor, ...settings } : vendor
+    ),
+   }));
+   appendAuditLog({
+    action: 'Updated RFQ payment settings',
+    entityType: 'vendor',
+    entityId: vendorId,
+    details: Object.keys(settings).join(', '),
+   });
+  },
+  [appendAuditLog]
+  );
+
+  const addSavedPaymentMethod = useCallback(
+  (
+   vendorId: string,
+   method: { brand: string; last4: string; tokenRef: string }
+  ) => {
+   const saved: SavedPaymentMethod = {
+    id: `pm-${Date.now()}`,
+    ...method,
+    isDefault: true,
+    addedAt: new Date().toISOString(),
+   };
+   setState((prev) => ({
+    ...prev,
+    vendors: prev.vendors.map((vendor) =>
+     vendor.id === vendorId
+      ? {
+       ...vendor,
+       savedPaymentMethods: [
+        ...(vendor.savedPaymentMethods ?? []).map((item) => ({
+         ...item,
+         isDefault: false,
+        })),
+        saved,
+       ],
+       defaultPaymentMethodId: saved.id,
+       stripeCardBrand: method.brand,
+       stripeCardLast4: method.last4,
+      }
+      : vendor
+    ),
+   }));
+   appendAuditLog({
+    action: 'Added tokenised payment method',
+    entityType: 'vendor',
+    entityId: vendorId,
+    details: `${method.brand} ending ${method.last4}`,
+   });
+   showToast('Payment card saved as a token. Raw card details were not stored.');
+  },
+  [appendAuditLog, showToast]
+  );
+
+  const removeSavedPaymentMethod = useCallback(
+  (vendorId: string, methodId: string) => {
+   setState((prev) => ({
+    ...prev,
+    vendors: prev.vendors.map((vendor) => {
+     if (vendor.id !== vendorId) return vendor;
+     const methods = (vendor.savedPaymentMethods ?? []).filter((item) => item.id !== methodId);
+     return {
+      ...vendor,
+      savedPaymentMethods: methods,
+      defaultPaymentMethodId:
+       vendor.defaultPaymentMethodId === methodId ? methods[0]?.id : vendor.defaultPaymentMethodId,
+      autoPayRfqEnabled: methods.length ? vendor.autoPayRfqEnabled : false,
+      stripeCardBrand: methods[0]?.brand,
+      stripeCardLast4: methods[0]?.last4,
+     };
+    }),
+   }));
+  },
+  []
+  );
+
+  const setDefaultPaymentMethod = useCallback((vendorId: string, methodId: string) => {
+  setState((prev) => ({
+   ...prev,
+   vendors: prev.vendors.map((vendor) =>
+    vendor.id === vendorId
+     ? {
+      ...vendor,
+      defaultPaymentMethodId: methodId,
+      savedPaymentMethods: (vendor.savedPaymentMethods ?? []).map((item) => ({
+       ...item,
+       isDefault: item.id === methodId,
+      })),
+     }
+     : vendor
+   ),
+  }));
+  }, []);
+
+  const createInternalTask = useCallback(
+  (input: { title: string; department: string; assigneeId?: string; dueDate?: string }) => {
+   const task: InternalTask = {
+    id: `TSK-${Date.now().toString().slice(-6)}`,
+    ...input,
+    status: 'open',
+    createdBy: activeEmployee?.id ?? 'system',
+    createdAt: new Date().toISOString(),
+   };
+   setState((prev) => ({ ...prev, internalTasks: [task, ...prev.internalTasks] }));
+  },
+  [activeEmployee]
+  );
+
+  const updateInternalTask = useCallback((id: string, patch: Partial<InternalTask>) => {
+  setState((prev) => ({
+   ...prev,
+   internalTasks: prev.internalTasks.map((task) =>
+    task.id === id ? { ...task, ...patch } : task
+   ),
+  }));
+  }, []);
+
+  const createAnnouncement = useCallback(
+  (input: { title: string; body: string; audience: string }) => {
+   const announcement: Announcement = {
+    id: `ANN-${Date.now().toString().slice(-6)}`,
+    ...input,
+    createdBy: activeEmployee?.name ?? 'Administrator',
+    createdAt: new Date().toISOString(),
+   };
+   setState((prev) => ({
+    ...prev,
+    announcements: [announcement, ...prev.announcements],
+   }));
+  },
+  [activeEmployee]
+  );
 
   const value: MarketplaceContextValue = {
     vendors: state.vendors,
@@ -2520,6 +4038,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
     selectedQuoteId,
     editingProductId,
     exportingQuoteId,
+    quoteExportAccess,
     catalogVendorFilter,
     rentalDays,
     totalBagCount,
@@ -2540,6 +4059,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
     openQuoteBagDrawer,
     closeQuoteBagDrawer,
     openQuoteExportPage,
+    canViewQuoteContacts,
     openProductEditor,
     showToast,
     toggleWishlist,
@@ -2589,6 +4109,46 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  acceptQuote,
  requestQuoteRevision,
  declineQuote,
+ platformConfig: state.platformConfig,
+ platformEmployees: state.platformEmployees,
+ activeEmployeeId: state.activeEmployeeId,
+ rfqPayments: state.rfqPayments,
+ refundRecords: state.refundRecords,
+ supportTickets: state.supportTickets,
+ moderationCases: state.moderationCases,
+ approvalRequests: state.approvalRequests,
+ auditLogs: state.auditLogs,
+ internalTasks: state.internalTasks,
+ announcements: state.announcements,
+ platformNotifications: state.platformNotifications,
+ platformAnalytics,
+ setActiveEmployeeId,
+ hasPlatformPermission,
+ syncPlatformConfigFromServer,
+ updatePlatformConfig,
+ updatePlatformPlan,
+ updateRfqConfig,
+ invitePlatformEmployee,
+ updatePlatformEmployee,
+ createSupportTicket,
+ updateSupportTicket,
+ addSupportTicketMessage,
+ createModerationCase,
+ updateModerationCase,
+ initiateRfqUnlock,
+ verifyRfqPayment,
+ failRfqPayment,
+ requestRfqRefund,
+ createApprovalRequest,
+ decideApprovalRequest,
+ setVendorRfqSettings,
+ addSavedPaymentMethod,
+ removeSavedPaymentMethod,
+ setDefaultPaymentMethod,
+ createInternalTask,
+ updateInternalTask,
+ createAnnouncement,
+ appendAuditLog,
  resetDemoData,
  theme,
  toggleTheme,

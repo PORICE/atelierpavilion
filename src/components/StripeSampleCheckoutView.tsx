@@ -7,7 +7,6 @@ import {
   Lock,
   ShieldCheck,
   Smartphone,
-  Sparkles,
 } from 'lucide-react';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { AP_SURFACES } from '../utils/designTokens';
@@ -123,8 +122,8 @@ const CardNetworkMark: React.FC<{
   active: boolean;
 }> = ({ brand, active }) => {
   const borderClass = active
-    ? 'border-[#3157E8] dark:border-[#6E8BFF] bg-[#3157E8]/10 opacity-100'
-    : 'border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] opacity-55';
+    ? 'border-[#1E3A5F] dark:border-[#A8CCF5] bg-[#1E3A5F]/10 opacity-100'
+    : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] opacity-55';
 
   if (brand === 'Visa') {
     return (
@@ -176,7 +175,7 @@ const CardNetworkMark: React.FC<{
           x="24"
           y="12"
           textAnchor="middle"
-          fill="#FFFFFF"
+          fill="#FAF7F2"
           fontFamily="ui-sans-serif, system-ui, sans-serif"
           fontWeight="700"
           fontSize="8.5"
@@ -368,14 +367,14 @@ export const StripeSampleCheckoutView: React.FC = () => {
         <button
           type="button"
           onClick={handleBackToPlans}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#3157E8] dark:hover:text-[#8BA3FF] cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] cursor-pointer"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Back to Plans & Billing
         </button>
 
-        <div className="inline-flex items-center gap-2 rounded-xl border border-[#8055D9]/30 bg-[#8055D9]/10 px-3.5 py-1.5 text-xs font-semibold text-[#5E35B1] dark:text-[#C5ADFF]">
-          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+        <div className="inline-flex items-center gap-2 rounded-xl border border-[#1E3A5F]/30 bg-[#1E3A5F]/10 px-3.5 py-1.5 text-xs font-semibold text-[#162D4A] dark:text-[#A8CCF5]">
+          <Lock className="h-3.5 w-3.5" aria-hidden="true" />
           Sample Checkout Mode · No Real Charge
         </div>
       </div>
@@ -394,7 +393,7 @@ export const StripeSampleCheckoutView: React.FC = () => {
                 size="md"
               />
               <div className="min-w-0">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#3157E8] dark:text-[#8BA3FF]">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#1E3A5F] dark:text-[#A8CCF5]">
                   Subscription Upgrade
                 </p>
                 <h1 className="text-2xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7] truncate">
@@ -420,8 +419,8 @@ export const StripeSampleCheckoutView: React.FC = () => {
                       onClick={() => setSelectedPlanId(pid)}
                       className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left transition-colors cursor-pointer ${
                         active
-                          ? 'border-[#3157E8] dark:border-[#6E8BFF] bg-[#3157E8]/8 dark:bg-[#3157E8]/18'
-                          : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] hover:border-[#3157E8]/40'
+                          ? 'border-[#1E3A5F] dark:border-[#A8CCF5] bg-[#1E3A5F]/8 dark:bg-[#1E3A5F]/18'
+                          : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] hover:border-[#1E3A5F]/40'
                       }`}
                     >
                       <div>
@@ -433,7 +432,7 @@ export const StripeSampleCheckoutView: React.FC = () => {
                           {formatCurrency(plan.rfqUnlockFeeKes)} RFQ unlock
                         </p>
                       </div>
-                      <p className="font-mono text-sm font-bold text-[#3157E8] dark:text-[#8BA3FF] tabular-nums">
+                      <p className="font-mono text-sm font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
                         {formatCurrency(plan.monthlyPriceKes)}/mo
                       </p>
                     </button>
@@ -449,7 +448,7 @@ export const StripeSampleCheckoutView: React.FC = () => {
                   {selectedPlan.name} Monthly Subscription
                 </span>
                 <span className="font-mono text-2xl font-bold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
-                  {formatCurrency(selectedPlan.monthlyPriceKes)}
+                  {formatCurrency(selectedPlan.monthlyPriceKes)} / month
                 </span>
               </div>
               <p className="mt-1 text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
@@ -458,36 +457,22 @@ export const StripeSampleCheckoutView: React.FC = () => {
             </div>
 
             {/* Included Benefits */}
-            <div className="border-t border-[#CBD2DE] dark:border-[#272B36] pt-4 space-y-2.5 text-xs text-[#20232B] dark:text-[#F4F5F7]">
-              <p className="font-bold text-[#525C6E] dark:text-[#9CA3AF]">
-                Immediately unlocked on {selectedPlan.name}:
+            <div className="border-t border-[#CBD2DE] dark:border-[#272B36] pt-4 text-xs leading-relaxed text-[#525C6E] dark:text-[#9CA3AF]">
+              <p className="font-bold text-[#20232B] dark:text-[#F4F5F7]">
+                Included on {selectedPlan.name}
               </p>
-              <ul className="space-y-2">
-                <li className="flex items-start gap-2">
-                  <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#16A36A] dark:text-[#6EE7B7]" aria-hidden="true" />
-                  <span>
-                    All 7 premium quotation formats (Savanna Editorial, Executive Slate, Botanical Conservatory, Terracotta Arch, Kensington Gold, Nordic Minimal, Royal Pavilion)
-                  </span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#16A36A] dark:text-[#6EE7B7]" aria-hidden="true" />
-                  <span>
-                    Up to {selectedPlan.maxActiveProducts ?? 'Unlimited'} active rental catalog listings
-                  </span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#16A36A] dark:text-[#6EE7B7]" aria-hidden="true" />
-                  <span>
-                    Reduced {formatCurrency(selectedPlan.rfqUnlockFeeKes)} per-RFQ unlock rate
-                  </span>
-                </li>
-              </ul>
+              <p className="mt-1">
+                {selectedPlan.includedQuoteFormats} quotation formats, up to{' '}
+                {selectedPlan.maxActiveProducts ?? 'unlimited'} active catalog listings, and
+                transparent per-RFQ unlock fees calculated from the declared event value. Exact fees
+                are shown before any payment is requested.
+              </p>
             </div>
           </div>
 
           <div className={`${AP_SURFACES.card} p-5 text-xs text-[#525C6E] dark:text-[#9CA3AF] space-y-1.5`}>
             <p className="flex items-center gap-1.5 font-bold text-[#20232B] dark:text-[#F4F5F7]">
-              <ShieldCheck className="h-4 w-4 text-[#3157E8] dark:text-[#8BA3FF]" aria-hidden="true" />
+              <ShieldCheck className="h-4 w-4 text-[#1E3A5F] dark:text-[#A8CCF5]" aria-hidden="true" />
               Ready for Live Gateways Whenever Configured
             </p>
             <p>
@@ -509,9 +494,9 @@ export const StripeSampleCheckoutView: React.FC = () => {
             <div className="space-y-4 border-b border-[#CBD2DE] dark:border-[#272B36] pb-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#3157E8] dark:text-[#8BA3FF]">
+                  <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#1E3A5F] dark:text-[#A8CCF5]">
                     {paymentMethod === 'mpesa' ? (
-                      <Smartphone className="h-3.5 w-3.5 text-[#118053] dark:text-[#6EE7B7]" aria-hidden="true" />
+                      <Smartphone className="h-3.5 w-3.5 text-[#162D4A] dark:text-[#A8CCF5]" aria-hidden="true" />
                     ) : (
                       <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
                     )}
@@ -554,7 +539,7 @@ export const StripeSampleCheckoutView: React.FC = () => {
                   }}
                   className={`inline-flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition-all cursor-pointer ${
                     paymentMethod === 'card'
-                      ? 'bg-[#3157E8] text-white shadow-xs'
+                      ? 'bg-[#1E3A5F] text-white'
                       : 'text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#20232B] dark:hover:text-[#F4F5F7]'
                   }`}
                 >
@@ -572,7 +557,7 @@ export const StripeSampleCheckoutView: React.FC = () => {
                   }}
                   className={`inline-flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition-all cursor-pointer ${
                     paymentMethod === 'mpesa'
-                      ? 'bg-[#118053] text-white shadow-xs'
+                      ? 'bg-[#162D4A] text-white'
                       : 'text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#20232B] dark:hover:text-[#F4F5F7]'
                   }`}
                 >
@@ -623,12 +608,12 @@ export const StripeSampleCheckoutView: React.FC = () => {
             {paymentMethod === 'mpesa' ? (
               <div className="space-y-4">
                 {/* M-Pesa Presets */}
-                <div className="rounded-xl border border-[#16A36A]/30 bg-[#16A36A]/10 p-4 space-y-2.5">
+                <div className="rounded-xl border border-[#1E3A5F]/30 bg-[#1E3A5F]/10 p-4 space-y-2.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-[#0D6E47] dark:text-[#6EE7B7]">
+                    <span className="font-bold text-[#162D4A] dark:text-[#A8CCF5]">
                       1-Click M-Pesa Test Numbers
                     </span>
-                    <span className="text-[#0D6E47] dark:text-[#6EE7B7]">
+                    <span className="text-[#162D4A] dark:text-[#A8CCF5]">
                       Instant STK Push simulation
                     </span>
                   </div>
@@ -644,8 +629,8 @@ export const StripeSampleCheckoutView: React.FC = () => {
                           onClick={() => applyMpesaPreset(preset.phone)}
                           className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left text-xs transition-colors cursor-pointer ${
                             active
-                              ? 'border-[#16A36A] bg-white dark:bg-[#181B22] text-[#20232B] dark:text-[#F4F5F7]'
-                              : 'border-[#16A36A]/25 bg-white/80 dark:bg-[#181B22]/80 text-[#525C6E] dark:text-[#9CA3AF]'
+                              ? 'border-[#1E3A5F] bg-[#FAF7F2] dark:bg-[#181B22] text-[#20232B] dark:text-[#F4F5F7]'
+                              : 'border-[#1E3A5F]/25 bg-[#FAF7F2]/80 dark:bg-[#181B22]/80 text-[#525C6E] dark:text-[#9CA3AF]'
                           }`}
                         >
                           <div>
@@ -656,7 +641,7 @@ export const StripeSampleCheckoutView: React.FC = () => {
                             className={`font-bold ${
                               preset.outcome === 'declined'
                                 ? 'text-[#B42318] dark:text-[#FCA5A5]'
-                                : 'text-[#0D6E47] dark:text-[#6EE7B7]'
+                                : 'text-[#162D4A] dark:text-[#A8CCF5]'
                             }`}
                           >
                             {preset.outcome === 'declined' ? 'Fails' : 'Approves'}
@@ -682,7 +667,7 @@ export const StripeSampleCheckoutView: React.FC = () => {
                     }}
                     placeholder="0712 345 678 or +254 712 345 678"
                     className={`mt-1 w-full px-3 py-2.5 font-mono text-sm tabular-nums ${AP_SURFACES.input} ${
-                      fieldErrors.mpesaPhone ? 'border-[#F05252]' : 'focus:border-[#16A36A]'
+                      fieldErrors.mpesaPhone ? 'border-[#F05252]' : 'focus:border-[#1E3A5F]'
                     }`}
                   />
                   {fieldErrors.mpesaPhone ? (
@@ -691,7 +676,7 @@ export const StripeSampleCheckoutView: React.FC = () => {
                     </p>
                   ) : (
                     <p className="mt-1 text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
-                      You will receive a simulated M-Pesa PIN prompt for {formatCurrency(selectedPlan.monthlyPriceKes)}.
+                      You will receive a simulated M-Pesa PIN prompt for {formatCurrency(selectedPlan.monthlyPriceKes)} / month.
                     </p>
                   )}
                 </label>
@@ -719,8 +704,8 @@ export const StripeSampleCheckoutView: React.FC = () => {
                           onClick={() => applyCardPreset(preset)}
                           className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left text-xs transition-colors cursor-pointer ${
                             isSelected
-                              ? 'border-[#3157E8] dark:border-[#6E8BFF] bg-white dark:bg-[#181B22] text-[#20232B] dark:text-[#F4F5F7]'
-                              : 'border-[#CBD2DE] dark:border-[#272B36] bg-white/80 dark:bg-[#181B22]/80 text-[#525C6E] dark:text-[#9CA3AF] hover:border-[#3157E8]/40'
+                              ? 'border-[#1E3A5F] dark:border-[#A8CCF5] bg-[#FAF7F2] dark:bg-[#181B22] text-[#20232B] dark:text-[#F4F5F7]'
+                              : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2]/80 dark:bg-[#181B22]/80 text-[#525C6E] dark:text-[#9CA3AF] hover:border-[#1E3A5F]/40'
                           }`}
                         >
                           <div>
@@ -735,7 +720,7 @@ export const StripeSampleCheckoutView: React.FC = () => {
                             className={`font-bold ${
                               preset.outcome === 'declined'
                                 ? 'text-[#B42318] dark:text-[#FCA5A5]'
-                                : 'text-[#3157E8] dark:text-[#8BA3FF]'
+                                : 'text-[#1E3A5F] dark:text-[#A8CCF5]'
                             }`}
                           >
                             {preset.outcome === 'declined' ? 'Declines' : 'Approves'}
@@ -777,7 +762,7 @@ export const StripeSampleCheckoutView: React.FC = () => {
                       <span className="font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
                         Sample Card Number
                       </span>
-                      <span className="font-bold text-[#3157E8] dark:text-[#8BA3FF]">
+                      <span className="font-bold text-[#1E3A5F] dark:text-[#A8CCF5]">
                         {detectedBrand === 'Card'
                           ? 'Visa / Mastercard / Amex'
                           : `${detectedBrand} detected`}
@@ -897,7 +882,7 @@ export const StripeSampleCheckoutView: React.FC = () => {
                 disabled={submitting}
                 className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm ${
                   paymentMethod === 'mpesa'
-                    ? AP_SURFACES.btnSuccessGreen
+                    ? AP_SURFACES.btnSuccess
                     : AP_SURFACES.btnPrimary
                 }`}
               >
@@ -911,7 +896,7 @@ export const StripeSampleCheckoutView: React.FC = () => {
                     ? 'Sending M-Pesa STK Prompt...'
                     : 'Processing Sample Stripe Payment...'
                   : paymentMethod === 'mpesa'
-                    ? `Send M-Pesa STK Prompt · ${formatCurrency(selectedPlan.monthlyPriceKes)}`
+                    ? `Send M-Pesa STK Prompt · ${formatCurrency(selectedPlan.monthlyPriceKes)}/mo (Sample)`
                     : `Activate ${selectedPlan.name} · ${formatCurrency(selectedPlan.monthlyPriceKes)}/mo (Sample)`}
               </button>
 

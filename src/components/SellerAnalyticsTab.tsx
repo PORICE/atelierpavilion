@@ -4,7 +4,6 @@ import {
   BarChart3,
   Download,
   Package,
-  TrendingUp,
 } from 'lucide-react';
 import { QuoteRequest, RentalDispatch, RentalProduct, Vendor } from '../types/rental';
 import { AP_SURFACES } from '../utils/designTokens';
@@ -21,7 +20,7 @@ interface SellerAnalyticsTabProps {
   onExportToast: (message: string) => void;
 }
 
-interface MonthlyPoint {
+export interface MonthlyPoint {
   id: string;
   label: string;
   revenue: number;
@@ -29,18 +28,191 @@ interface MonthlyPoint {
   isCurrent?: boolean;
 }
 
+export interface TopItemPoint {
+  id: string;
+  name: string;
+  category: string;
+  bookedUnits: number;
+  stockQty: number;
+  utilizationPct: number;
+  revenueKes: number;
+}
+
+export interface FunnelPoint {
+  label: string;
+  count: number;
+  valueKes: number;
+  ratePct: number;
+}
+
+/** Six calendar months of confirmed revenue from real quote and manual dispatch records. */
+export function buildMonthlyTrend(
+  quotes: QuoteRequest[],
+  dispatches: RentalDispatch[]
+): MonthlyPoint[] {
+  const now = new Date();
+  const months: { key: string; label: string }[] = [];
+  for (let offset = 5; offset >= 0; offset -= 1) {
+    const date = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    months.push({
+      key,
+      label: date.toLocaleString('en-KE', { month: 'short' }),
+    });
+  }
+
+  const buckets = new Map(
+    months.map((month) => [month.key, { revenue: 0, bookings: 0 }])
+  );
+
+  for (const quote of quotes) {
+    if (quote.status !== 'accepted') continue;
+    const bucket = buckets.get(quote.updatedAt.slice(0, 7));
+    if (!bucket) continue;
+    bucket.revenue += calculateSellerQuoteTotals(quote.lineItems, quote.sellerQuote).finalTotal;
+    bucket.bookings += 1;
+  }
+
+  for (const dispatch of dispatches) {
+    if (dispatch.source !== 'manual') continue;
+    const bucket = buckets.get(dispatch.createdAt.slice(0, 7));
+    if (!bucket) continue;
+    bucket.revenue += dispatch.quoteValueKes;
+    bucket.bookings += 1;
+  }
+
+  return months.map((month, index) => ({
+    id: `month-${month.key}`,
+    label: month.label,
+    revenue: buckets.get(month.key)?.revenue ?? 0,
+    bookings: buckets.get(month.key)?.bookings ?? 0,
+    isCurrent: index === months.length - 1,
+  }));
+}
+
+/** Quote-to-booking funnel derived entirely from the current vendor's records. */
+export function buildFunnel(quotes: QuoteRequest[]): FunnelPoint[] {
+  let receivedValue = 0;
+  let unlockedCount = 0;
+  let unlockedValue = 0;
+  let quotedSentCount = 0;
+  let quotedValue = 0;
+  let acceptedCount = 0;
+  let confirmedRevenue = 0;
+
+  for (const quote of quotes) {
+    const totals = calculateSellerQuoteTotals(quote.lineItems, quote.sellerQuote);
+    const value =
+      quote.status === 'estimate_requested' ? quote.estimateSummary.estimatedTotal : totals.finalTotal;
+    receivedValue += value;
+    if (quote.isUnlockedBySeller === true) {
+      unlockedCount += 1;
+      unlockedValue += value;
+    }
+    if (quote.status === 'quote_ready' || quote.status === 'accepted' || quote.status === 'declined') {
+      quotedSentCount += 1;
+      quotedValue += totals.finalTotal;
+    }
+    if (quote.status === 'accepted') {
+      acceptedCount += 1;
+      confirmedRevenue += totals.finalTotal;
+    }
+  }
+
+  const totalReceived = quotes.length;
+  return [
+    { label: 'RFQs Received', count: totalReceived, valueKes: receivedValue, ratePct: 100 },
+    {
+      label: 'Unlocked & Reviewed',
+      count: unlockedCount,
+      valueKes: unlockedValue,
+      ratePct: totalReceived > 0 ? Math.round((unlockedCount / totalReceived) * 100) : 0,
+    },
+    {
+      label: 'Formal Quotes Sent',
+      count: quotedSentCount,
+      valueKes: quotedValue,
+      ratePct: totalReceived > 0 ? Math.round((quotedSentCount / totalReceived) * 100) : 0,
+    },
+    {
+      label: 'Confirmed Bookings',
+      count: acceptedCount,
+      valueKes: confirmedRevenue,
+      ratePct: totalReceived > 0 ? Math.round((acceptedCount / totalReceived) * 100) : 0,
+    },
+  ];
+}
+
+/** Per-item booked units and revenue from quoted and manually dispatched records. */
+export function buildTopItemPerformance(
+  products: RentalProduct[],
+  quotes: QuoteRequest[],
+  dispatches: RentalDispatch[]
+): TopItemPoint[] {
+  const itemPerfMap = new Map<string, Omit<TopItemPoint, 'utilizationPct'>>();
+
+  for (const product of products) {
+    itemPerfMap.set(product.id, {
+      id: product.id,
+      name: product.name,
+      category: product.category,
+      bookedUnits: 0,
+      stockQty: product.stockQty,
+      revenueKes: 0,
+    });
+  }
+
+  for (const quote of quotes) {
+    if (quote.status === 'declined') continue;
+    for (const lineItem of quote.lineItems) {
+      const entry = itemPerfMap.get(lineItem.productId) ?? {
+        id: lineItem.productId,
+        name: lineItem.productName,
+        category: lineItem.category,
+        bookedUnits: 0,
+        stockQty: lineItem.quantity,
+        revenueKes: 0,
+      };
+      entry.bookedUnits += lineItem.quantity;
+      entry.revenueKes += Math.max(
+        0,
+        lineItem.quotedRate * lineItem.quantity * lineItem.days - lineItem.discountAmount
+      );
+      itemPerfMap.set(lineItem.productId, entry);
+    }
+  }
+
+  for (const dispatch of dispatches) {
+    if (dispatch.source !== 'manual') continue;
+    const totalDispatchUnits = Math.max(
+      1,
+      dispatch.items.reduce((sum, item) => sum + item.quantity, 0)
+    );
+    for (const item of dispatch.items) {
+      const entry = itemPerfMap.get(item.productId);
+      if (!entry) continue;
+      entry.bookedUnits += item.quantity;
+      entry.revenueKes += Math.round((item.quantity / totalDispatchUnits) * dispatch.quoteValueKes);
+    }
+  }
+
+  return Array.from(itemPerfMap.values())
+    .map((item) => ({
+      ...item,
+      utilizationPct:
+        item.stockQty > 0
+          ? Math.min(100, Math.round((item.bookedUnits / item.stockQty) * 100))
+          : 0,
+    }))
+    .sort((a, b) => b.revenueKes - a.revenueKes || b.bookedUnits - a.bookedUnits)
+    .slice(0, 6);
+}
+
 export function buildAnalyticsExportRows(
   activeVendor: Vendor,
   monthlyTrend: MonthlyPoint[],
-  topItems: {
-    name: string;
-    category: string;
-    bookedUnits: number;
-    stockQty: number;
-    utilizationPct: number;
-    revenueKes: number;
-  }[],
-  funnel: { label: string; count: number; valueKes: number; ratePct: number }[]
+  topItems: TopItemPoint[],
+  funnel: FunnelPoint[]
 ): unknown[][] {
   const todayIso = new Date().toISOString().slice(0, 10);
   const rows: unknown[][] = [
@@ -83,62 +255,29 @@ export const SellerAnalyticsTab: React.FC<SellerAnalyticsTabProps> = ({
   const [selectedMonthIdx, setSelectedMonthIdx] = useState<number>(5);
 
   const metrics = useMemo(() => {
-    let totalReceived = vendorQuotes.length;
-    let unlockedCount = 0;
-    let quotedSentCount = 0;
-    let acceptedCount = 0;
-    let declinedCount = 0;
+    const funnel = buildFunnel(vendorQuotes);
+    const [receivedStage, , quotedStage, acceptedStage] = funnel;
+    const totalReceived = receivedStage.count;
+    const quotedSentCount = quotedStage.count;
+    const acceptedCount = acceptedStage.count;
+    const receivedValue = receivedStage.valueKes;
+    const quotedValue = quotedStage.valueKes;
+    const confirmedRevenue = acceptedStage.valueKes;
 
-    let receivedValue = 0;
-    let unlockedValue = 0;
-    let quotedValue = 0;
-    let confirmedRevenue = 0;
-
-    for (const q of vendorQuotes) {
-      const totals = calculateSellerQuoteTotals(q.lineItems, q.sellerQuote);
-      const qVal =
-        q.status === 'estimate_requested'
-          ? q.estimateSummary.estimatedTotal
-          : totals.finalTotal;
-
-      receivedValue += qVal;
-
-      if (q.isUnlockedBySeller !== false) {
-        unlockedCount += 1;
-        unlockedValue += qVal;
-      }
-
-      if (q.status === 'quote_ready' || q.status === 'accepted' || q.status === 'declined') {
-        quotedSentCount += 1;
-        quotedValue += totals.finalTotal;
-      }
-
-      if (q.status === 'accepted') {
-        acceptedCount += 1;
-        confirmedRevenue += totals.finalTotal;
-      } else if (q.status === 'declined') {
-        declinedCount += 1;
-      }
-    }
+    const declinedCount = vendorQuotes.filter((quote) => quote.status === 'declined').length;
+    const unlockedCount = vendorQuotes.filter(
+      (quote) => quote.isUnlockedBySeller === true
+    ).length;
 
     const manualDispatchRevenue = vendorDispatches
-      .filter((d) => d.source === 'manual')
-      .reduce((sum, d) => sum + d.quoteValueKes, 0);
+      .filter((dispatch) => dispatch.source === 'manual')
+      .reduce((sum, dispatch) => sum + dispatch.quoteValueKes, 0);
 
     const completedEventsCount =
-      acceptedCount + vendorDispatches.filter((d) => d.source === 'manual').length;
+      acceptedCount + vendorDispatches.filter((dispatch) => dispatch.source === 'manual').length;
 
-    const currentMonthRevenue = Math.max(
-      confirmedRevenue + manualDispatchRevenue,
-      completedEventsCount * 18000
-    );
-
-    const winRate =
-      quotedSentCount > 0
-        ? Math.round((acceptedCount / quotedSentCount) * 100)
-        : totalReceived > 0
-          ? 0
-          : 64;
+    const currentMonthRevenue = confirmedRevenue + manualDispatchRevenue;
+    const winRate = quotedSentCount > 0 ? Math.round((acceptedCount / quotedSentCount) * 100) : 0;
 
     const avgDealValue =
       acceptedCount > 0
@@ -147,12 +286,13 @@ export const SellerAnalyticsTab: React.FC<SellerAnalyticsTabProps> = ({
           ? Math.round(quotedValue / quotedSentCount)
           : 0;
 
-    const activeProducts = vendorProducts.filter((p) => p.isActive);
-    const totalShelfUnits = activeProducts.reduce((s, p) => s + p.stockQty, 0);
+    const activeProducts = vendorProducts.filter((product) => product.isActive);
+    const totalShelfUnits = activeProducts.reduce((sum, product) => sum + product.stockQty, 0);
     const deployedUnits = vendorDispatches
-      .filter((d) => d.status !== 'returned')
+      .filter((dispatch) => dispatch.status !== 'returned')
       .reduce(
-        (sum, d) => sum + d.items.reduce((iSum, item) => iSum + item.quantity, 0),
+        (sum, dispatch) =>
+          sum + dispatch.items.reduce((itemSum, item) => itemSum + item.quantity, 0),
         0
       );
     const utilizationPct =
@@ -160,121 +300,9 @@ export const SellerAnalyticsTab: React.FC<SellerAnalyticsTabProps> = ({
         ? Math.min(100, Math.round((deployedUnits / totalShelfUnits) * 100))
         : 0;
 
-    // Derive a clean 6-month trend anchored smoothly to live shop volume
-    const baseScale = Math.max(currentMonthRevenue, 180000);
-    const factors = [0.64, 0.72, 0.69, 0.81, 0.885, 1.0];
-    const monthNames = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const monthlyTrend: MonthlyPoint[] = monthNames.map((label, idx) => ({
-      id: `month-${label}`,
-      label,
-      revenue: Math.round(baseScale * factors[idx]),
-      bookings: Math.max(
-        1,
-        Math.round(
-          (acceptedCount + vendorDispatches.length || 3) * (0.55 + idx * 0.1)
-        )
-      ),
-      isCurrent: idx === monthNames.length - 1,
-    }));
-
-    const funnel = [
-      {
-        label: 'RFQs Received',
-        count: totalReceived,
-        valueKes: receivedValue,
-        ratePct: 100,
-      },
-      {
-        label: 'Unlocked & Reviewed',
-        count: unlockedCount,
-        valueKes: unlockedValue,
-        ratePct: totalReceived > 0 ? Math.round((unlockedCount / totalReceived) * 100) : 0,
-      },
-      {
-        label: 'Formal Quotes Sent',
-        count: quotedSentCount,
-        valueKes: quotedValue,
-        ratePct: totalReceived > 0 ? Math.round((quotedSentCount / totalReceived) * 100) : 0,
-      },
-      {
-        label: 'Confirmed Bookings',
-        count: acceptedCount,
-        valueKes: confirmedRevenue,
-        ratePct: totalReceived > 0 ? Math.round((acceptedCount / totalReceived) * 100) : 0,
-      },
-    ];
-
-    // Top rental items performance
-    const itemPerfMap = new Map<
-      string,
-      {
-        id: string;
-        name: string;
-        category: string;
-        bookedUnits: number;
-        stockQty: number;
-        revenueKes: number;
-      }
-    >();
-
-    for (const p of vendorProducts) {
-      itemPerfMap.set(p.id, {
-        id: p.id,
-        name: p.name,
-        category: p.category,
-        bookedUnits: 0,
-        stockQty: p.stockQty,
-        revenueKes: 0,
-      });
-    }
-
-    for (const q of vendorQuotes) {
-      if (q.status === 'declined') continue;
-      for (const li of q.lineItems) {
-        const entry = itemPerfMap.get(li.productId) ?? {
-          id: li.productId,
-          name: li.productName,
-          category: li.category,
-          bookedUnits: 0,
-          stockQty: li.quantity,
-          revenueKes: 0,
-        };
-        const gross = Math.max(0, li.quotedRate * li.quantity * li.days - li.discountAmount);
-        entry.bookedUnits += li.quantity;
-        entry.revenueKes += gross;
-        itemPerfMap.set(li.productId, entry);
-      }
-    }
-
-    for (const d of vendorDispatches) {
-      if (d.source !== 'manual') continue;
-      const totalDispatchUnits = Math.max(
-        1,
-        d.items.reduce((sum, item) => sum + item.quantity, 0)
-      );
-      for (const item of d.items) {
-        const entry = itemPerfMap.get(item.productId);
-        if (entry) {
-          entry.bookedUnits += item.quantity;
-          entry.revenueKes += Math.round(
-            (item.quantity / totalDispatchUnits) * d.quoteValueKes
-          );
-        }
-      }
-    }
-
-    const topItems = Array.from(itemPerfMap.values())
-      .map((item) => ({
-        ...item,
-        utilizationPct:
-          item.stockQty > 0
-            ? Math.min(100, Math.round((item.bookedUnits / item.stockQty) * 100))
-            : 0,
-      }))
-      .sort((a, b) => b.revenueKes - a.revenueKes || b.bookedUnits - a.bookedUnits)
-      .slice(0, 6);
-
-    const maxMonthRevenue = Math.max(1, ...monthlyTrend.map((m) => m.revenue));
+    const monthlyTrend = buildMonthlyTrend(vendorQuotes, vendorDispatches);
+    const topItems = buildTopItemPerformance(vendorProducts, vendorQuotes, vendorDispatches);
+    const maxMonthRevenue = Math.max(1, ...monthlyTrend.map((month) => month.revenue));
 
     return {
       confirmedRevenue,
@@ -285,6 +313,7 @@ export const SellerAnalyticsTab: React.FC<SellerAnalyticsTabProps> = ({
       acceptedCount,
       declinedCount,
       quotedSentCount,
+      unlockedCount,
       avgDealValue,
       utilizationPct,
       deployedUnits,
@@ -321,9 +350,11 @@ export const SellerAnalyticsTab: React.FC<SellerAnalyticsTabProps> = ({
           <p className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
             {formatCurrency(metrics.confirmedRevenue + metrics.manualDispatchRevenue)}
           </p>
-          <p className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#0D6E47] dark:text-[#6EE7B7]">
-            <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>+13% from last month</span>
+          <p className="mt-2 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
+            {metrics.monthlyTrend[metrics.monthlyTrend.length - 1]?.label} confirmed bookings:{' '}
+            <span className="font-mono tabular-nums">
+              {metrics.monthlyTrend[metrics.monthlyTrend.length - 1]?.bookings ?? 0}
+            </span>
           </p>
         </div>
 
@@ -380,7 +411,7 @@ export const SellerAnalyticsTab: React.FC<SellerAnalyticsTabProps> = ({
               </p>
             </div>
             <div className="text-right">
-              <p className="font-mono text-base font-bold text-[#3157E8] dark:text-[#8BA3FF] tabular-nums">
+              <p className="font-mono text-base font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
                 {formatCurrency(activeMonth.revenue)}
               </p>
               <p className="text-[11px] text-[#525C6E] dark:text-[#9CA3AF] tabular-nums">
@@ -417,8 +448,8 @@ export const SellerAnalyticsTab: React.FC<SellerAnalyticsTabProps> = ({
                       style={{ height: `${heightPct}%` }}
                       className={`w-full max-w-[42px] rounded-t-xl transition-all duration-200 ${
                         isSelected
-                          ? 'bg-[#3157E8] shadow-[0_4px_14px_rgba(49,87,232,0.3)]'
-                          : 'bg-[#3157E8]/22 dark:bg-[#3157E8]/30 group-hover:bg-[#3157E8]/60'
+                          ? 'bg-[#1E3A5F]'
+                          : 'bg-[#1E3A5F]/22 dark:bg-[#1E3A5F]/30 group-hover:bg-[#1E3A5F]/60'
                       }`}
                     />
                   </div>
@@ -451,7 +482,7 @@ export const SellerAnalyticsTab: React.FC<SellerAnalyticsTabProps> = ({
             <button
               type="button"
               onClick={onOpenRfqs}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#3157E8] dark:text-[#8BA3FF] hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] hover:underline cursor-pointer"
             >
               <span>RFQs</span>
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -463,8 +494,8 @@ export const SellerAnalyticsTab: React.FC<SellerAnalyticsTabProps> = ({
               const barColors = [
                 'bg-[#525C6E]',
                 'bg-[#FFC247]',
-                'bg-[#3157E8]',
-                'bg-[#16A36A]',
+                'bg-[#1E3A5F]',
+                'bg-[#1E3A5F]',
               ];
               return (
                 <div key={stage.label} className="space-y-1.5">
@@ -478,7 +509,7 @@ export const SellerAnalyticsTab: React.FC<SellerAnalyticsTabProps> = ({
                   </div>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F3F0EA] dark:bg-[#111318]">
                     <div
-                      className={`h-full rounded-full transition-all duration-300 ${barColors[i] ?? 'bg-[#3157E8]'}`}
+                      className={`h-full rounded-full transition-all duration-300 ${barColors[i] ?? 'bg-[#1E3A5F]'}`}
                       style={{ width: `${Math.max(stage.count > 0 ? 6 : 0, stage.ratePct)}%` }}
                     />
                   </div>
@@ -493,7 +524,7 @@ export const SellerAnalyticsTab: React.FC<SellerAnalyticsTabProps> = ({
       <div className={`overflow-hidden ${AP_SURFACES.card}`}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-5 py-3.5">
           <div className="flex items-center gap-2">
-            <BarChart3 className="h-4 w-4 text-[#3157E8] dark:text-[#8BA3FF]" aria-hidden="true" />
+            <BarChart3 className="h-4 w-4 text-[#1E3A5F] dark:text-[#A8CCF5]" aria-hidden="true" />
             <h2 className="text-xs font-bold tracking-wide text-[#20232B] dark:text-[#F4F5F7]">
               Top Rental Items by Revenue & Demand
             </h2>
@@ -502,7 +533,7 @@ export const SellerAnalyticsTab: React.FC<SellerAnalyticsTabProps> = ({
             <button
               type="button"
               onClick={onOpenInventory}
-              className="text-xs font-semibold text-[#3157E8] dark:text-[#8BA3FF] hover:underline cursor-pointer"
+              className="text-xs font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] hover:underline cursor-pointer"
             >
               Manage Inventory →
             </button>
@@ -555,7 +586,7 @@ export const SellerAnalyticsTab: React.FC<SellerAnalyticsTabProps> = ({
                     <td className="py-3 px-3 text-right font-mono tabular-nums text-[#20232B] dark:text-[#F4F5F7]">
                       {item.bookedUnits.toLocaleString('en-KE')} / {item.stockQty.toLocaleString('en-KE')}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums font-semibold text-[#3157E8] dark:text-[#8BA3FF]">
+                    <td className="py-3 px-3 text-right font-mono tabular-nums font-semibold text-[#1E3A5F] dark:text-[#A8CCF5]">
                       {item.utilizationPct}%
                     </td>
                     <td className="py-3 px-5 text-right font-mono font-bold tabular-nums text-[#20232B] dark:text-[#F4F5F7]">

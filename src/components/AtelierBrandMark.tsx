@@ -27,7 +27,7 @@ export const AtelierBrandMark: React.FC<AtelierBrandMarkProps> = ({
     {/* Cobalt Blue Outer Pavilion Arch */}
     <path
       d="M4 34V23C4 14.7157 10.7157 8 19 8H21C29.2843 8 36 14.7157 36 23V34H29.5V23C29.5 18.0294 25.4706 14 20.5 14H19.5C14.5294 14 10.5 18.0294 10.5 23V34H4Z"
-      fill="#3157E8"
+      fill="#1E3A5F"
       fillOpacity="0.92"
     />
     {/* Bright Central Threshold Overlap */}

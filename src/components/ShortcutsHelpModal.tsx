@@ -34,7 +34,7 @@ export const ShortcutsHelpModal: React.FC<ShortcutsHelpModalProps> = ({
 
   return (
     <div
-      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#20232B]/55 backdrop-blur-[2px] p-4"
+      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#20232B]/55 p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -45,11 +45,11 @@ export const ShortcutsHelpModal: React.FC<ShortcutsHelpModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="shortcuts-title"
-        className="w-full max-w-md rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] p-6 shadow-2xl"
+        className="w-full max-w-md rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] p-6 shadow-2xl"
       >
         <div className="flex items-center justify-between gap-4 border-b border-[#CBD2DE] dark:border-[#272B36] pb-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#3157E8]/10 dark:bg-[#3157E8]/20 text-[#3157E8] dark:text-[#8BA3FF]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1E3A5F]/10 dark:bg-[#1E3A5F]/20 text-[#1E3A5F] dark:text-[#A8CCF5]">
               <Keyboard className="h-4 w-4" aria-hidden="true" />
             </div>
             <h2
@@ -78,7 +78,7 @@ export const ShortcutsHelpModal: React.FC<ShortcutsHelpModalProps> = ({
                 {shortcut.action}
               </dt>
               <dd className="shrink-0">
-                <kbd className="rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-2 py-1 font-mono text-[11px] font-medium text-[#3157E8] dark:text-[#8BA3FF]">
+                <kbd className="rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-2 py-1 font-mono text-[11px] font-medium text-[#1E3A5F] dark:text-[#A8CCF5]">
                   {shortcut.keys}
                 </kbd>
               </dd>

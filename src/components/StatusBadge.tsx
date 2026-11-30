@@ -112,25 +112,25 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
 
   const toneClasses: Record<typeof tone, string> = {
     success:
-      'bg-[#16A36A]/12 text-[#0D6E47] border-[#16A36A]/30 dark:bg-[#16A36A]/20 dark:text-[#6EE7B7] dark:border-[#16A36A]/40',
+      'bg-[#1E3A5F]/12 text-[#162D4A] border-[#1E3A5F]/30 dark:bg-[#1E3A5F]/20 dark:text-[#A8CCF5] dark:border-[#1E3A5F]/40',
     warning:
       'bg-[#FFC247]/22 text-[#7A5100] border-[#FFC247]/55 dark:bg-[#FFC247]/20 dark:text-[#FFD67A] dark:border-[#FFC247]/45',
     danger:
       'bg-[#F05252]/12 text-[#B42318] border-[#F05252]/35 dark:bg-[#F05252]/20 dark:text-[#FCA5A5] dark:border-[#F05252]/40',
     info:
-      'bg-[#3157E8]/10 text-[#2545C7] border-[#3157E8]/25 dark:bg-[#3157E8]/20 dark:text-[#9DB2FF] dark:border-[#3157E8]/40',
+      'bg-[#1E3A5F]/10 text-[#162D4A] border-[#1E3A5F]/25 dark:bg-[#1E3A5F]/20 dark:text-[#A8CCF5] dark:border-[#1E3A5F]/40',
     category:
-      'bg-[#8055D9]/12 text-[#5E35B1] border-[#8055D9]/30 dark:bg-[#8055D9]/22 dark:text-[#C5ADFF] dark:border-[#8055D9]/40',
+      'bg-[#1E3A5F]/12 text-[#162D4A] border-[#1E3A5F]/30 dark:bg-[#1E3A5F]/22 dark:text-[#A8CCF5] dark:border-[#1E3A5F]/40',
     neutral:
       'bg-[#CBD2DE] text-[#20232B] border-[#DDE1EA] dark:bg-[#272B36] dark:text-[#F4F5F7] dark:border-[#363B49]',
   };
 
   const iconClasses: Record<typeof tone, string> = {
-    success: 'text-[#16A36A] dark:text-[#6EE7B7]',
+    success: 'text-[#1E3A5F] dark:text-[#A8CCF5]',
     warning: 'text-[#B27400] dark:text-[#FFC247]',
     danger: 'text-[#F05252] dark:text-[#FCA5A5]',
-    info: 'text-[#3157E8] dark:text-[#9DB2FF]',
-    category: 'text-[#8055D9] dark:text-[#C5ADFF]',
+    info: 'text-[#1E3A5F] dark:text-[#A8CCF5]',
+    category: 'text-[#1E3A5F] dark:text-[#A8CCF5]',
     neutral: 'text-[#525C6E] dark:text-[#9CA3AF]',
   };
 

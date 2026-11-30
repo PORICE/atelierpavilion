@@ -187,6 +187,16 @@ export const QuoteBagView: React.FC = () => {
     if (!eventContext.renterEmail.trim()) errs.renterEmail = 'Email is required.';
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(eventContext.renterEmail.trim()))
       errs.renterEmail = 'Enter a valid email address.';
+    if (eventContext.renterPhone.replace(/\D/g, '').length < 9)
+      errs.renterPhone = 'Enter a valid phone number.';
+    if (
+      !(Number(eventContext.estimatedBudgetKes) > 0) &&
+      !(Number(eventContext.budgetMinKes) > 0 && Number(eventContext.budgetMaxKes) > 0)
+    )
+      errs.estimatedBudgetKes = 'Enter an estimated budget or a budget range.';
+    if (eventContext.notes.trim().length < 12)
+      errs.notes = 'Add a brief event description (at least 12 characters).';
+    if (!eventContext.startDate) errs.startDate = 'Load-in date is required.';
     if (datesInvalid) errs.endDate = 'Pickup date must be on or after load-in date.';
     setFieldErrors(errs);
     if (Object.keys(errs).length > 0) return;
@@ -204,7 +214,7 @@ export const QuoteBagView: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveView('catalog')}
-            className="inline-flex items-center gap-1.5 font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:text-[#3157E8] dark:hover:text-[#8BA3FF] cursor-pointer"
+            className="inline-flex items-center gap-1.5 font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             Back to Marketplace
@@ -216,7 +226,7 @@ export const QuoteBagView: React.FC = () => {
         </div>
 
         <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tabular-nums text-[#20232B] dark:text-[#F4F5F7]">
-          <Calendar className="h-3.5 w-3.5 text-[#3157E8] dark:text-[#8BA3FF]" aria-hidden="true" />
+          <Calendar className="h-3.5 w-3.5 text-[#1E3A5F] dark:text-[#A8CCF5]" aria-hidden="true" />
           {formatDateShort(eventContext.startDate)} – {formatDateShort(eventContext.endDate)} ·{' '}
           {rentalDays} {rentalDays === 1 ? 'day' : 'days'}
         </span>
@@ -225,12 +235,12 @@ export const QuoteBagView: React.FC = () => {
       {/* Page Heading */}
       <div className="mt-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#3157E8] dark:text-[#8BA3FF]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#1E3A5F] dark:text-[#A8CCF5]">
             Quotation Request Builder
           </p>
           <div className="mt-2 flex items-center gap-2.5">
             <div className="h-2 w-24 overflow-hidden rounded-full bg-[#CBD2DE] dark:bg-[#272B36]">
-              <div className="h-full w-1/2 rounded-full bg-[#3157E8]" />
+              <div className="h-full w-1/2 rounded-full bg-[#1E3A5F]" />
             </div>
             <span className="text-[11px] font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
               Step 1 of 2 · Review &amp; Dispatch
@@ -315,7 +325,7 @@ export const QuoteBagView: React.FC = () => {
                 className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                   mismatchedDurationCount > 0 || stockOrMinIssuesCount > 0
                     ? 'bg-[#FFC247]/22 text-[#7A5100] dark:text-[#FFD67A]'
-                    : 'bg-[#16A36A]/12 text-[#0D6E47] dark:text-[#6EE7B7]'
+                    : 'bg-[#1E3A5F]/12 text-[#162D4A] dark:text-[#A8CCF5]'
                 }`}
               >
                 {mismatchedDurationCount > 0 || stockOrMinIssuesCount > 0 ? (
@@ -370,7 +380,7 @@ export const QuoteBagView: React.FC = () => {
                     onClick={() => applyDurationToAll(opt.id)}
                     className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
                       opt.id === recommendedDuration
-                        ? 'bg-white dark:bg-[#181B22] text-[#3157E8] dark:text-[#8BA3FF] shadow-xs'
+                        ? 'bg-[#FAF7F2] dark:bg-[#181B22] text-[#1E3A5F] dark:text-[#A8CCF5]'
                         : 'text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#20232B] dark:hover:text-[#F4F5F7]'
                     }`}
                   >
@@ -398,10 +408,10 @@ export const QuoteBagView: React.FC = () => {
                             src={vendor.logoDataUrl}
                             alt={`${vendor.name} logo`}
                             referrerPolicy="no-referrer"
-                            className="h-10 w-10 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] object-contain p-1 shrink-0"
+                            className="h-10 w-10 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] object-contain p-1 shrink-0"
                           />
                         ) : (
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#3157E8]/20 bg-[#3157E8]/10 text-[#3157E8] dark:text-[#8BA3FF]">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#1E3A5F]/20 bg-[#1E3A5F]/10 text-[#1E3A5F] dark:text-[#A8CCF5]">
                             <Building2 className="h-4 w-4" aria-hidden="true" />
                           </div>
                         )}
@@ -409,7 +419,7 @@ export const QuoteBagView: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => openVendorProfile(vendor.id)}
-                            className="truncate text-left text-base font-bold text-[#20232B] dark:text-[#F4F5F7] hover:text-[#3157E8] dark:hover:text-[#8BA3FF] cursor-pointer"
+                            className="truncate text-left text-base font-bold text-[#20232B] dark:text-[#F4F5F7] hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] cursor-pointer"
                           >
                             {vendor.name}
                           </button>
@@ -423,7 +433,7 @@ export const QuoteBagView: React.FC = () => {
                         <p className="text-[11px] font-medium text-[#525C6E] dark:text-[#9CA3AF]">
                           Equipment Subtotal
                         </p>
-                        <p className="font-mono text-sm font-bold text-[#3157E8] dark:text-[#8BA3FF] tabular-nums">
+                        <p className="font-mono text-sm font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
                           {formatCurrency(estimate.itemsSubtotal)}
                         </p>
                       </div>
@@ -462,7 +472,7 @@ export const QuoteBagView: React.FC = () => {
                                     <button
                                       type="button"
                                       onClick={() => openProductPage(product.id)}
-                                      className="text-left text-sm font-bold text-[#20232B] dark:text-[#F4F5F7] hover:text-[#3157E8] dark:hover:text-[#8BA3FF] cursor-pointer"
+                                      className="text-left text-sm font-bold text-[#20232B] dark:text-[#F4F5F7] hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] cursor-pointer"
                                     >
                                       {product.name}
                                     </button>
@@ -471,7 +481,7 @@ export const QuoteBagView: React.FC = () => {
                                       {quantity}
                                     </p>
                                   </div>
-                                  <p className="font-mono text-sm font-bold text-[#3157E8] dark:text-[#8BA3FF] tabular-nums shrink-0">
+                                  <p className="font-mono text-sm font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums shrink-0">
                                     {formatCurrency(lineEst)}
                                   </p>
                                 </div>
@@ -482,7 +492,7 @@ export const QuoteBagView: React.FC = () => {
                                     className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 font-semibold ${
                                       exceedsStock
                                         ? 'border border-[#FFC247]/55 bg-[#FFC247]/22 text-[#7A5100] dark:text-[#FFD67A]'
-                                        : 'bg-[#16A36A]/12 text-[#0D6E47] dark:text-[#6EE7B7]'
+                                        : 'bg-[#1E3A5F]/12 text-[#162D4A] dark:text-[#A8CCF5]'
                                     }`}
                                   >
                                     {exceedsStock ? (
@@ -511,7 +521,7 @@ export const QuoteBagView: React.FC = () => {
                                       onClick={() =>
                                         updateBagDuration(product.id, recommendedDuration)
                                       }
-                                      className="rounded-lg border border-[#3157E8]/30 bg-[#3157E8]/10 px-2 py-0.5 font-semibold text-[#2545C7] dark:text-[#9DB2FF] hover:bg-[#3157E8]/18 cursor-pointer"
+                                      className="rounded-lg border border-[#1E3A5F]/30 bg-[#1E3A5F]/10 px-2 py-0.5 font-semibold text-[#162D4A] dark:text-[#A8CCF5] hover:bg-[#1E3A5F]/18 cursor-pointer"
                                     >
                                       Switch to {recommendedDurationMeta.label}
                                     </button>
@@ -523,7 +533,7 @@ export const QuoteBagView: React.FC = () => {
                                       onClick={() =>
                                         updateBagQuantity(product.id, available)
                                       }
-                                      className="rounded-lg border border-[#FFC247] bg-white dark:bg-[#181B22] px-2 py-0.5 font-bold text-[#7A5100] dark:text-[#FFD67A] hover:bg-[#FFC247]/15 cursor-pointer"
+                                      className="rounded-lg border border-[#FFC247] bg-[#FAF7F2] dark:bg-[#181B22] px-2 py-0.5 font-bold text-[#7A5100] dark:text-[#FFD67A] hover:bg-[#FFC247]/15 cursor-pointer"
                                     >
                                       Cap to {available}
                                     </button>
@@ -535,7 +545,7 @@ export const QuoteBagView: React.FC = () => {
                                       onClick={() =>
                                         updateBagQuantity(product.id, minOrder)
                                       }
-                                      className="rounded-lg border border-[#F05252]/40 bg-white dark:bg-[#181B22] px-2 py-0.5 font-bold text-[#B42318] dark:text-[#FCA5A5] hover:bg-[#F05252]/10 cursor-pointer"
+                                      className="rounded-lg border border-[#F05252]/40 bg-[#FAF7F2] dark:bg-[#181B22] px-2 py-0.5 font-bold text-[#B42318] dark:text-[#FCA5A5] hover:bg-[#F05252]/10 cursor-pointer"
                                     >
                                       Set min ({minOrder})
                                     </button>
@@ -544,7 +554,7 @@ export const QuoteBagView: React.FC = () => {
 
                                 {exceedsStock && (
                                   <p className="mt-1.5 text-[11px] font-medium text-[#7A5100] dark:text-[#FFD67A]">
-                                    Exceeds supplier stock for these dates—seller will confirm sub-rental availability or you can cap to {available}.
+                                    Exceeds supplier stock for these dates. Seller will confirm sub-rental availability, or you can cap to {available}.
                                   </p>
                                 )}
 
@@ -557,7 +567,7 @@ export const QuoteBagView: React.FC = () => {
                                         onClick={() =>
                                           updateBagQuantity(product.id, quantity - 1)
                                         }
-                                        className="flex h-9 w-9 items-center justify-center rounded-l-xl text-[#20232B] dark:text-[#F4F5F7] hover:bg-[#CBD2DE] dark:hover:bg-[#272B36] cursor-pointer"
+                                        className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-l-xl text-[#20232B] dark:text-[#F4F5F7] hover:bg-[#CBD2DE] dark:hover:bg-[#272B36] cursor-pointer"
                                       >
                                         <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                                       </button>
@@ -601,9 +611,9 @@ export const QuoteBagView: React.FC = () => {
                                             onClick={() =>
                                               updateBagDuration(product.id, opt.id)
                                             }
-                                            className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                                            className={`min-h-[44px] rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                                               active
-                                                ? 'bg-white dark:bg-[#181B22] text-[#3157E8] dark:text-[#8BA3FF] shadow-xs'
+                                                ? 'bg-[#FAF7F2] dark:bg-[#181B22] text-[#1E3A5F] dark:text-[#A8CCF5]'
                                                 : 'text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#20232B] dark:hover:text-[#F4F5F7]'
                                             }`}
                                           >
@@ -638,7 +648,7 @@ export const QuoteBagView: React.FC = () => {
             {/* Right Column: Baseline Estimate + Event & Contact Form */}
             <div className="space-y-6 lg:col-span-5">
               <section className={`${AP_SURFACES.card} p-6`}>
-                <h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#3157E8] dark:text-[#8BA3FF]">
+                <h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#1E3A5F] dark:text-[#A8CCF5]">
                   Instant Baseline Estimate
                 </h2>
 
@@ -683,7 +693,7 @@ export const QuoteBagView: React.FC = () => {
                   </div>
                   <div className="flex justify-between border-t border-[#CBD2DE] dark:border-[#272B36] pt-3 text-base font-bold text-[#20232B] dark:text-[#F4F5F7]">
                     <dt>Estimated Total</dt>
-                    <dd className="font-mono text-[#3157E8] dark:text-[#8BA3FF] tabular-nums">
+                    <dd className="font-mono text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
                       {formatCurrency(combinedEstimate.total)}
                     </dd>
                   </div>
@@ -711,6 +721,10 @@ export const QuoteBagView: React.FC = () => {
                     venueAddress: 'Venue address',
                     renterName: 'Planner name',
                     renterEmail: 'Email',
+                    renterPhone: 'Phone',
+                    estimatedBudgetKes: 'Estimated budget',
+                    notes: 'Event description',
+                    startDate: 'Load-in date',
                     endDate: 'Pickup date',
                   }}
                 />
@@ -767,12 +781,24 @@ export const QuoteBagView: React.FC = () => {
                     <input
                       id="quote-startDate"
                       type="date"
+                      aria-invalid={!!fieldErrors.startDate}
+                      aria-describedby={
+                        fieldErrors.startDate ? 'quote-err-startDate' : undefined
+                      }
                       value={eventContext.startDate}
                       onChange={(e) =>
                         updateEventContext({ startDate: e.target.value })
                       }
                       className={`mt-1 w-full px-3 py-2 font-mono text-xs tabular-nums ${AP_SURFACES.input}`}
                     />
+                    {fieldErrors.startDate && (
+                      <p
+                        id="quote-err-startDate"
+                        className="mt-1 text-[11px] font-medium text-[#B42318] dark:text-[#FCA5A5]"
+                      >
+                        {fieldErrors.startDate}
+                      </p>
+                    )}
                   </label>
                   <label className="block">
                     <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
@@ -876,14 +902,27 @@ export const QuoteBagView: React.FC = () => {
                       Phone
                     </span>
                     <input
+                      id="quote-renterPhone"
                       type="tel"
                       autoComplete="tel"
+                      aria-invalid={!!fieldErrors.renterPhone}
+                      aria-describedby={
+                        fieldErrors.renterPhone ? 'quote-err-renterPhone' : undefined
+                      }
                       value={eventContext.renterPhone}
                       onChange={(e) =>
                         updateEventContext({ renterPhone: e.target.value })
                       }
                       className={`mt-1 w-full px-3 py-2 text-sm ${AP_SURFACES.input}`}
                     />
+                    {fieldErrors.renterPhone && (
+                      <p
+                        id="quote-err-renterPhone"
+                        className="mt-1 text-[11px] font-medium text-[#B42318] dark:text-[#FCA5A5]"
+                      >
+                        {fieldErrors.renterPhone}
+                      </p>
+                    )}
                   </label>
                 </div>
 
@@ -916,11 +955,85 @@ export const QuoteBagView: React.FC = () => {
                   )}
                 </label>
 
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <label className="block">
+                    <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
+                      Estimated Budget (KES)
+                    </span>
+                    <input
+                      id="quote-estimatedBudgetKes"
+                      type="number"
+                      min={0}
+                      inputMode="numeric"
+                      aria-invalid={!!fieldErrors.estimatedBudgetKes}
+                      aria-describedby={
+                        fieldErrors.estimatedBudgetKes
+                          ? 'quote-err-estimatedBudgetKes'
+                          : undefined
+                      }
+                      value={eventContext.estimatedBudgetKes ?? ''}
+                      onChange={(e) =>
+                        updateEventContext({
+                          estimatedBudgetKes: Number(e.target.value) || undefined,
+                        })
+                      }
+                      className={`mt-1 w-full px-3 py-2 font-mono text-xs tabular-nums ${AP_SURFACES.input}`}
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
+                      Budget Range From
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      inputMode="numeric"
+                      value={eventContext.budgetMinKes ?? ''}
+                      onChange={(e) =>
+                        updateEventContext({
+                          budgetMinKes: Number(e.target.value) || undefined,
+                        })
+                      }
+                      className={`mt-1 w-full px-3 py-2 font-mono text-xs tabular-nums ${AP_SURFACES.input}`}
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
+                      Budget Range To
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      inputMode="numeric"
+                      value={eventContext.budgetMaxKes ?? ''}
+                      onChange={(e) =>
+                        updateEventContext({
+                          budgetMaxKes: Number(e.target.value) || undefined,
+                        })
+                      }
+                      className={`mt-1 w-full px-3 py-2 font-mono text-xs tabular-nums ${AP_SURFACES.input}`}
+                    />
+                  </label>
+                </div>
+                {fieldErrors.estimatedBudgetKes && (
+                  <p
+                    id="quote-err-estimatedBudgetKes"
+                    className="text-[11px] font-medium text-[#B42318] dark:text-[#FCA5A5]"
+                  >
+                    {fieldErrors.estimatedBudgetKes}
+                  </p>
+                )}
+                <p className="text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
+                  The declared budget or the midpoint of a range is used to calculate supplier
+                  unlock fees. It is not a supplier quotation.
+                </p>
+
                 <label className="block">
                   <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
                     Site Access &amp; Setup Notes for Seller
                   </span>
                   <textarea
+                    id="quote-notes"
                     rows={2}
                     value={eventContext.notes}
                     onChange={(e) =>
@@ -928,6 +1041,14 @@ export const QuoteBagView: React.FC = () => {
                     }
                     className={`mt-1 w-full px-3 py-2 text-sm ${AP_SURFACES.input}`}
                   />
+                  {fieldErrors.notes && (
+                    <p
+                      id="quote-err-notes"
+                      className="mt-1 text-[11px] font-medium text-[#B42318] dark:text-[#FCA5A5]"
+                    >
+                      {fieldErrors.notes}
+                    </p>
+                  )}
                 </label>
 
                 <button
@@ -944,7 +1065,7 @@ export const QuoteBagView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveView('catalog')}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#3157E8] dark:hover:text-[#8BA3FF] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] cursor-pointer"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   Continue browsing

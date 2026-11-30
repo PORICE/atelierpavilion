@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   EyeOff,
   Globe,
-  Sparkles,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -78,6 +77,13 @@ const CATEGORY_DEFAULTS: Record<
     material: 'IP65 rubberized cabling · Shatterproof filament globes',
     description:
       'Warm ambient festoon and architectural accent lighting ready for canopy rigging or perimeter poles.',
+  },
+  'Entertainment & Attractions': {
+    preset: 'timber_stage',
+    dimensions: '4 m × 3 m performance zone · 2x wireless mics',
+    material: 'Portable stage deck · PA feed · LED-lit booth',
+    description:
+      'DJ, performer, inflatable, and guest activity packages delivered with setup notes and a named event contact.',
   },
 };
 
@@ -355,7 +361,7 @@ export const ProductEditorView: React.FC = () => {
           <button
             type="button"
             onClick={returnToInventory}
-            className="inline-flex items-center gap-1.5 font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:text-[#3157E8] dark:hover:text-[#8BA3FF] cursor-pointer"
+            className="inline-flex items-center gap-1.5 font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             Back to Inventory
@@ -384,7 +390,7 @@ export const ProductEditorView: React.FC = () => {
       {/* Page Heading */}
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-[#3157E8] dark:text-[#8BA3FF]">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#1E3A5F] dark:text-[#A8CCF5]">
             Inventory Composer
           </p>
           <h1 className="mt-1 text-3xl sm:text-4xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
@@ -400,7 +406,7 @@ export const ProductEditorView: React.FC = () => {
           onClick={applyCategorySpecPreset}
           className={`inline-flex items-center gap-1.5 self-start sm:self-auto rounded-xl px-3.5 py-2 text-xs ${AP_SURFACES.btnTertiary}`}
         >
-          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+          <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
           Fill typical {category} specs
         </button>
       </div>
@@ -526,14 +532,14 @@ export const ProductEditorView: React.FC = () => {
                     onClick={() => setIsActive(true)}
                     className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                       isActive && canPublishLive
-                        ? 'border-[#16A36A] bg-[#16A36A]/10 dark:bg-[#16A36A]/15'
-                        : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] hover:border-[#16A36A]/50'
+                        ? 'border-[#1E3A5F] bg-[#1E3A5F]/10 dark:bg-[#1E3A5F]/15'
+                        : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] hover:border-[#1E3A5F]/50'
                     }`}
                   >
                     <Globe
                       className={`mt-0.5 h-4 w-4 shrink-0 ${
                         isActive && canPublishLive
-                          ? 'text-[#0D6E47] dark:text-[#6EE7B7]'
+                          ? 'text-[#162D4A] dark:text-[#A8CCF5]'
                           : 'text-[#525C6E] dark:text-[#9CA3AF]'
                       }`}
                       aria-hidden="true"
@@ -555,14 +561,14 @@ export const ProductEditorView: React.FC = () => {
                     onClick={() => setIsActive(false)}
                     className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition-colors cursor-pointer ${
                       !isActive || !canPublishLive
-                        ? 'border-[#3157E8] bg-[#3157E8]/8 dark:bg-[#3157E8]/15'
-                        : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] hover:border-[#3157E8]/40'
+                        ? 'border-[#1E3A5F] bg-[#1E3A5F]/8 dark:bg-[#1E3A5F]/15'
+                        : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] hover:border-[#1E3A5F]/40'
                     }`}
                   >
                     <EyeOff
                       className={`mt-0.5 h-4 w-4 shrink-0 ${
                         !isActive || !canPublishLive
-                          ? 'text-[#3157E8] dark:text-[#8BA3FF]'
+                          ? 'text-[#1E3A5F] dark:text-[#A8CCF5]'
                           : 'text-[#525C6E] dark:text-[#9CA3AF]'
                       }`}
                       aria-hidden="true"
@@ -647,7 +653,7 @@ export const ProductEditorView: React.FC = () => {
                   className={`mt-1 text-[11px] font-medium ${
                     weekendOverpriced
                       ? 'text-[#7A5100] dark:text-[#FFD67A]'
-                      : 'text-[#0D6E47] dark:text-[#6EE7B7]'
+                      : 'text-[#162D4A] dark:text-[#A8CCF5]'
                   }`}
                 >
                   {weekendOverpriced
@@ -680,7 +686,7 @@ export const ProductEditorView: React.FC = () => {
                   className={`mt-1 text-[11px] font-medium ${
                     weeklyOverpriced || weeklyBelowWeekend
                       ? 'text-[#7A5100] dark:text-[#FFD67A]'
-                      : 'text-[#0D6E47] dark:text-[#6EE7B7]'
+                      : 'text-[#162D4A] dark:text-[#A8CCF5]'
                   }`}
                 >
                   {weeklyBelowWeekend
@@ -808,7 +814,7 @@ export const ProductEditorView: React.FC = () => {
                 onDrop={handlePhotoDrop}
                 className={`sm:col-span-2 rounded-xl border border-dashed p-4 transition-colors ${
                   isDraggingPhoto
-                    ? 'border-[#3157E8] bg-[#3157E8]/8'
+                    ? 'border-[#1E3A5F] bg-[#1E3A5F]/8'
                     : 'border-[#DDE1EA] dark:border-[#363B49] bg-[#F3F0EA] dark:bg-[#111318]'
                 }`}
               >
@@ -881,7 +887,7 @@ export const ProductEditorView: React.FC = () => {
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#CBD2DE] dark:border-[#272B36] pt-5">
             <p className="text-xs text-[#525C6E] dark:text-[#9CA3AF] inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-[#16A36A] dark:text-[#6EE7B7]" aria-hidden="true" />
+              <CheckCircle2 className="h-3.5 w-3.5 text-[#1E3A5F] dark:text-[#A8CCF5]" aria-hidden="true" />
               {isActive && canPublishLive
                 ? 'Will appear live in the marketplace immediately on save.'
                 : 'Will remain private as a draft in your Inventory tab.'}
@@ -920,7 +926,7 @@ export const ProductEditorView: React.FC = () => {
             <span
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
                 isActive && canPublishLive
-                  ? 'border-[#16A36A]/30 bg-[#16A36A]/12 text-[#0D6E47] dark:bg-[#16A36A]/20 dark:text-[#6EE7B7]'
+                  ? 'border-[#1E3A5F]/30 bg-[#1E3A5F]/12 text-[#162D4A] dark:bg-[#1E3A5F]/20 dark:text-[#A8CCF5]'
                   : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] text-[#525C6E] dark:text-[#9CA3AF]'
               }`}
             >
@@ -953,7 +959,7 @@ export const ProductEditorView: React.FC = () => {
                   <CategoryIcon className="h-3 w-3" aria-hidden="true" />
                   {categoryToken.shortLabel}
                 </span>
-                <span className="shrink-0 font-mono text-[11px] text-[#0D6E47] dark:text-[#6EE7B7] font-medium">
+                <span className="shrink-0 font-mono text-[11px] text-[#162D4A] dark:text-[#A8CCF5] font-medium">
                   {safeStock} in stock
                 </span>
               </div>
@@ -963,7 +969,7 @@ export const ProductEditorView: React.FC = () => {
               </h2>
               <p className="mt-1 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
                 by{' '}
-                <span className="font-semibold text-[#3157E8] dark:text-[#8BA3FF]">
+                <span className="font-semibold text-[#1E3A5F] dark:text-[#A8CCF5]">
                   {targetVendor.name}
                 </span>{' '}
                 · Min. {safeMinOrder} unit{safeMinOrder === 1 ? '' : 's'}
@@ -990,7 +996,7 @@ export const ProductEditorView: React.FC = () => {
                     onClick={() => setPreviewTier(tab.id)}
                     className={`rounded-lg px-2 py-1.5 transition-colors cursor-pointer ${
                       previewTier === tab.id
-                        ? 'bg-[#3157E8] text-white shadow-xs'
+                        ? 'bg-[#1E3A5F] text-white'
                         : 'text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#20232B] dark:hover:text-[#F4F5F7]'
                     }`}
                   >
@@ -1001,14 +1007,14 @@ export const ProductEditorView: React.FC = () => {
 
               <div className="mt-4 flex items-center justify-between border-t border-[#CBD2DE] dark:border-[#272B36] pt-4">
                 <div>
-                  <span className="font-mono text-base font-bold text-[#3157E8] dark:text-[#8BA3FF] tabular-nums">
+                  <span className="font-mono text-base font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
                     {formatCurrency(previewRate)}
                   </span>
                   <span className="text-xs text-[#525C6E] dark:text-[#9CA3AF]">
                     {previewRateLabel}
                   </span>
                 </div>
-                <span className="rounded-xl bg-[#3157E8] px-3.5 py-2 text-xs font-semibold text-white">
+                <span className="rounded-xl bg-[#1E3A5F] px-3.5 py-2 text-xs font-semibold text-white">
                   Add to Quote
                 </span>
               </div>

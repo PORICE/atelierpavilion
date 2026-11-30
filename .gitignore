@@ -1,7 +1,15 @@
 node_modules/
 build/
 dist/
+dist-server/
 coverage/
+data/*.db
+data/*.db-*
+data/admin-audit.ndjson
+data/admin-login-history.ndjson
+data/stripe-events.ndjson
+data/platform-config.json
+data/platform-events.ndjson
 .DS_Store
 *.log
 .env*

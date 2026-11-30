@@ -5,8 +5,20 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import Stripe from 'stripe';
+import { registerAdminRoutes } from './src/server/adminRoutes';
+import {
+  getPrincipal,
+  hasAdminPermission,
+  principalActor,
+  type AdminPrincipal,
+} from './src/server/adminAuth';
+import { closeDatabase, recordAudit } from './src/server/adminStore';
+import { confirmProviderPayment } from './src/server/financeStore';
+import { registerFinanceRoutes } from './src/server/financeRoutes';
+import { hashValue } from './src/server/security';
+import type { RfqFeeConfig } from './src/shared/finance';
 
-type PaidPlanId = 'growth' | 'enterprise';
+type PaidPlanId = 'starter' | 'growth' | 'enterprise';
 
 interface ServerPlanSpec {
   id: PaidPlanId;
@@ -16,27 +28,111 @@ interface ServerPlanSpec {
   description: string;
 }
 
-const STRIPE_PLANS: Record<PaidPlanId, ServerPlanSpec> = {
-  growth: {
-    id: 'growth',
-    name: 'Growth Plan',
-    monthlyPriceKes: 6500,
-    unitAmountCents: 650000,
-    description:
-      'Up to 10 active rental listings, KES 450 RFQ unlock fee, and all 10 quotation formats (7 premium).',
-  },
-  enterprise: {
-    id: 'enterprise',
-    name: 'Enterprise Plan',
-    monthlyPriceKes: 15000,
-    unitAmountCents: 1500000,
-    description:
-      'Unlimited active rental listings, KES 300 RFQ unlock fee, and all 10 quotation formats (7 premium).',
-  },
-};
+interface ServerPlatformConfig {
+  version: number;
+  plans: {
+    id: string;
+    name: string;
+    monthlyPriceKes: number;
+    maxActiveProducts: number | null;
+    features: string[];
+    includedQuoteFormats: number;
+    isActive: boolean;
+  }[];
+  rfq: {
+    rate: number;
+    minFeeKes: number;
+    maxFeeKes: number;
+    distributionLimit: number;
+    fallbackByCategory: Record<string, number>;
+  };
+  taxRatePercent: number;
+  paymentProviderChargesNote: string;
+  updatedAt: string;
+  updatedBy: string;
+}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const DATA_DIR = path.resolve(__dirname, 'data');
+const PLATFORM_CONFIG_PATH = path.resolve(DATA_DIR, 'platform-config.json');
+const STRIPE_EVENT_LOG_PATH = path.resolve(DATA_DIR, 'stripe-events.ndjson');
+const AUDIT_LOG_PATH = path.resolve(DATA_DIR, 'platform-events.ndjson');
+
+function isPaidPlanId(value: unknown): value is PaidPlanId {
+  return value === 'starter' || value === 'growth' || value === 'enterprise';
+}
+
+function defaultServerPlatformConfig(): ServerPlatformConfig {
+  return {
+    version: 1,
+    plans: [
+      {
+        id: 'starter',
+        name: 'Starter',
+        monthlyPriceKes: 1000,
+        maxActiveProducts: 15,
+        features: ['Business profile', 'Storefront', 'Basic inventory'],
+        includedQuoteFormats: 3,
+        isActive: true,
+      },
+      {
+        id: 'growth',
+        name: 'Growth',
+        monthlyPriceKes: 2500,
+        maxActiveProducts: 75,
+        features: ['Everything in Starter', 'Advanced inventory', 'Up to 3 staff accounts'],
+        includedQuoteFormats: 10,
+        isActive: true,
+      },
+      {
+        id: 'enterprise',
+        name: 'Business Pro',
+        monthlyPriceKes: 4000,
+        maxActiveProducts: 250,
+        features: ['Everything in Growth', 'Up to 10 staff accounts', 'Priority support'],
+        includedQuoteFormats: 10,
+        isActive: true,
+      },
+    ],
+    rfq: {
+      rate: 0.005,
+      minFeeKes: 50,
+      maxFeeKes: 3000,
+      distributionLimit: 8,
+      fallbackByCategory: {},
+    },
+    taxRatePercent: 0,
+    paymentProviderChargesNote: '',
+    updatedAt: new Date().toISOString(),
+    updatedBy: 'system',
+  };
+}
+
+function loadServerPlatformConfig(): ServerPlatformConfig {
+  try {
+    const raw = fs.readFileSync(PLATFORM_CONFIG_PATH, 'utf8');
+    const parsed = JSON.parse(raw) as ServerPlatformConfig;
+    if (Array.isArray(parsed.plans) && parsed.rfq) return parsed;
+  } catch {
+    // Fall through to defaults when the config file is unavailable.
+  }
+  return defaultServerPlatformConfig();
+}
+
+function getServerPlan(planId: PaidPlanId): ServerPlanSpec {
+  const plan = loadServerPlatformConfig().plans.find((item) => item.id === planId);
+  const price = plan?.monthlyPriceKes ?? 0;
+  return {
+    id: planId,
+    name: plan?.name ?? planId,
+    monthlyPriceKes: price,
+    unitAmountCents: Math.round(price * 100),
+    description:
+      plan?.features.join(' · ').slice(0, 900) ??
+      `Atelier Pavilion ${planId} monthly subscription`,
+  };
+}
 
 function getStripeClient(): Stripe | null {
   const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
@@ -44,44 +140,33 @@ function getStripeClient(): Stripe | null {
   return new Stripe(secretKey);
 }
 
-function resolveSafeBaseUrl(
-  req: express.Request,
-  candidateOrigin?: unknown
-): string {
-  const candidates: string[] = [];
-  if (typeof candidateOrigin === 'string' && candidateOrigin.trim()) {
-    candidates.push(candidateOrigin.trim());
-  }
-  const appUrl = process.env.APP_URL?.trim();
-  if (appUrl) {
-    candidates.push(appUrl);
-  }
-  const reqOrigin = req.headers.origin;
-  if (typeof reqOrigin === 'string' && reqOrigin.trim()) {
-    candidates.push(reqOrigin.trim());
-  }
-  const host = req.get('host');
-  if (host) {
-    const proto = req.headers['x-forwarded-proto'] === 'https' ? 'https' : req.protocol;
-    candidates.push(`${proto}://${host}`);
-  }
-
-  for (const raw of candidates) {
+/**
+ * Provider redirect origins are server configuration only. Request headers and
+ * request bodies are never trusted here: an attacker-controlled origin could
+ * otherwise redirect a Checkout session to a lookalike domain.
+ */
+function resolveSafeBaseUrl(): string {
+  const configured = process.env.APP_URL?.trim();
+  if (configured) {
     try {
-      const parsed = new URL(raw);
-      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      const parsed = new URL(configured);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        if (process.env.NODE_ENV === 'production' && parsed.protocol !== 'https:') {
+          throw new Error('APP_URL must use HTTPS in production');
+        }
         return parsed.origin;
       }
-    } catch {
-      // Skip invalid URL candidates
+    } catch (error) {
+      if (process.env.NODE_ENV === 'production') throw error;
     }
   }
-
   return 'http://localhost:3000';
 }
 
 function isValidPaidPlanId(value: unknown): value is PaidPlanId {
-  return value === 'growth' || value === 'enterprise';
+  if (!isPaidPlanId(value)) return false;
+  const plan = loadServerPlatformConfig().plans.find((item) => item.id === value);
+  return Boolean(plan?.isActive && plan.monthlyPriceKes > 0);
 }
 
 function isValidEmail(value: unknown): value is string {
@@ -90,12 +175,170 @@ function isValidEmail(value: unknown): value is string {
   return trimmed.length > 3 && trimmed.length <= 200 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
 }
 
+const FINANCE_ACTIONS = new Set([
+  'verify_rfq_payment',
+  'fail_rfq_payment',
+  'request_rfq_refund',
+  'approve_approval',
+  'reject_approval',
+]);
+
+const OPERATIONS_ACTIONS = new Set([
+  'update_platform_config',
+  'invite_employee',
+  'update_employee',
+]);
+
+function isValidConfigPayload(value: unknown): value is ServerPlatformConfig {
+  if (!value || typeof value !== 'object') return false;
+  const candidate = value as ServerPlatformConfig;
+  if (!Array.isArray(candidate.plans) || candidate.plans.length < 4) return false;
+  const ids = new Set<string>();
+  for (const plan of candidate.plans) {
+    if (
+      typeof plan.id !== 'string' ||
+      !plan.id.trim() ||
+      ids.has(plan.id) ||
+      typeof plan.name !== 'string' ||
+      !Number.isFinite(plan.monthlyPriceKes) ||
+      plan.monthlyPriceKes < 0 ||
+      !(plan.maxActiveProducts === null || Number.isInteger(plan.maxActiveProducts)) ||
+      (plan.maxActiveProducts !== null && plan.maxActiveProducts < 0) ||
+      !Array.isArray(plan.features) ||
+      !Number.isInteger(plan.includedQuoteFormats) ||
+      typeof plan.isActive !== 'boolean'
+    ) {
+      return false;
+    }
+    ids.add(plan.id);
+  }
+  const rfq = candidate.rfq;
+  if (
+    !rfq ||
+    !Number.isFinite(rfq.rate) ||
+    rfq.rate <= 0 ||
+    !Number.isFinite(rfq.minFeeKes) ||
+    rfq.minFeeKes <= 0 ||
+    !Number.isFinite(rfq.maxFeeKes) ||
+    rfq.maxFeeKes < rfq.minFeeKes ||
+    !Number.isInteger(rfq.distributionLimit) ||
+    rfq.distributionLimit < 1 ||
+    !rfq.fallbackByCategory ||
+    typeof rfq.fallbackByCategory !== 'object'
+  ) {
+    return false;
+  }
+  return Number.isFinite(candidate.taxRatePercent) && candidate.taxRatePercent >= 0;
+}
+
+function appendNdjson(filePath: string, entry: Record<string, unknown>): void {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.appendFileSync(filePath, `${JSON.stringify(entry)}\n`, 'utf8');
+}
+
+function readNdjson(filePath: string, limit: number): Record<string, unknown>[] {
+  try {
+    return fs
+      .readFileSync(filePath, 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as Record<string, unknown>)
+      .reverse()
+      .slice(0, limit);
+  } catch {
+    return [];
+  }
+}
+
+function toRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+}
+
+function readString(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
+function logProviderError(label: string, err: unknown): void {
+  console.error(
+    JSON.stringify({
+      level: 'error',
+      event: label,
+      message: err instanceof Error ? err.message : 'Unknown provider error',
+      at: new Date().toISOString(),
+    })
+  );
+}
+
+function isValidAuthorizationPayload(value: unknown): value is {
+  action: string;
+  entityType: string;
+  entityId: string;
+  details: string;
+} {
+  if (!value || typeof value !== 'object') return false;
+  const body = value as Record<string, unknown>;
+  return (
+    typeof body.action === 'string' &&
+    body.action.trim().length > 0 &&
+    typeof body.entityType === 'string' &&
+    body.entityType.trim().length > 0 &&
+    typeof body.entityId === 'string' &&
+    body.entityId.trim().length > 0 &&
+    typeof body.details === 'string'
+  );
+}
+
+const ACTION_PERMISSIONS: Record<
+  string,
+  { module: Parameters<typeof hasAdminPermission>[1]; action: Parameters<typeof hasAdminPermission>[2] }
+> = {
+  verify_rfq_payment: { module: 'finance', action: 'approve' },
+  fail_rfq_payment: { module: 'finance', action: 'reject' },
+  request_rfq_refund: { module: 'refunds', action: 'create' },
+  approve_approval: { module: 'finance', action: 'approve' },
+  reject_approval: { module: 'finance', action: 'reject' },
+  update_platform_config: { module: 'settings', action: 'configure' },
+  invite_employee: { module: 'staff', action: 'create' },
+  update_employee: { module: 'staff', action: 'edit' },
+};
+
+function legacyScopeAllows(scope: 'admin' | 'finance' | 'operations', action: string): boolean {
+  if (scope === 'admin') return true;
+  if (scope === 'finance') return FINANCE_ACTIONS.has(action);
+  return OPERATIONS_ACTIONS.has(action);
+}
+
 async function startServer() {
   const app = express();
   const port = Number(process.env.PORT) || 3000;
   const isProd = process.env.NODE_ENV === 'production';
 
   app.set('trust proxy', 1);
+
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Permissions-Policy', 'geolocation=(self), camera=(), microphone=()');
+    if (isProd) {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+      res.setHeader(
+        'Content-Security-Policy',
+        [
+          "default-src 'self'",
+          "script-src 'self'",
+          "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+          "font-src 'self' https://fonts.gstatic.com",
+          "img-src 'self' data: blob: https:",
+          "connect-src 'self'",
+          "frame-ancestors 'none'",
+          "base-uri 'self'",
+          "form-action 'self'",
+        ].join('; ')
+      );
+    }
+    next();
+  });
 
   // Stripe Webhook (requires raw body before express.json)
   app.post(
@@ -121,8 +364,95 @@ async function startServer() {
           signature,
           webhookSecret
         );
-        // Verified Stripe webhook event processed safely
-        res.json({ received: true, type: event.type });
+        const alreadyLogged = readNdjson(STRIPE_EVENT_LOG_PATH, 2000).some(
+          (entry) => entry.id === event.id
+        );
+        const object = toRecord(event.data.object);
+        const metadata = toRecord(object.metadata);
+        const subscriptionMetadata = toRecord(
+          toRecord(object.subscription_details).metadata
+        );
+        if (!alreadyLogged) {
+          appendNdjson(STRIPE_EVENT_LOG_PATH, {
+            id: event.id,
+            type: event.type,
+            created: event.created,
+            receivedAt: new Date().toISOString(),
+            verified: true,
+            live: event.livemode,
+            customerId: readString(object.customer),
+            subscriptionId: readString(object.subscription) ?? readString(object.id),
+            paymentStatus: readString(object.payment_status),
+            sessionStatus: readString(object.status),
+            amountTotal:
+              typeof object.amount_total === 'number' ? object.amount_total : undefined,
+            currency: readString(object.currency),
+            vendorId: readString(metadata.vendorId) ?? readString(subscriptionMetadata.vendorId),
+            planId: readString(metadata.planId) ?? readString(subscriptionMetadata.planId),
+            paymentRequestId: readString(metadata.paymentRequestId),
+            kind: readString(metadata.kind),
+            sessionId: readString(object.id),
+          });
+          appendNdjson(AUDIT_LOG_PATH, {
+            id: `AUD-${event.id}`,
+            at: new Date().toISOString(),
+            actor: 'stripe_webhook',
+            action: 'Verified Stripe event received',
+            entityType: 'stripe_event',
+            entityId: event.id,
+            details: event.type,
+          });
+        }
+
+        // A verified provider event, never a client state change, is the only
+        // thing that can move a card-funded RFQ unlock to verified.
+        let financeApplied = false;
+        let financeDuplicate = false;
+        let financeError: string | undefined;
+        if (
+          event.type === 'checkout.session.completed' &&
+          readString(metadata.kind) === 'rfq_unlock'
+        ) {
+          const paymentRequestId = readString(metadata.paymentRequestId);
+          const amountMinor = object.amount_total;
+          const currency = readString(object.currency);
+          if (
+            !paymentRequestId ||
+            !Number.isSafeInteger(amountMinor) ||
+            typeof amountMinor !== 'number' ||
+            amountMinor <= 0 ||
+            !currency
+          ) {
+            financeError = 'INCOMPLETE_PROVIDER_EVENT';
+          } else {
+            try {
+              const result = confirmProviderPayment({
+                paymentId: paymentRequestId,
+                eventId: event.id,
+                providerReference: readString(object.id) ?? event.id,
+                amountMinor,
+                currency,
+                payloadHash: hashValue(JSON.stringify(event)),
+              });
+              financeApplied = true;
+              financeDuplicate = result.duplicate;
+            } catch (error) {
+              financeError =
+                error instanceof Error && error.name === 'FinanceError'
+                  ? error.message
+                  : 'FINANCE_APPLY_FAILED';
+              logProviderError('stripe_finance_apply_failed', error);
+            }
+          }
+        }
+        res.json({
+          received: true,
+          type: event.type,
+          duplicate: alreadyLogged,
+          financeApplied,
+          financeDuplicate,
+          ...(financeError ? { financeError } : {}),
+        });
       } catch {
         res.status(400).json({ error: 'Invalid webhook signature' });
       }
@@ -130,6 +460,38 @@ async function startServer() {
   );
 
   app.use(express.json({ limit: '1mb' }));
+
+  registerAdminRoutes(app, isProd);
+  const safeBaseUrl = resolveSafeBaseUrl();
+  registerFinanceRoutes(app, {
+    isProduction: isProd,
+    getConfig: () => {
+      const config = loadServerPlatformConfig();
+      return {
+        rate: config.rfq.rate,
+        minFeeKes: config.rfq.minFeeKes,
+        maxFeeKes: config.rfq.maxFeeKes,
+        fallbackByCategory: config.rfq.fallbackByCategory as RfqFeeConfig['fallbackByCategory'],
+      };
+    },
+    getStripeClient,
+    safeBaseUrl,
+    readStripeEvents: () => readNdjson(STRIPE_EVENT_LOG_PATH, 2000),
+  });
+
+  app.get('/api/health', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      status: 'ok',
+      at: new Date().toISOString(),
+      uptimeSeconds: Math.floor(process.uptime()),
+    });
+  });
+
+  app.get('/api/ready', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ ready: true, adminAuthentication: 'sqlite-session-store' });
+  });
 
   // Check whether server-side Stripe secret key is configured (never exposes secrets)
   app.get('/api/stripe/status', (_req, res) => {
@@ -148,7 +510,163 @@ async function startServer() {
     });
   });
 
-  // Create a Stripe Checkout Session for Growth or Enterprise monthly subscription
+  // Centrally configurable platform pricing. Public read, token-protected write.
+  app.get('/api/platform/config', (_req, res) => {
+    res.json(loadServerPlatformConfig());
+  });
+
+  app.post('/api/platform/authorize-action', (req, res) => {
+    const principal = getPrincipal(req);
+    if (!principal) {
+      res.status(403).json({
+        error: 'FORBIDDEN',
+        message: 'An authenticated administrator session or server token is required.',
+      });
+      return;
+    }
+    if (!isValidAuthorizationPayload(req.body)) {
+      res.status(400).json({ error: 'INVALID_ACTION', message: 'Invalid authorization payload.' });
+      return;
+    }
+    const body = req.body;
+    const required = ACTION_PERMISSIONS[body.action];
+    const allowed = required
+      ? principal.kind === 'session'
+        ? hasAdminPermission(principal, required.module, required.action)
+        : legacyScopeAllows(principal.scope, body.action)
+      : principal.kind === 'session'
+        ? false
+        : legacyScopeAllows(principal.scope, body.action);
+    if (!allowed) {
+      res.status(403).json({
+        error: 'INSUFFICIENT_PERMISSION',
+        message: 'This administrator cannot authorize that action.',
+      });
+      return;
+    }
+    if (principal.isDemo) {
+      res.status(403).json({
+        error: 'DEMO_READ_ONLY',
+        message: 'Demo administrators cannot authorize financial or privileged mutations.',
+      });
+      return;
+    }
+
+    const actor = principalActor(principal);
+    appendNdjson(AUDIT_LOG_PATH, {
+      at: new Date().toISOString(),
+      actor: actor.name,
+      actorId: actor.id,
+      actorRole: actor.role,
+      action: body.action,
+      entityType: body.entityType,
+      entityId: body.entityId,
+      details: body.details.slice(0, 500),
+      serverAuthorized: true,
+      authenticatedVia: principal.kind,
+    });
+    recordAudit({
+      actorId: actor.id,
+      actorName: actor.name,
+      actorRole: actor.role,
+      action: `authorized_${body.action}`,
+      entityType: body.entityType,
+      entityId: body.entityId,
+      details: body.details,
+      severity: body.action.includes('refund') || body.action.includes('payout') ? 'critical' : 'warning',
+      isDemo: actor.isDemo,
+    });
+    res.json({
+      authorized: true,
+      scope: principal.kind === 'token' ? principal.scope : principal.role,
+      actor: actor.name,
+    });
+  });
+
+  app.post('/api/platform/config', (req, res) => {
+    const principal = getPrincipal(req);
+    const canConfigure = principal
+      ? principal.kind === 'session'
+        ? hasAdminPermission(principal, 'settings', 'configure')
+        : principal.scope === 'admin' || principal.scope === 'operations'
+      : false;
+    if (!canConfigure || !principal) {
+      res.status(403).json({
+        error: 'FORBIDDEN',
+        message: 'Administrative configuration permission required.',
+      });
+      return;
+    }
+    if (principal.isDemo) {
+      res.status(403).json({
+        error: 'DEMO_READ_ONLY',
+        message: 'Demo administrators cannot change pricing configuration.',
+      });
+      return;
+    }
+    if (!isValidConfigPayload(req.body)) {
+      res.status(400).json({ error: 'INVALID_CONFIG', message: 'Invalid platform configuration.' });
+      return;
+    }
+    const actor = principalActor(principal);
+    const nextConfig: ServerPlatformConfig = {
+      ...req.body,
+      updatedAt: new Date().toISOString(),
+      updatedBy: actor.name,
+    };
+    try {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      const tempPath = `${PLATFORM_CONFIG_PATH}.${process.pid}.${Date.now()}.tmp`;
+      fs.writeFileSync(tempPath, JSON.stringify(nextConfig, null, 2));
+      fs.renameSync(tempPath, PLATFORM_CONFIG_PATH);
+      appendNdjson(AUDIT_LOG_PATH, {
+        at: new Date().toISOString(),
+        actor: actor.name,
+        actorId: actor.id,
+        actorRole: actor.role,
+        action: 'Updated platform configuration',
+        entityType: 'platform_config',
+        entityId: 'main',
+        details: `Plans: ${nextConfig.plans.length}; RFQ rate: ${nextConfig.rfq.rate}`,
+      });
+      recordAudit({
+        actorId: actor.id,
+        actorName: actor.name,
+        actorRole: actor.role,
+        action: 'platform_config_updated',
+        entityType: 'platform_config',
+        entityId: 'main',
+        details: `Plans: ${nextConfig.plans.length}; RFQ rate: ${nextConfig.rfq.rate}`,
+        severity: 'warning',
+      });
+      res.json(nextConfig);
+    } catch {
+      res.status(500).json({ error: 'CONFIG_WRITE_FAILED', message: 'Unable to save configuration.' });
+    }
+  });
+
+  app.get('/api/platform/events', (req, res) => {
+    const principal = getPrincipal(req);
+    const canRead = principal
+      ? principal.kind === 'session'
+        ? hasAdminPermission(principal, 'audit', 'view')
+        : Boolean(principal.scope)
+      : false;
+    if (!canRead || !principal) {
+      res.status(403).json({ error: 'FORBIDDEN', message: 'Audit access permission required.' });
+      return;
+    }
+    const limitRaw = Number(req.query.limit);
+    const limit = Number.isFinite(limitRaw)
+      ? Math.min(Math.max(Math.round(limitRaw), 1), 500)
+      : 100;
+    res.json({
+      stripeEvents: readNdjson(STRIPE_EVENT_LOG_PATH, limit),
+      auditEvents: readNdjson(AUDIT_LOG_PATH, limit),
+    });
+  });
+
+  // Create a Stripe Checkout Session for a configured paid monthly subscription
   app.post('/api/stripe/create-checkout-session', async (req, res) => {
     const stripe = getStripeClient();
     if (!stripe) {
@@ -160,13 +678,13 @@ async function startServer() {
       return;
     }
 
-    const { planId, vendorId, vendorName, vendorEmail, returnOrigin } =
+    const { planId, vendorId, vendorName, vendorEmail } =
       (req.body ?? {}) as Record<string, unknown>;
 
     if (!isValidPaidPlanId(planId)) {
       res.status(400).json({
         error: 'INVALID_PLAN',
-        message: 'Only Growth and Enterprise plans require a paid subscription.',
+        message: 'Select an active paid subscription plan.',
       });
       return;
     }
@@ -188,8 +706,8 @@ async function startServer() {
       typeof vendorName === 'string' && vendorName.trim().length > 0
         ? vendorName.trim().slice(0, 120)
         : 'Atelier Pavilion Partner';
-    const plan = STRIPE_PLANS[planId];
-    const baseUrl = resolveSafeBaseUrl(req, returnOrigin);
+    const plan = getServerPlan(planId);
+    const baseUrl = resolveSafeBaseUrl();
 
     try {
       const session = await stripe.checkout.sessions.create({
@@ -203,7 +721,7 @@ async function startServer() {
               unit_amount: plan.unitAmountCents,
               recurring: { interval: 'month' },
               product_data: {
-                name: `Atelier Pavilion — ${plan.name} (${safeVendorName})`,
+                name: `Atelier Pavilion · ${plan.name} (${safeVendorName})`,
                 description: plan.description,
               },
             },
@@ -238,11 +756,10 @@ async function startServer() {
         url: session.url,
       });
     } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : 'Unable to initialize Stripe Checkout.';
+      logProviderError('stripe_checkout_failed', err);
       res.status(502).json({
         error: 'STRIPE_API_ERROR',
-        message: msg,
+        message: 'Stripe Checkout is temporarily unavailable.',
       });
     }
   });
@@ -293,7 +810,7 @@ async function startServer() {
         return;
       }
 
-      const plan = STRIPE_PLANS[planId];
+      const plan = getServerPlan(planId);
       const subscriptionId =
         typeof session.subscription === 'string'
           ? session.subscription
@@ -314,12 +831,11 @@ async function startServer() {
         paymentStatus: session.payment_status,
       });
     } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : 'Unable to verify Stripe session.';
+      logProviderError('stripe_verify_failed', err);
       res.status(502).json({
         verified: false,
         error: 'STRIPE_VERIFY_FAILED',
-        message: msg,
+        message: 'Unable to verify the payment session right now.',
       });
     }
   });
@@ -370,11 +886,10 @@ async function startServer() {
         status: updated.status,
       });
     } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : 'Unable to update Stripe subscription.';
+      logProviderError('stripe_cancel_failed', err);
       res.status(502).json({
         error: 'STRIPE_CANCEL_FAILED',
-        message: msg,
+        message: 'Unable to update the subscription right now.',
       });
     }
   });
@@ -387,19 +902,46 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(__dirname, 'dist');
+    const cwdDistDir = path.resolve(process.cwd(), 'dist');
+    const bundledDistDir = path.resolve(__dirname, '..', 'dist');
+    const distDir = fs.existsSync(path.join(cwdDistDir, 'index.html'))
+      ? cwdDistDir
+      : bundledDistDir;
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }
 
-  app.listen(port, '0.0.0.0', () => {
-    console.log(`Atelier Pavilion server listening on port ${port}`);
+  app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    logProviderError('unhandled_request_error', err);
+    if (res.headersSent) return;
+    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'The request could not be completed.' });
   });
+
+  const server = app.listen(port, '0.0.0.0', () => {
+    console.log(JSON.stringify({ level: 'info', event: 'server_started', port, at: new Date().toISOString() }));
+  });
+
+  const shutdown = (signal: string) => {
+    console.log(JSON.stringify({ level: 'info', event: 'server_shutdown', signal }));
+    server.close(() => {
+      closeDatabase();
+      process.exit(0);
+    });
+  };
+  process.once('SIGINT', () => shutdown('SIGINT'));
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
 }
 
+process.on('unhandledRejection', (reason) => {
+  logProviderError('unhandled_rejection', reason);
+});
+process.on('uncaughtException', (error) => {
+  logProviderError('uncaught_exception', error);
+});
+
 startServer().catch((err) => {
-  console.error('Failed to start server:', err);
+  logProviderError('server_start_failed', err);
   process.exit(1);
 });

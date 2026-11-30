@@ -30,6 +30,7 @@ import {
 import { ProductVisual } from './ProductVisual';
 import { StatusBadge } from './StatusBadge';
 import { useFocusTrap } from '../utils/focusTrap';
+import { matchesSearchTerm } from '../utils/searchTerms';
 
 const CITY_OPTIONS = [
   'Nairobi',
@@ -427,7 +428,7 @@ export const CatalogView: React.FC = () => {
     if (parsedMinPrice !== null || parsedMaxPrice !== null) {
       chips.push({
         id: 'price',
-        label: `KES ${parsedMinPrice ?? '0'} – ${parsedMaxPrice ?? 'Any'}`,
+        label: `KES ${parsedMinPrice ?? '0'} – ${parsedMaxPrice ?? 'Any'} / ${getDurationMeta(defaultDuration).unitLabel}`,
         clear: () => {
           setMinPriceInput('');
           setMaxPriceInput('');
@@ -456,6 +457,7 @@ export const CatalogView: React.FC = () => {
     onlyAvailable,
     parsedMinPrice,
     parsedMaxPrice,
+    defaultDuration,
     sortBy,
     vendorMap,
     setCatalogVendorFilter,
@@ -493,15 +495,17 @@ export const CatalogView: React.FC = () => {
       if (q) {
         const vendorName = vendorMap.get(p.vendorId)?.name.toLowerCase() ?? '';
         const vendorCity = vendorMap.get(p.vendorId)?.city.toLowerCase() ?? '';
-        const matches =
-          p.name.toLowerCase().includes(q) ||
-          p.category.toLowerCase().includes(q) ||
-          p.material.toLowerCase().includes(q) ||
-          p.dimensions.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q) ||
-          vendorName.includes(q) ||
-          vendorCity.includes(q);
-        if (!matches) return false;
+        const haystack = [
+          p.name,
+          p.category,
+          p.material,
+          p.dimensions,
+          p.description,
+          vendorName,
+          vendorCity,
+          'supplier',
+        ].join(' ');
+        if (!matchesSearchTerm(haystack, q)) return false;
       }
       return true;
     });
@@ -585,7 +589,7 @@ export const CatalogView: React.FC = () => {
         comparableKey: (p: (typeof compareProducts)[number]) =>
           String(getProductDurationPrice(p, compareDuration)),
         render: (p: (typeof compareProducts)[number]) => (
-          <span className="font-mono font-bold tabular-nums text-[#3157E8] dark:text-[#8BA3FF]">
+          <span className="font-mono font-bold tabular-nums text-[#1E3A5F] dark:text-[#A8CCF5]">
             {formatCurrency(getProductDurationPrice(p, compareDuration))} / {durMeta.unitLabel}
           </span>
         ),
@@ -614,7 +618,7 @@ export const CatalogView: React.FC = () => {
               className={`font-mono tabular-nums font-semibold ${
                 avail === 0
                   ? 'text-[#B42318] dark:text-[#FCA5A5]'
-                  : 'text-[#0D6E47] dark:text-[#6EE7B7]'
+                  : 'text-[#162D4A] dark:text-[#A8CCF5]'
               }`}
             >
               {avail} of {p.stockQty} units
@@ -652,7 +656,7 @@ export const CatalogView: React.FC = () => {
                 setIsCompareOpen(false);
                 openVendorProfile(v.id);
               }}
-              className="font-semibold text-[#3157E8] dark:text-[#8BA3FF] hover:underline cursor-pointer text-left"
+              className="font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] hover:underline cursor-pointer text-left"
             >
               {v.name} ({v.city})
             </button>
@@ -722,12 +726,12 @@ export const CatalogView: React.FC = () => {
         </div>
 
         {/* Single Compact Unified Toolbar (Search · Category & Saved · Dates & Guests · Filters) */}
-        <div className="lg:sticky lg:top-[72px] z-30 mb-5 rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-white/95 dark:bg-[#181B22]/95 backdrop-blur-xl px-2.5 py-2 shadow-[0_4px_16px_rgba(0,0,0,0.07)]">
+        <div className="lg:sticky lg:top-[72px] z-30 mb-5 rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] px-2.5 py-2">
           <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-1.5">
             {/* Search Input */}
             <div className="flex min-w-0 flex-1 items-center gap-2 px-1.5">
               <Search
-                className="h-4 w-4 shrink-0 text-[#3157E8] dark:text-[#8BA3FF]"
+                className="h-4 w-4 shrink-0 text-[#1E3A5F] dark:text-[#A8CCF5]"
                 aria-hidden="true"
               />
               <input
@@ -759,9 +763,9 @@ export const CatalogView: React.FC = () => {
             {/* Compact Controls Cluster */}
             <div className="flex flex-wrap items-center gap-1.5 border-t border-[#CBD2DE]/70 dark:border-[#272B36] pt-2 lg:border-t-0 lg:pt-0 lg:flex-nowrap shrink-0">
               {/* Category Selector */}
-              <div className="relative flex items-center rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-2.5 h-8 focus-within:border-[#3157E8]">
+              <div className="relative flex items-center rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-2.5 h-8 focus-within:border-[#1E3A5F]">
                 <Layers
-                  className="h-3.5 w-3.5 shrink-0 text-[#3157E8] dark:text-[#8BA3FF]"
+                  className="h-3.5 w-3.5 shrink-0 text-[#1E3A5F] dark:text-[#A8CCF5]"
                   aria-hidden="true"
                 />
                 <select
@@ -792,7 +796,7 @@ export const CatalogView: React.FC = () => {
                 onClick={() => setOnlySaved((v) => !v)}
                 className={`inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   onlySaved
-                    ? 'bg-[#D63838] border-[#F05252] text-white shadow-[0_2px_8px_rgba(240,82,82,0.24)]'
+                    ? 'bg-[#D63838] border-[#F05252] text-white'
                     : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] text-[#20232B] dark:text-[#F4F5F7] hover:border-[#F05252] hover:text-[#B42318] dark:hover:text-[#FCA5A5]'
                 }`}
               >
@@ -817,9 +821,9 @@ export const CatalogView: React.FC = () => {
               </button>
 
               {/* Inline Event Load-In & Pickup Dates */}
-              <div className="flex items-center gap-1 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-2 h-8 focus-within:border-[#3157E8]">
+              <div className="flex items-center gap-1 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-2 h-8 focus-within:border-[#1E3A5F]">
                 <Calendar
-                  className="h-3.5 w-3.5 shrink-0 text-[#3157E8] dark:text-[#8BA3FF]"
+                  className="h-3.5 w-3.5 shrink-0 text-[#1E3A5F] dark:text-[#A8CCF5]"
                   aria-hidden="true"
                 />
                 <input
@@ -849,8 +853,8 @@ export const CatalogView: React.FC = () => {
               </div>
 
               {/* Inline Guest Count */}
-              <label className="flex items-center gap-1 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-2 h-8 text-xs focus-within:border-[#3157E8]">
-                <Users className="h-3.5 w-3.5 text-[#8055D9] shrink-0" aria-hidden="true" />
+              <label className="flex items-center gap-1 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-2 h-8 text-xs focus-within:border-[#1E3A5F]">
+                <Users className="h-3.5 w-3.5 text-[#1E3A5F] shrink-0" aria-hidden="true" />
                 <input
                   type="number"
                   min={10}
@@ -881,7 +885,7 @@ export const CatalogView: React.FC = () => {
                 className={`inline-flex h-8 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   isFiltersOpen || hasActiveFilters
                     ? 'border-[#20232B] bg-[#20232B] text-white dark:border-[#F4F5F7] dark:bg-[#F4F5F7] dark:text-[#20232B]'
-                    : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] text-[#20232B] dark:text-[#F4F5F7] hover:border-[#3157E8]/50'
+                    : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] text-[#20232B] dark:text-[#F4F5F7] hover:border-[#1E3A5F]/50'
                 }`}
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
@@ -914,7 +918,7 @@ export const CatalogView: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleAddAllSavedToBag}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-[#3157E8] px-3.5 text-xs font-semibold text-white hover:bg-[#2545C7] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#1E3A5F] px-3.5 text-xs font-semibold text-white hover:bg-[#162D4A] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                   >
                     <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
                     Add All to Quote Bag
@@ -922,7 +926,7 @@ export const CatalogView: React.FC = () => {
                   <button
                     type="button"
                     onClick={clearWishlist}
-                    className="inline-flex h-8 items-center rounded-xl border border-[#F05252]/40 bg-white dark:bg-[#181B22] px-3 text-xs font-semibold text-[#B42318] dark:text-[#FCA5A5] hover:bg-[#F05252]/10 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center rounded-xl border border-[#F05252]/40 bg-[#FAF7F2] dark:bg-[#181B22] px-3 text-xs font-semibold text-[#B42318] dark:text-[#FCA5A5] hover:bg-[#F05252]/10 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     Clear Shortlist
                   </button>
@@ -931,7 +935,7 @@ export const CatalogView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setOnlySaved(false)}
-                className="inline-flex h-8 items-center rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] px-3 text-xs font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:border-[#3157E8]/40 whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex h-8 items-center rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] px-3 text-xs font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:border-[#1E3A5F]/40 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Show All Marketplace
               </button>
@@ -948,7 +952,7 @@ export const CatalogView: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="catalog-filters-title"
-            className="mb-6 rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] p-4 sm:p-5 shadow-[0_8px_24px_rgba(0,0,0,0.1)] space-y-4"
+            className="mb-6 rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] p-4 sm:p-5 space-y-4"
           >
             <div className="flex items-center justify-between pb-2.5 border-b border-[#CBD2DE] dark:border-[#272B36]">
               <h2
@@ -962,7 +966,7 @@ export const CatalogView: React.FC = () => {
                   <button
                     type="button"
                     onClick={resetAllFilters}
-                    className="text-xs text-[#3157E8] dark:text-[#8BA3FF] hover:underline cursor-pointer font-semibold"
+                    className="text-xs text-[#1E3A5F] dark:text-[#A8CCF5] hover:underline cursor-pointer font-semibold"
                   >
                     Reset all filters
                   </button>
@@ -971,7 +975,7 @@ export const CatalogView: React.FC = () => {
                   type="button"
                   onClick={() => setIsFiltersOpen(false)}
                   aria-label="Close filters"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[#CBD2DE] dark:border-[#272B36] text-[#525C6E] hover:text-[#20232B] dark:text-[#9CA3AF] dark:hover:text-white cursor-pointer"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#CBD2DE] dark:border-[#272B36] text-[#525C6E] hover:text-[#20232B] dark:text-[#9CA3AF] dark:hover:text-white cursor-pointer"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -984,7 +988,7 @@ export const CatalogView: React.FC = () => {
                   aria-label="Filter by location"
                   value={selectedCity}
                   onChange={(e) => setSelectedCity(e.target.value)}
-                  className="h-9 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] pl-8 pr-8 text-xs font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:border-[#3157E8]/40 focus:border-[#3157E8] focus:outline-none transition-colors cursor-pointer appearance-none"
+                  className="h-9 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] pl-8 pr-8 text-xs font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:border-[#1E3A5F]/40 focus:border-[#1E3A5F] focus:outline-none transition-colors cursor-pointer appearance-none"
                 >
                   <option value="">All Locations</option>
                   {CITY_OPTIONS.map((c) => (
@@ -993,7 +997,7 @@ export const CatalogView: React.FC = () => {
                     </option>
                   ))}
                 </select>
-                <MapPin className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#3157E8]" />
+                <MapPin className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#1E3A5F]" />
                 <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#525C6E] dark:text-[#9CA3AF]" />
               </div>
 
@@ -1001,7 +1005,7 @@ export const CatalogView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedCity(detectedCity)}
-                  className="inline-flex h-9 items-center gap-1 rounded-xl border border-dashed border-[#3157E8]/40 bg-[#3157E8]/6 px-3 text-xs font-semibold text-[#3157E8] dark:text-[#8BA3FF] hover:bg-[#3157E8]/12 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex h-9 items-center gap-1 rounded-xl border border-dashed border-[#1E3A5F]/40 bg-[#1E3A5F]/6 px-3 text-xs font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] hover:bg-[#1E3A5F]/12 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <MapPin className="h-3 w-3" aria-hidden="true" />
                   Near {detectedCity}
@@ -1013,7 +1017,7 @@ export const CatalogView: React.FC = () => {
                   aria-label="Sort furnishings"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortOption)}
-                  className="h-9 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] pl-3.5 pr-8 text-xs font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:border-[#3157E8]/40 focus:border-[#3157E8] focus:outline-none transition-colors cursor-pointer appearance-none"
+                  className="h-9 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] pl-3.5 pr-8 text-xs font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:border-[#1E3A5F]/40 focus:border-[#1E3A5F] focus:outline-none transition-colors cursor-pointer appearance-none"
                 >
                   <option value="featured">Sort: Featured</option>
                   <option value="price_asc">Price: Low to High</option>
@@ -1028,7 +1032,7 @@ export const CatalogView: React.FC = () => {
                   aria-label="Filter by rental supplier"
                   value={catalogVendorFilter}
                   onChange={(e) => setCatalogVendorFilter(e.target.value)}
-                  className="h-9 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] pl-3.5 pr-8 text-xs font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:border-[#3157E8]/40 focus:border-[#3157E8] focus:outline-none transition-colors cursor-pointer appearance-none"
+                  className="h-9 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] pl-3.5 pr-8 text-xs font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:border-[#1E3A5F]/40 focus:border-[#1E3A5F] focus:outline-none transition-colors cursor-pointer appearance-none"
                 >
                   <option value="all">All Rental Houses</option>
                   {vendors.map((v) => (
@@ -1046,13 +1050,13 @@ export const CatalogView: React.FC = () => {
                 onClick={() => setOnlyAvailable((v) => !v)}
                 className={`inline-flex items-center gap-1.5 h-9 rounded-xl border px-3 text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   onlyAvailable
-                    ? 'border-[#16A36A] bg-[#16A36A]/12 text-[#0D6E47] dark:bg-[#16A36A]/20 dark:text-[#6EE7B7]'
-                    : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#20232B] dark:hover:text-white hover:border-[#16A36A]/50'
+                    ? 'border-[#1E3A5F] bg-[#1E3A5F]/12 text-[#162D4A] dark:bg-[#1E3A5F]/20 dark:text-[#A8CCF5]'
+                    : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#20232B] dark:hover:text-white hover:border-[#1E3A5F]/50'
                 }`}
               >
                 <Check
                   className={`h-3.5 w-3.5 ${
-                    onlyAvailable ? 'text-[#16A36A]' : 'text-[#525C6E]'
+                    onlyAvailable ? 'text-[#1E3A5F]' : 'text-[#525C6E]'
                   }`}
                   aria-hidden="true"
                 />
@@ -1065,8 +1069,8 @@ export const CatalogView: React.FC = () => {
                   onClick={() => setIsPricePopoverOpen((v) => !v)}
                   className={`inline-flex items-center gap-1.5 h-9 rounded-xl border px-3 text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                     parsedMinPrice !== null || parsedMaxPrice !== null
-                      ? 'border-[#3157E8] bg-[#3157E8]/10 text-[#3157E8] dark:text-[#8BA3FF]'
-                      : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#20232B] dark:hover:text-white hover:border-[#3157E8]/40'
+                      ? 'border-[#1E3A5F] bg-[#1E3A5F]/10 text-[#1E3A5F] dark:text-[#A8CCF5]'
+                      : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#20232B] dark:hover:text-white hover:border-[#1E3A5F]/40'
                   }`}
                 >
                   <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
@@ -1074,14 +1078,14 @@ export const CatalogView: React.FC = () => {
                     {parsedMinPrice !== null || parsedMaxPrice !== null
                       ? `${parsedMinPrice ? `> ${parsedMinPrice}` : ''} ${
                           parsedMaxPrice ? `< ${parsedMaxPrice}` : ''
-                        }`
+                        } / ${getDurationMeta(defaultDuration).unitLabel}`
                       : 'Price'}
                   </span>
                   <ChevronDown className="h-3 w-3" aria-hidden="true" />
                 </button>
 
                 {isPricePopoverOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-72 rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] p-4 shadow-xl z-30">
+                  <div className="absolute right-0 top-full mt-2 w-72 rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] p-4 shadow-xl z-30">
                     <div className="flex items-center justify-between pb-2 border-b border-[#CBD2DE] dark:border-[#272B36]">
                       <span className="text-xs font-bold text-[#20232B] dark:text-[#F4F5F7]">
                         Price Filter (KES)
@@ -1093,7 +1097,7 @@ export const CatalogView: React.FC = () => {
                             setMinPriceInput('');
                             setMaxPriceInput('');
                           }}
-                          className="text-[11px] font-semibold text-[#3157E8] dark:text-[#8BA3FF] hover:underline cursor-pointer"
+                          className="text-[11px] font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] hover:underline cursor-pointer"
                         >
                           Clear
                         </button>
@@ -1108,7 +1112,7 @@ export const CatalogView: React.FC = () => {
                           value={minPriceInput}
                           onChange={(e) => setMinPriceInput(e.target.value)}
                           placeholder="0"
-                          className="rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-2.5 py-1.5 text-xs text-[#20232B] dark:text-[#F4F5F7] tabular-nums focus:border-[#3157E8] focus:outline-none"
+                          className="rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-2.5 py-1.5 text-xs text-[#20232B] dark:text-[#F4F5F7] tabular-nums focus:border-[#1E3A5F] focus:outline-none"
                         />
                       </label>
                       <label className="flex flex-col gap-1 text-[11px] font-medium text-[#525C6E] dark:text-[#9CA3AF]">
@@ -1119,7 +1123,7 @@ export const CatalogView: React.FC = () => {
                           value={maxPriceInput}
                           onChange={(e) => setMaxPriceInput(e.target.value)}
                           placeholder="50,000+"
-                          className="rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-2.5 py-1.5 text-xs text-[#20232B] dark:text-[#F4F5F7] tabular-nums focus:border-[#3157E8] focus:outline-none"
+                          className="rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-2.5 py-1.5 text-xs text-[#20232B] dark:text-[#F4F5F7] tabular-nums focus:border-[#1E3A5F] focus:outline-none"
                         />
                       </label>
                     </div>
@@ -1131,7 +1135,7 @@ export const CatalogView: React.FC = () => {
                           setMinPriceInput('');
                           setMaxPriceInput('5000');
                         }}
-                        className="rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-2.5 py-1 text-[11px] font-medium text-[#20232B] dark:text-[#F4F5F7] hover:border-[#3157E8] cursor-pointer"
+                        className="rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-2.5 py-1 text-[11px] font-medium text-[#20232B] dark:text-[#F4F5F7] hover:border-[#1E3A5F] cursor-pointer"
                       >
                         &lt; 5k
                       </button>
@@ -1141,7 +1145,7 @@ export const CatalogView: React.FC = () => {
                           setMinPriceInput('5000');
                           setMaxPriceInput('20000');
                         }}
-                        className="rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-2.5 py-1 text-[11px] font-medium text-[#20232B] dark:text-[#F4F5F7] hover:border-[#3157E8] cursor-pointer"
+                        className="rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-2.5 py-1 text-[11px] font-medium text-[#20232B] dark:text-[#F4F5F7] hover:border-[#1E3A5F] cursor-pointer"
                       >
                         5k – 20k
                       </button>
@@ -1151,7 +1155,7 @@ export const CatalogView: React.FC = () => {
                           setMinPriceInput('20000');
                           setMaxPriceInput('');
                         }}
-                        className="rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-2.5 py-1 text-[11px] font-medium text-[#20232B] dark:text-[#F4F5F7] hover:border-[#3157E8] cursor-pointer"
+                        className="rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-2.5 py-1 text-[11px] font-medium text-[#20232B] dark:text-[#F4F5F7] hover:border-[#1E3A5F] cursor-pointer"
                       >
                         20k+
                       </button>
@@ -1160,7 +1164,7 @@ export const CatalogView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setIsPricePopoverOpen(false)}
-                      className="mt-3.5 w-full rounded-xl bg-[#3157E8] py-2 text-xs font-semibold text-white hover:bg-[#2545C7] transition-colors cursor-pointer"
+                      className="mt-3.5 w-full rounded-xl bg-[#1E3A5F] py-2 text-xs font-semibold text-white hover:bg-[#162D4A] transition-colors cursor-pointer"
                     >
                       Apply
                     </button>
@@ -1180,14 +1184,14 @@ export const CatalogView: React.FC = () => {
             {activeFilterChips.map((chip) => (
               <span
                 key={chip.id}
-                className="inline-flex items-center gap-1 rounded-full bg-white dark:bg-[#181B22] border border-[#CBD2DE] dark:border-[#272B36] px-2.5 py-1 text-[11px] font-semibold text-[#20232B] dark:text-[#F4F5F7]"
+                className="inline-flex items-center gap-1 rounded-full bg-[#FAF7F2] dark:bg-[#181B22] border border-[#CBD2DE] dark:border-[#272B36] px-2.5 py-1 text-[11px] font-semibold text-[#20232B] dark:text-[#F4F5F7]"
               >
                 {chip.label}
                 <button
                   type="button"
                   aria-label={`Remove ${chip.label} filter`}
                   onClick={chip.clear}
-                  className="text-[#525C6E] hover:text-[#F05252] cursor-pointer"
+                  className="min-h-[44px] min-w-[44px] text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#F05252] cursor-pointer"
                 >
                   <X className="h-3 w-3" aria-hidden="true" />
                 </button>
@@ -1208,7 +1212,7 @@ export const CatalogView: React.FC = () => {
             {Array.from({ length: 8 }).map((_, i) => (
               <div
                 key={i}
-                className="overflow-hidden rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] shadow-[0_2px_8px_rgba(0,0,0,0.08)]"
+                className="overflow-hidden rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22]"
               >
                 <div className="aspect-[4/3] w-full animate-pulse bg-[#CBD2DE] dark:bg-[#272B36]" />
                 <div className="space-y-2.5 p-4">
@@ -1220,9 +1224,9 @@ export const CatalogView: React.FC = () => {
             ))}
           </div>
         ) : filteredProducts.length === 0 ? (
-          <div className="mt-6 rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] p-10 text-center shadow-[0_2px_8px_rgba(0,0,0,0.08)]">
+          <div className="mt-6 rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] p-10 text-center">
             <svg
-              className="mx-auto h-14 w-24 text-[#3157E8]/45 dark:text-[#8BA3FF]/45"
+              className="mx-auto h-14 w-24 text-[#1E3A5F]/45 dark:text-[#A8CCF5]/45"
               viewBox="0 0 120 60"
               fill="none"
               stroke="currentColor"
@@ -1267,7 +1271,7 @@ export const CatalogView: React.FC = () => {
             <button
               type="button"
               onClick={resetAllFilters}
-              className="mt-5 rounded-xl bg-[#3157E8] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#2545C7] transition-colors cursor-pointer shadow-[0_2px_8px_rgba(49,87,232,0.24)]"
+              className="mt-5 rounded-xl bg-[#1E3A5F] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#162D4A] transition-colors cursor-pointer"
             >
               Reset All Filters
             </button>
@@ -1294,14 +1298,15 @@ export const CatalogView: React.FC = () => {
               return (
                 <article
                   key={product.id}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] shadow-[0_2px_10px_rgba(32,35,43,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#3157E8]/60 hover:shadow-[0_12px_28px_rgba(32,35,43,0.12)]"
+                  className="group flex flex-col overflow-hidden rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1E3A5F]/60 "
                 >
                   {/* Photo Stage */}
                   <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-[#CBD2DE] dark:border-[#272B36] bg-[#F8F7F3] dark:bg-[#111318]">
                     <button
                       type="button"
                       onClick={() => openProductPage(product.id)}
-                      className="block h-full w-full text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-[#3157E8]"
+                      aria-label={`View ${product.name}`}
+                      className="block h-full w-full text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1E3A5F]"
                     >
                       <ProductVisual
                         imageUrl={product.imageUrl}
@@ -1320,19 +1325,19 @@ export const CatalogView: React.FC = () => {
                         <StatusBadge
                           status="danger"
                           label="Booked Out"
-                          className="bg-white/95 dark:bg-[#181B22]/95 shadow-xs"
+                          className="bg-[#FAF7F2] dark:bg-[#181B22]"
                         />
                       ) : available <= 3 ? (
                         <StatusBadge
                           status="warning"
                           label={`Only ${available} left`}
-                          className="bg-white/95 dark:bg-[#181B22]/95 shadow-xs"
+                          className="bg-[#FAF7F2] dark:bg-[#181B22]"
                         />
                       ) : product.isNew ? (
                         <StatusBadge
                           status="info"
                           label="New"
-                          className="bg-white/95 dark:bg-[#181B22]/95 shadow-xs"
+                          className="bg-[#FAF7F2] dark:bg-[#181B22]"
                         />
                       ) : null}
                     </div>
@@ -1347,10 +1352,10 @@ export const CatalogView: React.FC = () => {
                       }
                       aria-pressed={isSaved}
                       onClick={() => toggleWishlist(product.id)}
-                      className={`absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-sm transition-colors cursor-pointer ${
+                      className={`absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full border transition-colors cursor-pointer ${
                         isSaved
-                          ? 'border-[#F05252] bg-[#D63838] text-white shadow-xs'
-                          : 'border-[#CBD2DE] dark:border-[#272B36] bg-white/95 dark:bg-[#181B22]/95 text-[#525C6E] dark:text-[#9CA3AF] hover:border-[#F05252] hover:text-[#F05252]'
+                          ? 'border-[#F05252] bg-[#D63838] text-white'
+                          : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] text-[#525C6E] dark:text-[#9CA3AF] hover:border-[#F05252] hover:text-[#F05252]'
                       }`}
                     >
                       <Heart
@@ -1390,10 +1395,10 @@ export const CatalogView: React.FC = () => {
                             ? 'Remove from compare'
                             : 'Add to compare'
                       }
-                      className={`absolute bottom-3 right-3 flex h-7 items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold backdrop-blur-sm transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                      className={`absolute bottom-3 right-3 flex h-7 items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                         isCompared
-                          ? 'border-[#3157E8] bg-[#3157E8] text-white shadow-xs'
-                          : 'bg-white/95 dark:bg-[#181B22]/95 border-[#CBD2DE] dark:border-[#272B36] text-[#20232B] dark:text-[#F4F5F7] hover:border-[#3157E8] hover:text-[#3157E8]'
+                          ? 'border-[#1E3A5F] bg-[#1E3A5F] text-white'
+                          : 'bg-[#FAF7F2] dark:bg-[#181B22] border-[#CBD2DE] dark:border-[#272B36] text-[#20232B] dark:text-[#F4F5F7] hover:border-[#1E3A5F] hover:text-[#1E3A5F]'
                       }`}
                     >
                       {isCompared ? (
@@ -1417,7 +1422,7 @@ export const CatalogView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openProductPage(product.id)}
-                        className="text-left hover:text-[#3157E8] dark:hover:text-[#8BA3FF] transition-colors cursor-pointer"
+                        className="text-left hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] transition-colors cursor-pointer"
                       >
                         {product.name}
                       </button>
@@ -1425,7 +1430,7 @@ export const CatalogView: React.FC = () => {
 
                     {/* Primary Price & Availability */}
                     <div className="flex items-baseline justify-between gap-2">
-                      <p className="font-mono text-base font-bold text-[#3157E8] dark:text-[#8BA3FF] tabular-nums">
+                      <p className="font-mono text-base font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
                         {formatCurrency(durationPrice)}
                         <span className="font-sans text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">
                           {' '}
@@ -1433,8 +1438,8 @@ export const CatalogView: React.FC = () => {
                         </span>
                       </p>
                       {available > 0 ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0D6E47] dark:text-[#6EE7B7]">
-                          <Check className="h-3.5 w-3.5 text-[#16A36A]" aria-hidden="true" />
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#162D4A] dark:text-[#A8CCF5]">
+                          <Check className="h-3.5 w-3.5 text-[#1E3A5F]" aria-hidden="true" />
                           <span>{available} avail</span>
                         </span>
                       ) : (
@@ -1451,7 +1456,7 @@ export const CatalogView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => openVendorProfile(vendor.id)}
-                          className="font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:text-[#3157E8] hover:underline cursor-pointer"
+                          className="font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:text-[#1E3A5F] hover:underline cursor-pointer"
                         >
                           {vendor.name}
                         </button>
@@ -1477,8 +1482,8 @@ export const CatalogView: React.FC = () => {
                         }}
                         className={`h-10 w-full rounded-xl px-4 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer disabled:cursor-not-allowed disabled:bg-[#CBD2DE] disabled:text-[#525C6E] dark:disabled:bg-[#272B36] dark:disabled:text-[#9CA3AF] ${
                           justAddedId === product.id
-                            ? 'bg-[#118053] text-white'
-                            : 'bg-[#3157E8] text-white hover:bg-[#2545C7] shadow-[0_2px_8px_rgba(49,87,232,0.22)]'
+                            ? 'bg-[#162D4A] text-white'
+                            : 'bg-[#1E3A5F] text-white hover:bg-[#162D4A]'
                         }`}
                       >
                         {available === 0
@@ -1515,7 +1520,7 @@ export const CatalogView: React.FC = () => {
                     key={p!.id}
                     type="button"
                     onClick={() => openProductPage(p!.id)}
-                    className="flex items-center gap-2.5 rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] p-2.5 text-left shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition-colors hover:border-[#3157E8] cursor-pointer"
+                    className="flex items-center gap-2.5 rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] p-2.5 text-left transition-colors hover:border-[#1E3A5F] cursor-pointer"
                   >
                     <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-[#F3F0EA] dark:bg-[#111318]">
                       <ProductVisual
@@ -1544,7 +1549,7 @@ export const CatalogView: React.FC = () => {
           </span>
           <a
             href="mailto:help@atelierpavilion.co.ke"
-            className="inline-flex items-center gap-1.5 font-semibold text-[#3157E8] dark:text-[#8BA3FF] hover:underline"
+            className="inline-flex items-center gap-1.5 font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] hover:underline"
           >
             <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
             Need sourcing help? Contact concierge
@@ -1558,7 +1563,7 @@ export const CatalogView: React.FC = () => {
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           aria-label="Back to top"
-          className="hidden lg:inline-flex fixed bottom-20 right-6 z-40 h-10 w-10 items-center justify-center rounded-full border border-[#CBD2DE] dark:border-[#272B36] bg-white/95 dark:bg-[#181B22]/95 text-[#20232B] dark:text-[#F4F5F7] shadow-[0_2px_8px_rgba(0,0,0,0.12)] hover:border-[#3157E8] hover:text-[#3157E8] cursor-pointer"
+          className="hidden lg:inline-flex fixed bottom-20 right-6 z-40 h-10 w-10 items-center justify-center rounded-full border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] text-[#20232B] dark:text-[#F4F5F7] hover:border-[#1E3A5F] hover:text-[#1E3A5F] cursor-pointer"
         >
           <ArrowUp className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -1566,7 +1571,7 @@ export const CatalogView: React.FC = () => {
 
       {/* Desktop Compare Floating Tray */}
       {compareProducts.length > 0 && !isCompareOpen && (
-        <div className="hidden lg:flex fixed bottom-5 left-1/2 z-40 -translate-x-1/2 items-center gap-3 rounded-full border border-[#CBD2DE] dark:border-[#272B36] bg-white/95 dark:bg-[#181B22]/95 backdrop-blur-md px-4 py-2 shadow-xl">
+        <div className="hidden lg:flex fixed bottom-5 left-1/2 z-40 -translate-x-1/2 items-center gap-3 rounded-full border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] px-4 py-2 shadow-xl">
           <span className="text-xs font-semibold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
             {compareProducts.length} of 3 selected to compare
           </span>
@@ -1574,7 +1579,7 @@ export const CatalogView: React.FC = () => {
             type="button"
             onClick={() => setIsCompareOpen(true)}
             disabled={compareProducts.length < 2}
-            className="rounded-full bg-[#3157E8] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2545C7] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+            className="rounded-full bg-[#1E3A5F] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#162D4A] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
           >
             Compare ({compareProducts.length})
           </button>
@@ -1591,14 +1596,14 @@ export const CatalogView: React.FC = () => {
 
       {/* Unified Mobile Bottom Dock */}
       {(quoteBag.length > 0 || (compareProducts.length > 0 && !isCompareOpen)) && (
-        <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#CBD2DE] dark:border-[#272B36] bg-white/95 dark:bg-[#181B22]/95 backdrop-blur-md px-4 py-2.5 flex items-center justify-between gap-2.5 shadow-lg">
+        <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] px-4 py-2.5 flex items-center justify-between gap-2.5 shadow-lg">
           <div className="min-w-0">
             {quoteBag.length > 0 ? (
               <>
                 <p className="text-[11px] text-[#525C6E] dark:text-[#9CA3AF] truncate">
                   {quoteBag.reduce((a, b) => a + b.quantity, 0)} items in quote
                 </p>
-                <p className="font-mono text-sm font-bold text-[#3157E8] dark:text-[#8BA3FF] tabular-nums">
+                <p className="font-mono text-sm font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
                   {formatCurrency(bagTotal)}
                 </p>
               </>
@@ -1624,7 +1629,7 @@ export const CatalogView: React.FC = () => {
               <button
                 type="button"
                 onClick={openQuoteBagDrawer}
-                className="rounded-xl bg-[#3157E8] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#2545C7] whitespace-nowrap shrink-0 cursor-pointer"
+                className="rounded-xl bg-[#1E3A5F] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#162D4A] whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Review Quote
               </button>
@@ -1636,7 +1641,7 @@ export const CatalogView: React.FC = () => {
       {/* Side-by-Side Compare Modal */}
       {isCompareOpen && compareProducts.length > 0 && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#20232B]/60 backdrop-blur-[2px] p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#20232B]/60 p-4"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) setIsCompareOpen(false);
           }}
@@ -1647,7 +1652,7 @@ export const CatalogView: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="compare-title"
-            className="max-h-[88vh] w-full max-w-4xl overflow-auto rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] p-5 sm:p-6 shadow-2xl"
+            className="max-h-[88vh] w-full max-w-4xl overflow-auto rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] p-5 sm:p-6 shadow-2xl"
           >
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#CBD2DE] dark:border-[#272B36] pb-4">
               <div>
@@ -1676,7 +1681,7 @@ export const CatalogView: React.FC = () => {
                       onClick={() => setCompareDuration(opt.id)}
                       className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                         compareDuration === opt.id
-                          ? 'bg-white dark:bg-[#181B22] text-[#3157E8] dark:text-[#8BA3FF] shadow-xs'
+                          ? 'bg-[#FAF7F2] dark:bg-[#181B22] text-[#1E3A5F] dark:text-[#A8CCF5]'
                           : 'text-[#525C6E] dark:text-[#9CA3AF]'
                       }`}
                     >
@@ -1690,7 +1695,7 @@ export const CatalogView: React.FC = () => {
                     type="checkbox"
                     checked={compareDiffOnly}
                     onChange={(e) => setCompareDiffOnly(e.target.checked)}
-                    className="h-3.5 w-3.5 accent-[#3157E8]"
+                    className="h-3.5 w-3.5 accent-[#1E3A5F]"
                   />
                   Differences only
                 </label>
@@ -1753,7 +1758,7 @@ export const CatalogView: React.FC = () => {
                                 addToBag(p.id, p.minOrderQty, compareDuration);
                                 showToast(`Added ${p.name} to Quote Bag`);
                               }}
-                              className="rounded-xl bg-[#3157E8] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#2545C7] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                              className="rounded-xl bg-[#1E3A5F] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#162D4A] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                             >
                               {avail === 0 ? 'Booked Out' : 'Add to Quote'}
                             </button>

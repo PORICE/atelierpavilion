@@ -1,6 +1,7 @@
 import {
  ListingPlan,
  ListingPlanId,
+ PlatformConfig,
  QuoteLineItem,
  QuoteRequest,
  QuoteStatus,
@@ -9,38 +10,17 @@ import {
  SellerQuoteDetails,
  Vendor,
 } from '../types/rental';
+import { getConfiguredPlan, loadPlatformConfig } from './monetization';
 
 export const ATA_SERVICE_CHARGE_RATE = 1;
 
-export const LISTING_PLANS: ListingPlan[] = [
- {
- id: 'starter',
- name: 'Starter Plan',
- audience: 'For boutique suppliers',
- monthlyPriceKes: 2500,
- maxActiveProducts: 3,
- rfqUnlockFeeKes: 600,
- },
- {
- id: 'growth',
- name: 'Growth Plan',
- audience: 'For scaling rental houses',
- monthlyPriceKes: 6500,
- maxActiveProducts: 10,
- rfqUnlockFeeKes: 450,
- },
- {
- id: 'enterprise',
- name: 'Enterprise Plan',
- audience: 'For full-service production houses',
- monthlyPriceKes: 15000,
- maxActiveProducts: null,
- rfqUnlockFeeKes: 300,
- },
-];
+export const LISTING_PLANS: ListingPlan[] = loadPlatformConfig().plans;
 
-export function getListingPlan(planId?: ListingPlanId): ListingPlan {
- return LISTING_PLANS.find((p) => p.id === planId) ?? LISTING_PLANS[0];
+export function getListingPlan(
+ planId?: ListingPlanId,
+ config?: PlatformConfig
+): ListingPlan {
+ return getConfiguredPlan(config ?? loadPlatformConfig(), planId);
 }
 
 export function canRevealSupplierContacts(status: QuoteStatus): boolean {

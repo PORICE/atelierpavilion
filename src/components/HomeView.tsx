@@ -14,6 +14,7 @@ import { useMarketplace } from '../context/MarketplaceContext';
 import { PRODUCT_CATEGORIES } from '../data/seedData';
 import { ProductCategory } from '../types/rental';
 import { formatCurrency } from '../utils/pricing';
+import { matchesSearchTerm, ROTATING_SEARCH_TERMS } from '../utils/searchTerms';
 
 const CITY_OPTIONS = [
   'Nairobi',
@@ -26,12 +27,16 @@ const CITY_OPTIONS = [
 ];
 
 const POPULAR_SEARCHES = [
-  'Chiavari Chairs',
-  'Clearspan Tents',
-  'Festoon Lighting',
-  'Banquet Tables',
-  'Sound & PA',
-  'Table Linens',
+  'Chairs',
+  'Tents',
+  'Lighting',
+  'Suppliers',
+  'DJs',
+  'Money Queens',
+  'Inflatable Castles',
+  'Balloons',
+  'Tables',
+  'Photo Booths',
 ];
 
 type SuggestionItem =
@@ -97,11 +102,13 @@ export const HomeView: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isDropdownOpen, setIsDropdownOpen] = useState<boolean>(false);
   const [activeIndex, setActiveIndex] = useState<number>(-1);
+  const [rotatingTermIndex, setRotatingTermIndex] = useState<number>(0);
 
   const searchShellRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const hasTyped = searchQuery.trim().length > 0;
+  const rotatingSearchTerm = ROTATING_SEARCH_TERMS[rotatingTermIndex] ?? 'chairs';
 
   const vendorMap = useMemo(() => {
     const map = new Map<string, (typeof vendors)[number]>();
@@ -118,7 +125,7 @@ export const HomeView: React.FC = () => {
 
     // 1. Matching categories
     for (const cat of PRODUCT_CATEGORIES) {
-      if (cat.toLowerCase().includes(q)) {
+      if (matchesSearchTerm(cat, q)) {
         const count = products.filter((p) => p.isActive && p.category === cat).length;
         items.push({
           id: `cat-${cat}`,
@@ -133,7 +140,7 @@ export const HomeView: React.FC = () => {
 
     // 2. Matching popular / keyword completions
     for (const term of POPULAR_SEARCHES) {
-      if (term.toLowerCase().includes(q) && !seenLabels.has(term.toLowerCase())) {
+      if (matchesSearchTerm(term, q) && !seenLabels.has(term.toLowerCase())) {
         items.push({
           id: `pop-${term}`,
           kind: 'query',
@@ -145,12 +152,26 @@ export const HomeView: React.FC = () => {
       }
     }
 
-    // 3. Matching suppliers
+    // 3. Matching rotating search prompts
+    for (const term of ROTATING_SEARCH_TERMS) {
+      if (items.length >= 4) break;
+      const normalized = term.toLowerCase();
+      if (normalized.includes(q) && !seenLabels.has(normalized)) {
+        items.push({
+          id: `rotate-${normalized}-${items.length}`,
+          kind: 'query',
+          label: term,
+          subtitle: `Try searching ${selectedCity ? `in ${selectedCity}` : 'the catalog'}`,
+          query: term,
+        });
+        seenLabels.add(normalized);
+      }
+    }
+
+    // 4. Matching suppliers
     for (const v of vendors) {
       if (
-        v.name.toLowerCase().includes(q) ||
-        v.specialty.toLowerCase().includes(q) ||
-        v.city.toLowerCase().includes(q)
+        matchesSearchTerm(`${v.name} ${v.specialty} ${v.city} supplier`, q)
       ) {
         if (!seenLabels.has(v.name.toLowerCase())) {
           items.push({
@@ -166,13 +187,13 @@ export const HomeView: React.FC = () => {
       if (items.length >= 4) break;
     }
 
-    // 4. Matching active equipment items (prioritizing active pill filters)
+    // 5. Matching active equipment items (prioritizing active pill filters)
     const activeProducts = products.filter((p) => p.isActive);
     const matchingProducts = activeProducts
       .filter((p) => {
         const vendor = vendorMap.get(p.vendorId);
-        const hay = `${p.name} ${p.category} ${p.material} ${p.description} ${vendor?.name ?? ''} ${vendor?.city ?? ''}`.toLowerCase();
-        return hay.includes(q);
+        const hay = `${p.name} ${p.category} ${p.material} ${p.description} ${vendor?.name ?? ''} ${vendor?.city ?? ''} supplier`;
+        return matchesSearchTerm(hay, q);
       })
       .sort((a, b) => {
         const aCity = vendorMap.get(a.vendorId)?.city === selectedCity ? 1 : 0;
@@ -195,7 +216,7 @@ export const HomeView: React.FC = () => {
       });
     }
 
-    // 5. Fallback direct search query option at bottom
+    // 6. Fallback direct search query option at bottom
     if (!seenLabels.has(q)) {
       items.push({
         id: 'exact-query',
@@ -237,6 +258,15 @@ export const HomeView: React.FC = () => {
       document.removeEventListener('touchstart', handleOutsideClick);
     };
   }, []);
+
+  useEffect(() => {
+    if (hasTyped || typeof window === 'undefined') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setInterval(() => {
+      setRotatingTermIndex((index) => (index + 1) % ROTATING_SEARCH_TERMS.length);
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [hasTyped]);
 
   const runSearch = (override?: {
     query?: string;
@@ -315,16 +345,20 @@ export const HomeView: React.FC = () => {
         </div>
 
         {/* Sleek Unified Pill Search Console + Google-Style Autocomplete */}
+        <p id="home-search-hint" className="sr-only">
+          Search examples include chairs, tents, lighting, suppliers, DJs, money queens,
+          inflatable castles, and balloons.
+        </p>
         <div ref={searchShellRef} className="relative w-full">
           <form
             onSubmit={handleSubmit}
             aria-label="Search event rentals"
-            className="flex flex-col md:flex-row md:items-center gap-1.5 md:gap-0 rounded-2xl md:rounded-full border border-[#CBD2DE] dark:border-[#323846] bg-white/98 dark:bg-[#181B22]/98 backdrop-blur-xl px-2.5 py-2 md:px-2 md:py-1.5 shadow-[0_14px_40px_rgba(32,35,43,0.10)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.48)] focus-within:border-[#3157E8] dark:focus-within:border-[#6E8BFF] focus-within:ring-4 focus-within:ring-[#3157E8]/10 transition-all"
+            className="flex flex-col md:flex-row md:items-center gap-1.5 md:gap-0 rounded-2xl md:rounded-full border border-[#CBD2DE] dark:border-[#323846] bg-[#FAF7F2] dark:bg-[#181B22] px-2.5 py-2 md:px-2 md:py-1.5 focus-within:border-[#1E3A5F] dark:focus-within:border-[#A8CCF5] focus-within:ring-4 focus-within:ring-[#1E3A5F]/10 transition-all"
           >
             {/* Primary Keyword Segment */}
             <div className="flex flex-1 min-w-0 items-center gap-2.5 px-2.5 md:pl-4 md:pr-3 min-h-[42px] md:min-h-[46px]">
               <Search
-                className="h-4 w-4 shrink-0 text-[#3157E8] dark:text-[#8BA3FF]"
+                className="h-4 w-4 shrink-0 text-[#1E3A5F] dark:text-[#A8CCF5]"
                 aria-hidden="true"
               />
               <input
@@ -333,6 +367,7 @@ export const HomeView: React.FC = () => {
                 type="text"
                 role="combobox"
                 aria-label="Search catalog"
+                aria-describedby="home-search-hint"
                 aria-expanded={isDropdownOpen && hasTyped && suggestions.length > 0}
                 aria-controls="home-search-suggestions"
                 aria-autocomplete="list"
@@ -347,7 +382,7 @@ export const HomeView: React.FC = () => {
                   setIsDropdownOpen(val.trim().length > 0);
                 }}
                 onKeyDown={handleInputKeyDown}
-                placeholder="Search chairs, tents, lighting, suppliers..."
+                placeholder={`Search ${rotatingSearchTerm}...`}
                 className="h-10 min-w-0 flex-1 bg-transparent text-sm sm:text-[15px] text-[#20232B] dark:text-[#F4F5F7] placeholder:text-[#525C6E] dark:placeholder:text-[#9CA3AF] focus:outline-none"
               />
               {hasTyped ? (
@@ -447,11 +482,11 @@ export const HomeView: React.FC = () => {
               </label>
             </div>
 
-            {/* Conditional Search CTA — Appears Only While Typing / When Input Has Text */}
+            {/* Conditional Search CTA: Appears Only While Typing or When Input Has Text */}
             {hasTyped && (
               <button
                 type="submit"
-                className="inline-flex min-h-[40px] md:min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl md:rounded-full bg-[#3157E8] px-5 text-xs sm:text-sm font-bold text-white shadow-[0_4px_14px_rgba(49,87,232,0.28)] hover:bg-[#2545C7] transition-all whitespace-nowrap cursor-pointer md:ml-1"
+                className="inline-flex min-h-[40px] md:min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl md:rounded-full bg-[#1E3A5F] px-5 text-xs sm:text-sm font-bold text-white hover:bg-[#162D4A] transition-all whitespace-nowrap cursor-pointer md:ml-1"
               >
                 <Search className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Search</span>
@@ -465,7 +500,7 @@ export const HomeView: React.FC = () => {
               id="home-search-suggestions"
               role="listbox"
               aria-label="Recommended searches"
-              className="absolute left-0 right-0 top-full mt-2 z-30 max-h-[min(17.5rem,35vh)] overflow-y-auto rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] py-1.5 shadow-[0_18px_48px_rgba(32,35,43,0.16)] dark:shadow-[0_18px_48px_rgba(0,0,0,0.58)]"
+              className="absolute left-0 right-0 top-full mt-2 z-30 max-h-[min(17.5rem,35vh)] overflow-y-auto rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] py-1.5"
             >
               {suggestions.map((item, idx) => {
                 const isActive = idx === activeIndex;
@@ -486,9 +521,9 @@ export const HomeView: React.FC = () => {
                     <div className="flex min-w-0 items-center gap-3">
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F3F0EA] dark:bg-[#111318] text-[#525C6E] dark:text-[#9CA3AF]">
                         {item.kind === 'category' ? (
-                          <Tag className="h-3.5 w-3.5 text-[#3157E8] dark:text-[#8BA3FF]" aria-hidden="true" />
+                          <Tag className="h-3.5 w-3.5 text-[#1E3A5F] dark:text-[#A8CCF5]" aria-hidden="true" />
                         ) : item.kind === 'vendor' ? (
-                          <Store className="h-3.5 w-3.5 text-[#16A36A]" aria-hidden="true" />
+                          <Store className="h-3.5 w-3.5 text-[#1E3A5F]" aria-hidden="true" />
                         ) : (
                           <Search className="h-3.5 w-3.5" aria-hidden="true" />
                         )}
@@ -507,7 +542,7 @@ export const HomeView: React.FC = () => {
 
                     <div className="flex shrink-0 items-center gap-2">
                       {item.kind === 'product' && (
-                        <span className="font-mono text-xs font-semibold text-[#3157E8] dark:text-[#8BA3FF] tabular-nums">
+                        <span className="font-mono text-xs font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
                           {item.priceLabel}
                         </span>
                       )}
@@ -536,7 +571,7 @@ export const HomeView: React.FC = () => {
               key={term}
               type="button"
               onClick={() => runSearch({ query: term })}
-              className="inline-flex items-center rounded-full border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] px-3.5 py-1.5 text-xs font-semibold text-[#20232B] dark:text-[#F4F5F7] shadow-[0_1px_4px_rgba(32,35,43,0.06)] hover:border-[#3157E8] hover:text-[#3157E8] dark:hover:border-[#8BA3FF] dark:hover:text-[#8BA3FF] transition-colors whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center rounded-full border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] px-3.5 py-1.5 text-xs font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:border-[#1E3A5F] hover:text-[#1E3A5F] dark:hover:border-[#A8CCF5] dark:hover:text-[#A8CCF5] transition-colors whitespace-nowrap cursor-pointer"
             >
               {term}
             </button>

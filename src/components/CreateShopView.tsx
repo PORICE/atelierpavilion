@@ -270,19 +270,19 @@ export const CreateShopView: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveView('catalog')}
-          className="inline-flex items-center gap-1.5 font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:text-[#3157E8] dark:hover:text-[#8BA3FF] cursor-pointer"
+          className="inline-flex items-center gap-1.5 font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] cursor-pointer"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Back to Marketplace
         </button>
-        <span className="font-mono font-bold tabular-nums text-[#3157E8] dark:text-[#8BA3FF]">
+        <span className="font-mono font-bold tabular-nums text-[#1E3A5F] dark:text-[#A8CCF5]">
           Step {step} of 3
         </span>
       </div>
 
       {/* Page Title */}
       <div className="mt-7">
-        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#3157E8] dark:text-[#8BA3FF]">
+        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#1E3A5F] dark:text-[#A8CCF5]">
           Partner Onboarding · Nairobi Marketplace
         </p>
         <h1 className="mt-1.5 text-3xl sm:text-4xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
@@ -298,7 +298,7 @@ export const CreateShopView: React.FC = () => {
       <div
         role="tablist"
         aria-label="Shop onboarding steps"
-        className="mt-7 grid grid-cols-1 sm:grid-cols-3 gap-1.5 rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] p-1.5 shadow-[0_2px_8px_rgba(0,0,0,0.05)]"
+        className="mt-7 grid grid-cols-1 sm:grid-cols-3 gap-1.5 rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] p-1.5"
       >
         {[
           { num: 1 as const, label: '1. Shop Identity & Rates' },
@@ -321,9 +321,9 @@ export const CreateShopView: React.FC = () => {
               }}
               className={`flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                 active
-                  ? 'bg-[#3157E8] text-white shadow-xs'
+                  ? 'bg-[#1E3A5F] text-white'
                   : completed
-                    ? 'bg-[#16A36A]/10 text-[#0D6E47] dark:text-[#6EE7B7] hover:bg-[#16A36A]/16 cursor-pointer'
+                    ? 'bg-[#1E3A5F]/10 text-[#162D4A] dark:text-[#A8CCF5] hover:bg-[#1E3A5F]/16 cursor-pointer'
                     : 'text-[#525C6E] dark:text-[#9CA3AF]'
               }`}
             >
@@ -374,7 +374,7 @@ export const CreateShopView: React.FC = () => {
           />
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2 rounded-xl border border-dashed border-[#3157E8]/35 bg-[#F3F0EA] dark:bg-[#111318] p-4">
+            <div className="sm:col-span-2 rounded-xl border border-dashed border-[#1E3A5F]/35 bg-[#F3F0EA] dark:bg-[#111318] p-4">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5">
                   {logoDataUrl ? (
@@ -382,12 +382,12 @@ export const CreateShopView: React.FC = () => {
                       src={logoDataUrl}
                       alt="Uploaded shop logo preview"
                       referrerPolicy="no-referrer"
-                      className="h-14 w-14 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] object-contain p-1 shrink-0"
+                      className="h-14 w-14 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] object-contain p-1 shrink-0"
                     />
                   ) : (
                     <div
                       aria-hidden="true"
-                      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-[#3157E8]/20 bg-[#3157E8]/10 text-lg font-bold text-[#3157E8] dark:text-[#8BA3FF]"
+                      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-[#1E3A5F]/20 bg-[#1E3A5F]/10 text-lg font-bold text-[#1E3A5F] dark:text-[#A8CCF5]"
                     >
                       {(name.trim() || 'AP').slice(0, 2).toUpperCase()}
                     </div>
@@ -618,7 +618,7 @@ export const CreateShopView: React.FC = () => {
               </p>
             </div>
             <ShieldCheck
-              className="h-5 w-5 text-[#3157E8] dark:text-[#8BA3FF] shrink-0"
+              className="h-5 w-5 text-[#1E3A5F] dark:text-[#A8CCF5] shrink-0"
               aria-hidden="true"
             />
           </div>
@@ -630,8 +630,8 @@ export const CreateShopView: React.FC = () => {
                 key={check.label}
                 className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
                   check.done
-                    ? 'bg-[#16A36A]/12 text-[#0D6E47] dark:text-[#6EE7B7]'
-                    : 'bg-white dark:bg-[#181B22] border border-[#CBD2DE] dark:border-[#272B36] text-[#525C6E] dark:text-[#9CA3AF]'
+                    ? 'bg-[#1E3A5F]/12 text-[#162D4A] dark:text-[#A8CCF5]'
+                    : 'bg-[#FAF7F2] dark:bg-[#181B22] border border-[#CBD2DE] dark:border-[#272B36] text-[#525C6E] dark:text-[#9CA3AF]'
                 }`}
               >
                 <Check className="h-3 w-3" aria-hidden="true" />
@@ -793,7 +793,7 @@ export const CreateShopView: React.FC = () => {
               />
             </label>
 
-            <div className="sm:col-span-2 rounded-xl border border-dashed border-[#3157E8]/35 bg-[#F3F0EA] dark:bg-[#111318] p-4">
+            <div className="sm:col-span-2 rounded-xl border border-dashed border-[#1E3A5F]/35 bg-[#F3F0EA] dark:bg-[#111318] p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="text-xs font-bold text-[#20232B] dark:text-[#F4F5F7]">
@@ -819,15 +819,15 @@ export const CreateShopView: React.FC = () => {
                   {documentNames.map((docName) => (
                     <span
                       key={docName}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] px-2.5 py-1 font-mono text-[11px] text-[#20232B] dark:text-[#F4F5F7]"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] px-2.5 py-1 font-mono text-[11px] text-[#20232B] dark:text-[#F4F5F7]"
                     >
-                      <FileText className="h-3 w-3 text-[#3157E8] dark:text-[#8BA3FF]" aria-hidden="true" />
+                      <FileText className="h-3 w-3 text-[#1E3A5F] dark:text-[#A8CCF5]" aria-hidden="true" />
                       <span>{docName}</span>
                       <button
                         type="button"
                         aria-label={`Remove ${docName}`}
                         onClick={() => removeDocument(docName)}
-                        className="text-[#525C6E] hover:text-[#B42318] dark:hover:text-[#FCA5A5] cursor-pointer"
+                        className="min-h-[44px] min-w-[44px] text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#B42318] dark:hover:text-[#FCA5A5] cursor-pointer"
                       >
                         <X className="h-3 w-3" aria-hidden="true" />
                       </button>
@@ -953,10 +953,10 @@ export const CreateShopView: React.FC = () => {
             <div className="rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="inline-flex items-center gap-1.5 font-bold text-[#20232B] dark:text-[#F4F5F7]">
-                  <SlidersHorizontal className="h-3.5 w-3.5 text-[#3157E8] dark:text-[#8BA3FF]" aria-hidden="true" />
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-[#1E3A5F] dark:text-[#A8CCF5]" aria-hidden="true" />
                   Expected Monthly RFQs
                 </span>
-                <span className="font-mono font-bold text-[#3157E8] dark:text-[#8BA3FF] tabular-nums">
+                <span className="font-mono font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
                   {estimatedMonthlyRfqs} RFQs / mo
                 </span>
               </div>
@@ -968,72 +968,71 @@ export const CreateShopView: React.FC = () => {
                 aria-label="Expected monthly RFQ volume"
                 value={estimatedMonthlyRfqs}
                 onChange={(e) => setEstimatedMonthlyRfqs(Number(e.target.value))}
-                className="mt-2 w-full accent-[#3157E8] cursor-pointer"
+                className="mt-2 w-full accent-[#1E3A5F] cursor-pointer"
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              {LISTING_PLANS.map((plan) => {
-                const selected = planId === plan.id;
-                const isBestValue = bestValuePlanId === plan.id;
-                const estMonthlyTotal =
-                  plan.monthlyPriceKes +
-                  estimatedMonthlyRfqs * plan.rfqUnlockFeeKes;
-
-                return (
-                  <button
-                    key={plan.id}
-                    type="button"
-                    onClick={() => {
-                      setPlanId(plan.id);
-                      setInitialWalletTopUpKes((prev) =>
-                        Math.max(prev, plan.monthlyPriceKes + 2500)
-                      );
-                    }}
-                    className={`rounded-2xl border p-4 text-left transition-all cursor-pointer ${
-                      selected
-                        ? 'border-[#3157E8] dark:border-[#6E8BFF] bg-[#3157E8]/8 dark:bg-[#3157E8]/18 ring-2 ring-[#3157E8]/20'
-                        : 'border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] hover:border-[#3157E8]/40'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-[11px] font-bold text-[#3157E8] dark:text-[#8BA3FF]">
-                        {plan.audience}
-                      </p>
-                      {isBestValue && (
-                        <span className="rounded-lg bg-[#16A36A]/12 px-2 py-0.5 text-[10px] font-bold text-[#0D6E47] dark:text-[#6EE7B7]">
-                          Best Value
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-1 text-lg font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
-                      {plan.name}
-                    </p>
-                    <p className="mt-2 font-mono text-lg font-bold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
-                      {formatCurrency(plan.monthlyPriceKes)}
-                      <span className="text-xs font-normal text-[#525C6E] dark:text-[#9CA3AF]">
-                        {' '}
-                        / mo
-                      </span>
-                    </p>
-                    <p className="mt-2 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
-                      {plan.maxActiveProducts
-                        ? `Up to ${plan.maxActiveProducts} active products`
-                        : 'Unlimited active products'}
-                    </p>
-                    <p className="mt-1 font-mono text-xs font-semibold text-[#3157E8] dark:text-[#8BA3FF] tabular-nums">
-                      {formatCurrency(plan.rfqUnlockFeeKes)} per RFQ unlock
-                    </p>
-                    <p className="mt-2 border-t border-[#CBD2DE] dark:border-[#272B36] pt-2 text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
-                      Est. at {estimatedMonthlyRfqs} RFQs:{' '}
-                      <span className="font-mono font-bold text-[#20232B] dark:text-[#F4F5F7]">
-                        {formatCurrency(estMonthlyTotal)}
-                      </span>
-                    </p>
-                  </button>
-                );
-              })}
+            <div className="overflow-hidden rounded-xl border border-[#CBD2DE] dark:border-[#272B36]">
+              <table className="w-full border-collapse text-left text-xs">
+                <caption className="sr-only">Monthly listing plans and included limits</caption>
+                <thead>
+                  <tr className="border-b border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318]">
+                    <th scope="col" className="px-4 py-3 font-semibold text-[#525C6E] dark:text-[#9CA3AF]">Plan</th>
+                    <th scope="col" className="px-4 py-3 font-semibold text-[#525C6E] dark:text-[#9CA3AF]">Price</th>
+                    <th scope="col" className="px-4 py-3 font-semibold text-[#525C6E] dark:text-[#9CA3AF]">Listings</th>
+                    <th scope="col" className="px-4 py-3 font-semibold text-[#525C6E] dark:text-[#9CA3AF]">Team</th>
+                    <th scope="col" className="px-4 py-3 font-semibold text-[#525C6E] dark:text-[#9CA3AF]">Select</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {LISTING_PLANS.map((plan) => {
+                    const selected = planId === plan.id;
+                    return (
+                      <tr
+                        key={plan.id}
+                        className={`border-b border-[#CBD2DE] dark:border-[#272B36] last:border-b-0 ${selected ? 'bg-[#1E3A5F]/8 dark:bg-[#1E3A5F]/18' : ''}`}
+                      >
+                        <th scope="row" className="px-4 py-3 font-semibold text-[#20232B] dark:text-[#F4F5F7]">
+                          {plan.name}
+                        </th>
+                        <td className="px-4 py-3 font-mono font-semibold tabular-nums text-[#20232B] dark:text-[#F4F5F7]">
+                          {plan.monthlyPriceKes === 0 ? 'Free' : `${formatCurrency(plan.monthlyPriceKes)} / mo`}
+                        </td>
+                        <td className="px-4 py-3 text-[#525C6E] dark:text-[#9CA3AF]">
+                          {plan.maxActiveProducts ? `Up to ${plan.maxActiveProducts}` : 'Unlimited'}
+                        </td>
+                        <td className="px-4 py-3 text-[#525C6E] dark:text-[#9CA3AF]">
+                          {plan.maxStaffAccounts}
+                        </td>
+                        <td className="px-4 py-3">
+                          <button
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => {
+                              setPlanId(plan.id);
+                              setInitialWalletTopUpKes((prev) =>
+                                Math.max(prev, plan.monthlyPriceKes + 2500)
+                              );
+                            }}
+                            className={`inline-flex min-h-[44px] items-center rounded-xl border px-3 text-xs font-semibold cursor-pointer ${
+                              selected
+                                ? 'border-[#1E3A5F] bg-[#1E3A5F] text-white'
+                                : 'border-[#CBD2DE] dark:border-[#272B36] text-[#1E3A5F] dark:text-[#A8CCF5] hover:border-[#1E3A5F]'
+                            }`}
+                          >
+                            {selected ? 'Selected' : 'Choose'}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
+            <p className="text-[11px] leading-relaxed text-[#525C6E] dark:text-[#9CA3AF]">
+              RFQ unlock fees are charged separately and calculated from each event's declared
+              budget using the published formula. The exact amount is shown before payment.
+            </p>
 
             <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] p-4 sm:grid-cols-2 sm:items-center">
               <label className="block">
@@ -1053,7 +1052,7 @@ export const CreateShopView: React.FC = () => {
                       )
                     )
                   }
-                  className={`mt-1 w-full bg-white dark:bg-[#181B22] px-3 py-2 font-mono text-sm tabular-nums ${AP_SURFACES.input}`}
+                  className={`mt-1 w-full bg-[#FAF7F2] dark:bg-[#181B22] px-3 py-2 font-mono text-sm tabular-nums ${AP_SURFACES.input}`}
                 />
               </label>
 
@@ -1066,7 +1065,7 @@ export const CreateShopView: React.FC = () => {
                 </p>
                 <p>
                   Remaining RFQ unlock balance:{' '}
-                  <span className="font-mono font-bold text-[#3157E8] dark:text-[#8BA3FF] tabular-nums">
+                  <span className="font-mono font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
                     {formatCurrency(remainingUnlockBalance)} ({coveredUnlocks} unlocks)
                   </span>
                 </p>

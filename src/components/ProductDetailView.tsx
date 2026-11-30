@@ -151,7 +151,7 @@ export const ProductDetailView: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveView('catalog')}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] px-3 py-1.5 font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:border-[#3157E8] hover:text-[#3157E8] dark:hover:text-[#8BA3FF] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] px-3 py-1.5 font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:border-[#1E3A5F] hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] transition-colors cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               Back to marketplace
@@ -183,7 +183,7 @@ export const ProductDetailView: React.FC = () => {
                   /* ignore */
                 }
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] px-2.5 py-1.5 font-mono text-[11px] font-medium text-[#20232B] dark:text-[#F4F5F7] hover:border-[#3157E8] hover:text-[#3157E8] dark:hover:text-[#8BA3FF] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] px-2.5 py-1.5 font-mono text-[11px] font-medium text-[#20232B] dark:text-[#F4F5F7] hover:border-[#1E3A5F] hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] transition-colors cursor-pointer"
               title="Copy link to this item"
             >
               <Copy className="h-3 w-3" aria-hidden="true" />
@@ -197,7 +197,7 @@ export const ProductDetailView: React.FC = () => {
               )}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#16A36A]/35 bg-[#16A36A]/10 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#0D6E47] dark:text-[#6EE7B7] hover:bg-[#16A36A]/18 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E3A5F]/35 bg-[#1E3A5F]/10 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#162D4A] dark:text-[#A8CCF5] hover:bg-[#1E3A5F]/18 transition-colors cursor-pointer"
               title="Share on WhatsApp"
             >
               <Share2 className="h-3 w-3" aria-hidden="true" />
@@ -224,14 +224,14 @@ export const ProductDetailView: React.FC = () => {
 
             {/* Technical & Logistics Notes */}
             <div className={`${AP_SURFACES.card} p-6`}>
-              <h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#3157E8] dark:text-[#8BA3FF]">
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#1E3A5F] dark:text-[#A8CCF5]">
                 Specifications &amp; Fulfillment
               </h2>
               <dl className="mt-4 grid grid-cols-2 gap-4 text-xs sm:grid-cols-4">
                 <div className="rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] p-3">
                   <dt className="text-[#525C6E] dark:text-[#9CA3AF]">Location</dt>
                   <dd className="mt-1 inline-flex items-center gap-1 font-semibold text-[#20232B] dark:text-[#F4F5F7]">
-                    <MapPin className="h-3.5 w-3.5 text-[#3157E8] dark:text-[#8BA3FF]" aria-hidden="true" />
+                    <MapPin className="h-3.5 w-3.5 text-[#1E3A5F] dark:text-[#A8CCF5]" aria-hidden="true" />
                     {vendor?.city ?? 'Nairobi'}
                   </dd>
                 </div>
@@ -275,10 +275,10 @@ export const ProductDetailView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => openVendorProfile(vendor.id)}
-                      className="inline-flex items-center gap-1 font-semibold text-[#3157E8] dark:text-[#8BA3FF] hover:underline underline-offset-4 cursor-pointer"
+                      className="inline-flex items-center gap-1 font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] hover:underline underline-offset-4 cursor-pointer"
                     >
                       {vendor.kycStatus === 'verified' && (
-                        <span className="inline-flex items-center gap-0.5 rounded-md bg-[#16A36A]/12 px-1.5 py-0.5 text-[10px] font-semibold text-[#0D6E47] dark:text-[#6EE7B7]">
+                        <span className="inline-flex items-center gap-0.5 rounded-md bg-[#1E3A5F]/12 px-1.5 py-0.5 text-[10px] font-semibold text-[#162D4A] dark:text-[#A8CCF5]">
                           <BadgeCheck className="h-3 w-3" aria-hidden="true" />
                           Verified
                         </span>
@@ -305,7 +305,7 @@ export const ProductDetailView: React.FC = () => {
               <div className="rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#20232B] dark:text-[#F4F5F7]">
-                    <Calendar className="h-3.5 w-3.5 text-[#3157E8] dark:text-[#8BA3FF]" aria-hidden="true" />
+                    <Calendar className="h-3.5 w-3.5 text-[#1E3A5F] dark:text-[#A8CCF5]" aria-hidden="true" />
                     Check Dates ({rentalDays}{' '}
                     {rentalDays === 1 ? 'day' : 'days'})
                   </span>
@@ -315,7 +315,7 @@ export const ProductDetailView: React.FC = () => {
                         ? 'bg-[#F05252]/12 text-[#B42318] dark:text-[#FCA5A5]'
                         : available < product.minOrderQty
                           ? 'bg-[#FFC247]/22 text-[#7A5100] dark:text-[#FFD67A]'
-                          : 'bg-[#16A36A]/12 text-[#0D6E47] dark:text-[#6EE7B7]'
+                          : 'bg-[#1E3A5F]/12 text-[#162D4A] dark:text-[#A8CCF5]'
                     }`}
                   >
                     {available === 0 ? (
@@ -338,7 +338,7 @@ export const ProductDetailView: React.FC = () => {
                       onChange={(e) =>
                         updateEventContext({ startDate: e.target.value })
                       }
-                      className="mt-1 w-full rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] px-2.5 py-1.5 font-mono text-xs text-[#20232B] dark:text-[#F4F5F7] tabular-nums focus:border-[#3157E8] focus:outline-none"
+                      className="mt-1 w-full rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] px-2.5 py-1.5 font-mono text-xs text-[#20232B] dark:text-[#F4F5F7] tabular-nums focus:border-[#1E3A5F] focus:outline-none"
                     />
                   </label>
                   <label className="block">
@@ -352,7 +352,7 @@ export const ProductDetailView: React.FC = () => {
                       onChange={(e) =>
                         updateEventContext({ endDate: e.target.value })
                       }
-                      className="mt-1 w-full rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] px-2.5 py-1.5 font-mono text-xs text-[#20232B] dark:text-[#F4F5F7] tabular-nums focus:border-[#3157E8] focus:outline-none"
+                      className="mt-1 w-full rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] px-2.5 py-1.5 font-mono text-xs text-[#20232B] dark:text-[#F4F5F7] tabular-nums focus:border-[#1E3A5F] focus:outline-none"
                     />
                   </label>
                 </div>
@@ -364,7 +364,7 @@ export const ProductDetailView: React.FC = () => {
                         ? 'bg-[#F05252]'
                         : available < product.minOrderQty
                           ? 'bg-[#FFC247]'
-                          : 'bg-[#16A36A]'
+                          : 'bg-[#1E3A5F]'
                     }`}
                     style={{
                       width: `${Math.min(
@@ -382,7 +382,7 @@ export const ProductDetailView: React.FC = () => {
                   <span className="font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
                     Package Tier
                   </span>
-                  <span className="font-mono font-bold text-[#3157E8] dark:text-[#8BA3FF] tabular-nums">
+                  <span className="font-mono font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
                     {formatCurrency(unitPackagePrice)} / {durationMeta.unitLabel}
                   </span>
                 </div>
@@ -409,8 +409,8 @@ export const ProductDetailView: React.FC = () => {
                         onClick={() => handleDurationChange(opt.id)}
                         className={`rounded-xl border p-2.5 text-left transition-all cursor-pointer ${
                           active
-                            ? 'border-[#3157E8] dark:border-[#6E8BFF] bg-[#3157E8]/8 dark:bg-[#3157E8]/20 ring-1 ring-[#3157E8]/25'
-                            : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] hover:border-[#3157E8]/40'
+                            ? 'border-[#1E3A5F] dark:border-[#A8CCF5] bg-[#1E3A5F]/8 dark:bg-[#1E3A5F]/20 ring-1 ring-[#1E3A5F]/25'
+                            : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] hover:border-[#1E3A5F]/40'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-1">
@@ -422,10 +422,10 @@ export const ProductDetailView: React.FC = () => {
                           </span>
                         </div>
                         <p className="mt-1 font-mono text-[11px] font-bold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
-                          {formatCurrency(tierPrice)}
+                          {formatCurrency(tierPrice)} / {getDurationMeta(opt.id).unitLabel}
                         </p>
                         {savingsPct > 0 ? (
-                          <p className="mt-0.5 text-[10px] font-bold text-[#0D6E47] dark:text-[#6EE7B7]">
+                          <p className="mt-0.5 text-[10px] font-bold text-[#162D4A] dark:text-[#A8CCF5]">
                             Save {savingsPct}%
                           </p>
                         ) : (
@@ -439,7 +439,7 @@ export const ProductDetailView: React.FC = () => {
                 </div>
 
                 {duration !== recommendedDuration && (
-                  <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-[#3157E8]/25 bg-[#3157E8]/8 px-3 py-2 text-[11px] text-[#2545C7] dark:text-[#9DB2FF]">
+                  <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-[#1E3A5F]/25 bg-[#1E3A5F]/8 px-3 py-2 text-[11px] text-[#162D4A] dark:text-[#A8CCF5]">
                     <span>
                       Your dates span {rentalDays} days (
                       {getDurationMeta(recommendedDuration).label} tier fits best).
@@ -461,7 +461,7 @@ export const ProductDetailView: React.FC = () => {
                   <p className="text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">
                     Line Estimate ({durationMeta.label})
                   </p>
-                  <p className="font-mono text-2xl sm:text-3xl font-bold text-[#3157E8] dark:text-[#8BA3FF] tabular-nums">
+                  <p className="font-mono text-2xl sm:text-3xl font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
                     {formatCurrency(unitPackagePrice * quantity)}
                   </p>
                 </div>
@@ -512,7 +512,7 @@ export const ProductDetailView: React.FC = () => {
                           : capacityHint.recommendedQty
                       )
                     }
-                    className="font-bold text-[#3157E8] dark:text-[#8BA3FF] underline underline-offset-2 shrink-0 cursor-pointer"
+                    className="font-bold text-[#1E3A5F] dark:text-[#A8CCF5] underline underline-offset-2 shrink-0 cursor-pointer"
                   >
                     Use{' '}
                     {available > 0
@@ -561,7 +561,7 @@ export const ProductDetailView: React.FC = () => {
                   className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors cursor-pointer ${
                     wishlisted
                       ? 'border-[#F05252] bg-[#F05252]/10 text-[#B42318] dark:text-[#FCA5A5]'
-                      : 'border-[#F05252]/45 bg-white dark:bg-[#181B22] text-[#B42318] dark:text-[#FCA5A5] hover:bg-[#F05252]/10'
+                      : 'border-[#F05252]/45 bg-[#FAF7F2] dark:bg-[#181B22] text-[#B42318] dark:text-[#FCA5A5] hover:bg-[#F05252]/10'
                   }`}
                 >
                   <Heart
@@ -599,7 +599,7 @@ export const ProductDetailView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => openVendorProfile(vendor.id)}
-                className="text-xs font-semibold text-[#3157E8] dark:text-[#8BA3FF] hover:underline underline-offset-4 cursor-pointer"
+                className="text-xs font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] hover:underline underline-offset-4 cursor-pointer"
               >
                 View all from {vendor.name}
               </button>
@@ -638,7 +638,7 @@ export const ProductDetailView: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => openVendorProfile(vendor.id)}
-                            className="font-semibold text-[#3157E8] dark:text-[#8BA3FF] hover:underline underline-offset-4 cursor-pointer"
+                            className="font-semibold text-[#1E3A5F] dark:text-[#A8CCF5] hover:underline underline-offset-4 cursor-pointer"
                           >
                             {vendor.name}
                           </button>
@@ -647,11 +647,11 @@ export const ProductDetailView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openProductPage(rel.id)}
-                        className="mt-1.5 text-left text-base font-bold text-[#20232B] dark:text-[#F4F5F7] hover:text-[#3157E8] dark:hover:text-[#8BA3FF] cursor-pointer"
+                        className="mt-1.5 text-left text-base font-bold text-[#20232B] dark:text-[#F4F5F7] hover:text-[#1E3A5F] dark:hover:text-[#A8CCF5] cursor-pointer"
                       >
                         {rel.name}
                       </button>
-                      <p className="mt-2 font-mono text-sm font-bold text-[#3157E8] dark:text-[#8BA3FF] tabular-nums">
+                      <p className="mt-2 font-mono text-sm font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
                         {formatCurrency(rel.dailyRate)}{' '}
                         <span className="font-sans text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">
                           / day
@@ -667,12 +667,12 @@ export const ProductDetailView: React.FC = () => {
       </div>
 
       {/* Sticky mobile CTA */}
-      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#CBD2DE] dark:border-[#272B36] bg-white/95 dark:bg-[#181B22]/95 backdrop-blur-sm px-4 py-3 flex items-center justify-between gap-3 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] px-4 py-3 flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[11px] text-[#525C6E] dark:text-[#9CA3AF] truncate">
             {durationMeta.label} · {quantity} units
           </p>
-          <p className="font-mono text-base font-bold text-[#3157E8] dark:text-[#8BA3FF] tabular-nums">
+          <p className="font-mono text-base font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
             {formatCurrency(unitPackagePrice * quantity)}
           </p>
         </div>
@@ -683,8 +683,8 @@ export const ProductDetailView: React.FC = () => {
             aria-label={wishlisted ? 'Remove from saved' : 'Save item'}
             className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
               wishlisted
-                ? 'border-[#F05252] bg-[#F05252]/12 text-[#D63838]'
-                : 'border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] text-[#525C6E]'
+                ? 'border-[#F05252] bg-[#F05252]/12 text-[#D63838] dark:text-[#FCA5A5]'
+                : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] text-[#525C6E] dark:text-[#9CA3AF]'
             }`}
           >
             <Heart className={`h-4 w-4 ${wishlisted ? 'fill-current' : ''}`} aria-hidden="true" />

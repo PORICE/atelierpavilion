@@ -8,10 +8,12 @@ import {
 } from './pricing';
 import {
  getQuoteTemplate,
+ getHeaderAccent,
  getVendorInitials,
  hexToRgb,
  resolveQuoteTemplateId,
 } from './quoteTemplates';
+import { getLocalTodayIso } from './operations';
 
 export type PdfPaperFormat = 'letter' | 'a4';
 
@@ -19,8 +21,11 @@ export interface QuotePdfOptions {
   paperFormat: PdfPaperFormat;
   templateId?: QuoteTemplateId;
   clientRecipientName?: string;
+  maskClientContacts?: boolean;
   clientCoverNote?: string;
   paymentInstructions?: string;
+  signatureDataUrl?: string;
+  signatureDate?: string;
   showSignatureBlock: boolean;
   showVendorNotes: boolean;
   showCatalogDiscounts: boolean;
@@ -67,6 +72,7 @@ export function downloadQuotePdf(
  const muted = hexToRgb(palette.muted);
  const primary = hexToRgb(palette.primary);
  const secondary = hexToRgb(palette.secondary);
+ const headerAccent = hexToRgb(getHeaderAccent(palette));
  const hairline = hexToRgb(palette.border);
  const surfaceBg = hexToRgb(palette.surfaceBg);
  const headerBg = hexToRgb(palette.headerBg);
@@ -176,7 +182,7 @@ export function downloadQuotePdf(
 
  doc.setFont(pdfBodyFont, 'bold');
  doc.setFontSize(8);
- doc.setTextColor(...secondary);
+ doc.setTextColor(...headerAccent);
  doc.text('COMMERCIAL RENTAL QUOTATION', textX, 34);
 
  doc.setFont(pdfHeadingFont, 'bold');
@@ -197,7 +203,7 @@ export function downloadQuotePdf(
 
  doc.setFont(pdfBodyFont, 'bold');
  doc.setFontSize(8.5);
- doc.setTextColor(...secondary);
+ doc.setTextColor(...headerAccent);
  doc.text(STATUS_TEXT[quote.status], pageWidth - marginX, 51, {
  align: 'right',
  });
@@ -227,7 +233,7 @@ export function downloadQuotePdf(
 
  doc.setFont(pdfBodyFont, 'bold');
  doc.setFontSize(7.5);
- doc.setTextColor(...secondary);
+ doc.setTextColor(...headerAccent);
  doc.text('COMMERCIAL RENTAL QUOTATION', pageWidth / 2, 71, {
  align: 'center',
  });
@@ -260,7 +266,7 @@ export function downloadQuotePdf(
 
  doc.setFont(pdfBodyFont, 'bold');
  doc.setFontSize(8);
- doc.setTextColor(...secondary);
+ doc.setTextColor(...headerAccent);
  doc.text('COMMERCIAL RENTAL QUOTATION', textStartX, y + 4);
 
  doc.setFont(pdfHeadingFont, 'bold');
@@ -304,7 +310,10 @@ export function downloadQuotePdf(
  }
 
  // Client & Event 2-Column Info Box
- const recipient = options.clientRecipientName?.trim() || quote.renterName;
+ const recipient = options.maskClientContacts
+  ? 'Client contact locked'
+  : options.clientRecipientName?.trim() || quote.renterName;
+ const signatureDate = options.signatureDate || getLocalTodayIso();
  const venueLines = doc.splitTextToSize(
  quote.eventContext.venueAddress,
  contentWidth * 0.46
@@ -336,7 +345,7 @@ export function downloadQuotePdf(
  doc.setFontSize(8.2);
  doc.setTextColor(...muted);
  const renterContactsLine =
- quote.isUnlockedBySeller !== false
+ quote.isUnlockedBySeller === true && !options.maskClientContacts
  ? `${quote.renterEmail} | ${quote.renterPhone}`
  : 'Planner contacts protected until RFQ unlock';
  doc.text(renterContactsLine, colLeft, innerY + 25);
@@ -379,22 +388,22 @@ export function downloadQuotePdf(
 
  const drawTableHeader = () => {
  doc.setFillColor(...surfaceBg);
- doc.rect(marginX, y, contentWidth, 22, 'F');
+ doc.rect(marginX, y, contentWidth, 26, 'F');
  doc.setDrawColor(...hairline);
  doc.line(marginX, y, pageWidth - marginX, y);
- doc.line(marginX, y + 22, pageWidth - marginX, y + 22);
+ doc.line(marginX, y + 26, pageWidth - marginX, y + 26);
 
  doc.setFont(pdfBodyFont, 'bold');
  doc.setFontSize(7.5);
  doc.setTextColor(...muted);
- const ty = y + 14;
+ const ty = y + 16;
  doc.text('ITEM DESCRIPTION', colItem, ty);
  doc.text('QTY', colQty, ty, { align: 'right' });
  doc.text('DAYS', colDays, ty, { align: 'right' });
  doc.text('RATE', colRate, ty, { align: 'right' });
  doc.text('DISC.', colDisc, ty, { align: 'right' });
  doc.text('LINE TOTAL', colTotal, ty, { align: 'right' });
- y += 28;
+ y += 32;
  };
 
  drawTableHeader();
@@ -408,8 +417,8 @@ export function downloadQuotePdf(
  const hasDiscountedRate =
  options.showCatalogDiscounts && item.quotedRate !== item.catalogRate;
  const rowHeight = Math.max(
- 28,
- itemNameLines.length * 12 + (hasDiscountedRate ? 18 : 12)
+ 36,
+ itemNameLines.length * 14 + (hasDiscountedRate ? 22 : 16)
  );
 
  if (y + rowHeight > pageHeight - 130) {
@@ -421,7 +430,7 @@ export function downloadQuotePdf(
  doc.setFont(pdfBodyFont, 'bold');
  doc.setFontSize(9);
  doc.setTextColor(...ink);
- doc.text(itemNameLines, colItem, y + 4);
+ doc.text(itemNameLines, colItem, y + 8);
 
  doc.setFont(pdfBodyFont, 'normal');
  doc.setFontSize(7.5);
@@ -429,7 +438,7 @@ export function downloadQuotePdf(
  const subMeta = hasDiscountedRate
  ? `${item.category} | Catalog ${formatCurrency(item.catalogRate)}/d`
  : item.category;
- doc.text(subMeta, colItem, y + 4 + itemNameLines.length * 11);
+ doc.text(subMeta, colItem, y + 8 + itemNameLines.length * 12);
 
  const gross = item.quotedRate * item.quantity * item.days;
  const net = Math.max(0, gross - item.discountAmount);
@@ -437,27 +446,27 @@ export function downloadQuotePdf(
  doc.setFont('courier', 'normal');
  doc.setFontSize(8.5);
  doc.setTextColor(...ink);
- doc.text(String(item.quantity), colQty, y + 4, { align: 'right' });
- doc.text(String(item.days), colDays, y + 4, { align: 'right' });
- doc.text(formatCurrency(item.quotedRate), colRate, y + 4, { align: 'right' });
+ doc.text(String(item.quantity), colQty, y + 8, { align: 'right' });
+ doc.text(String(item.days), colDays, y + 8, { align: 'right' });
+ doc.text(formatCurrency(item.quotedRate), colRate, y + 8, { align: 'right' });
  doc.setTextColor(...muted);
  doc.text(
  item.discountAmount > 0 ? `-${formatCurrency(item.discountAmount)}` : '-',
  colDisc,
- y + 4,
+ y + 8,
  { align: 'right' }
  );
  doc.setFont('courier', 'bold');
  doc.setTextColor(...ink);
- doc.text(formatCurrency(net), colTotal, y + 4, { align: 'right' });
+ doc.text(formatCurrency(net), colTotal, y + 8, { align: 'right' });
 
  y += rowHeight;
  doc.setDrawColor(...hairline);
- doc.line(marginX, y - 4, pageWidth - marginX, y - 4);
+ doc.line(marginX, y - 6, pageWidth - marginX, y - 6);
  }
 
- y += 12;
- ensureSpace(205);
+ y += 14;
+ ensureSpace(options.showSignatureBlock ? 130 : 205);
 
  // Bottom 2-Column Summary: Notes/Terms Left, Totals Right
  const notesStartY = y;
@@ -595,16 +604,16 @@ export function downloadQuotePdf(
 
  // Client Acceptance & Signature Block
  if (options.showSignatureBlock) {
- ensureSpace(88);
+ ensureSpace(120);
  doc.setDrawColor(...hairline);
  doc.line(marginX, y, pageWidth - marginX, y);
- y += 18;
+ y += 20;
 
  doc.setFont(pdfBodyFont, 'bold');
  doc.setFontSize(8);
  doc.setTextColor(...secondary);
  doc.text('CLIENT ACCEPTANCE & INVENTORY RESERVATION', marginX, y);
- y += 14;
+ y += 16;
 
  doc.setFont(pdfBodyFont, 'normal');
  doc.setFontSize(8);
@@ -614,20 +623,61 @@ export function downloadQuotePdf(
  marginX,
  y
  );
- y += 28;
+ y += 38;
 
+ const signatureY = y;
  const sig1End = marginX + contentWidth * 0.44;
  const sig2Start = marginX + contentWidth * 0.5;
  const sig2End = marginX + contentWidth * 0.76;
  const sig3Start = marginX + contentWidth * 0.81;
 
+ if (options.signatureDataUrl) {
+ try {
+ const props = doc.getImageProperties(options.signatureDataUrl);
+ const maxWidth = sig1End - marginX - 8;
+ const maxHeight = 34;
+ const ratio = props.width > 0 && props.height > 0 ? props.width / props.height : 1;
+ let imageWidth = maxWidth;
+ let imageHeight = imageWidth / ratio;
+ if (imageHeight > maxHeight) {
+ imageHeight = maxHeight;
+ imageWidth = imageHeight * ratio;
+ }
+ const imageFormat = options.signatureDataUrl.startsWith('data:image/jpeg')
+ ? 'JPEG'
+ : 'PNG';
+ doc.addImage(
+ options.signatureDataUrl,
+ imageFormat,
+ marginX,
+ signatureY - 42,
+ imageWidth,
+ imageHeight
+ );
+ } catch {
+ // Keep the unsigned line if the saved image cannot be embedded.
+ }
+ }
+
+ doc.setFont(pdfBodyFont, 'normal');
+ doc.setFontSize(9);
+ doc.setTextColor(...ink);
+ const printedNameLines = doc.splitTextToSize(
+ recipient,
+ sig2End - sig2Start - 8
+ );
+ doc.text(printedNameLines[0] ?? recipient, sig2Start, signatureY - 10);
+ doc.setFont('courier', 'normal');
+ doc.setFontSize(8.5);
+ doc.text(formatDateShort(signatureDate), sig3Start, signatureY - 10);
+
  doc.setDrawColor(...ink);
  doc.setLineWidth(0.6);
- doc.line(marginX, y, sig1End, y);
- doc.line(sig2Start, y, sig2End, y);
- doc.line(sig3Start, y, pageWidth - marginX, y);
+ doc.line(marginX, signatureY, sig1End, signatureY);
+ doc.line(sig2Start, signatureY, sig2End, signatureY);
+ doc.line(sig3Start, signatureY, pageWidth - marginX, signatureY);
 
- y += 11;
+ y += 13;
  doc.setFontSize(7.5);
  doc.setTextColor(...muted);
  doc.text('Client Authorized Signature', marginX, y);
@@ -838,13 +888,13 @@ export function downloadSelectionSummaryPdf(
  ? `${formatDateShort(activeQuote.eventContext.startDate)} - ${formatDateShort(
  activeQuote.eventContext.endDate
  )}`
- : '—';
+ : 'N/A';
  const overallSpanText =
  summary.minStartDate && summary.maxEndDate
  ? `${summary.activeDays}d · Span ${formatDateShort(
  summary.minStartDate
  )} - ${formatDateShort(summary.maxEndDate)}`
- : '—';
+ : 'N/A';
  drawMetricCard(2, 'Date Range (Selected)', activeRangeText, overallSpanText);
 
  y += cardH + 20;

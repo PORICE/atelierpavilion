@@ -49,14 +49,14 @@ const URGENCY_META: Record<
   setup_today: {
     label: 'Setup Scheduled Today',
     pillClass:
-      'border-[#3157E8]/25 bg-[#3157E8]/10 text-[#2545C7] dark:border-[#3157E8]/40 dark:bg-[#3157E8]/20 dark:text-[#9DB2FF]',
-    borderClass: 'border-[#3157E8]/30 dark:border-[#3157E8]/35',
+      'border-[#1E3A5F]/25 bg-[#1E3A5F]/10 text-[#162D4A] dark:border-[#1E3A5F]/40 dark:bg-[#1E3A5F]/20 dark:text-[#A8CCF5]',
+    borderClass: 'border-[#1E3A5F]/30 dark:border-[#1E3A5F]/35',
     Icon: Truck,
   },
   upcoming_setup: {
     label: 'Upcoming Setup / Pickup',
     pillClass:
-      'border-[#8055D9]/30 bg-[#8055D9]/12 text-[#5E35B1] dark:border-[#8055D9]/40 dark:bg-[#8055D9]/22 dark:text-[#C5ADFF]',
+      'border-[#1E3A5F]/30 bg-[#1E3A5F]/12 text-[#162D4A] dark:border-[#1E3A5F]/40 dark:bg-[#1E3A5F]/22 dark:text-[#A8CCF5]',
     borderClass: 'border-[#CBD2DE] dark:border-[#272B36]',
     Icon: CalendarClock,
   },
@@ -166,7 +166,7 @@ export const SellerAlertsTab: React.FC<SellerAlertsTabProps> = ({
       <div className={`${AP_SURFACES.card} p-6 space-y-4`}>
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3157E8] dark:text-[#8BA3FF]">
+            <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E3A5F] dark:text-[#A8CCF5]">
               <Bell className="h-3.5 w-3.5" aria-hidden="true" />
               Proactive Setup & Collection Notifications
             </p>
@@ -225,8 +225,8 @@ export const SellerAlertsTab: React.FC<SellerAlertsTabProps> = ({
                   onClick={() => setUrgencyFilter(tab.id)}
                   className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
                     active
-                      ? 'bg-[#3157E8] text-white shadow-[0_2px_8px_rgba(49,87,232,0.24)]'
-                      : 'border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] text-[#525C6E] dark:text-[#9CA3AF] hover:border-[#3157E8]/40 hover:text-[#20232B] dark:hover:text-[#F4F5F7]'
+                      ? 'bg-[#1E3A5F] text-white'
+                      : 'border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] text-[#525C6E] dark:text-[#9CA3AF] hover:border-[#1E3A5F]/40 hover:text-[#20232B] dark:hover:text-[#F4F5F7]'
                   }`}
                 >
                   <span>{tab.label}</span>
@@ -248,7 +248,7 @@ export const SellerAlertsTab: React.FC<SellerAlertsTabProps> = ({
       {showAddReminder && canManageDispatches && (
         <form
           onSubmit={handleCreateReminder}
-          className="rounded-2xl border border-[#3157E8]/30 bg-white dark:bg-[#181B22] p-5 space-y-4 shadow-[0_2px_8px_rgba(0,0,0,0.08)]"
+          className="rounded-2xl border border-[#1E3A5F]/30 bg-[#FAF7F2] dark:bg-[#181B22] p-5 space-y-4"
         >
           <h3 className="text-lg font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
             Add Shop Reminder
@@ -357,7 +357,7 @@ export const SellerAlertsTab: React.FC<SellerAlertsTabProps> = ({
             return (
               <article
                 key={alert.id}
-                className={`rounded-2xl border bg-white dark:bg-[#181B22] p-5 shadow-[0_2px_8px_rgba(0,0,0,0.08)] transition-all ${
+                className={`rounded-2xl border bg-[#FAF7F2] dark:bg-[#181B22] p-5 transition-all ${
                   meta.borderClass
                 } ${alert.isSnoozed ? 'opacity-65' : ''}`}
               >
@@ -417,7 +417,7 @@ export const SellerAlertsTab: React.FC<SellerAlertsTabProps> = ({
                           </span>
                         )}
                         {typeof alert.quoteValueKes === 'number' && (
-                          <span className="font-mono font-bold text-[#3157E8] dark:text-[#8BA3FF] tabular-nums">
+                          <span className="font-mono font-bold text-[#1E3A5F] dark:text-[#A8CCF5] tabular-nums">
                             Value {formatCurrency(alert.quoteValueKes)}
                           </span>
                         )}
@@ -449,7 +449,7 @@ export const SellerAlertsTab: React.FC<SellerAlertsTabProps> = ({
                           onClick={() =>
                             updateDispatchStatus(dispatch.id, 'returned')
                           }
-                          className={`inline-flex h-8 items-center gap-1.5 rounded-xl px-3.5 text-xs whitespace-nowrap ${AP_SURFACES.btnSuccessGreen}`}
+                          className={`inline-flex h-8 items-center gap-1.5 rounded-xl px-3.5 text-xs whitespace-nowrap ${AP_SURFACES.btnSuccess}`}
                         >
                           <PackageCheck className="h-3.5 w-3.5" aria-hidden="true" />
                           Mark Collected
@@ -461,7 +461,7 @@ export const SellerAlertsTab: React.FC<SellerAlertsTabProps> = ({
                         type="button"
                         disabled={!canManageDispatches}
                         onClick={() => completeOperationalReminder(reminder.id)}
-                        className={`inline-flex h-8 items-center gap-1.5 rounded-xl px-3.5 text-xs whitespace-nowrap ${AP_SURFACES.btnSuccessGreen}`}
+                        className={`inline-flex h-8 items-center gap-1.5 rounded-xl px-3.5 text-xs whitespace-nowrap ${AP_SURFACES.btnSuccess}`}
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                         Complete
@@ -480,7 +480,7 @@ export const SellerAlertsTab: React.FC<SellerAlertsTabProps> = ({
                     <button
                       type="button"
                       onClick={() => dismissOperationalAlert(alert.id)}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] text-[#525C6E] dark:text-[#9CA3AF] hover:border-[#F05252]/50 hover:text-[#B42318] dark:hover:text-[#FCA5A5] cursor-pointer transition-colors"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] text-[#525C6E] dark:text-[#9CA3AF] hover:border-[#F05252]/50 hover:text-[#B42318] dark:hover:text-[#FCA5A5] cursor-pointer transition-colors"
                       aria-label={`Dismiss ${alert.title}`}
                     >
                       <X className="h-3.5 w-3.5" aria-hidden="true" />

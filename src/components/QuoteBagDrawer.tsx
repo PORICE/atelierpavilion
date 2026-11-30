@@ -172,7 +172,7 @@ export const QuoteBagDrawer: React.FC = () => {
 
   return (
     <div
-      className="no-print fixed inset-0 z-50 flex justify-end bg-[#20232B]/55 backdrop-blur-[2px]"
+      className="no-print fixed inset-0 z-50 flex justify-end bg-[#20232B]/55"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) closeQuoteBagDrawer();
       }}
@@ -183,17 +183,17 @@ export const QuoteBagDrawer: React.FC = () => {
         role="dialog"
         aria-modal="true"
         aria-labelledby="quote-drawer-title"
-        className="flex h-full w-full max-w-lg flex-col border-l border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] shadow-2xl"
+        className="flex h-full w-full max-w-lg flex-col border-l border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22] shadow-2xl"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-[#CBD2DE] dark:border-[#272B36] px-5 py-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#3157E8] dark:text-[#8BA3FF]">
+              <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#1E3A5F] dark:text-[#A8CCF5]">
                 Event Quote Bag
               </span>
               {groupedByVendor.length > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-lg bg-[#3157E8]/10 px-2 py-0.5 text-[11px] font-semibold text-[#2545C7] dark:text-[#9DB2FF]">
+                <span className="inline-flex items-center gap-1 rounded-lg bg-[#1E3A5F]/10 px-2 py-0.5 text-[11px] font-semibold text-[#162D4A] dark:text-[#A8CCF5]">
                   <Building2 className="h-3 w-3" aria-hidden="true" />
                   {groupedByVendor.length}{' '}
                   {groupedByVendor.length === 1 ? 'supplier RFQ' : 'supplier RFQs'}
@@ -207,7 +207,7 @@ export const QuoteBagDrawer: React.FC = () => {
               Quote Bag ({totalBagCount} {totalBagCount === 1 ? 'unit' : 'units'})
             </h2>
             <p className="mt-0.5 inline-flex items-center gap-1.5 text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
-              <Calendar className="h-3 w-3 shrink-0 text-[#3157E8] dark:text-[#8BA3FF]" aria-hidden="true" />
+              <Calendar className="h-3 w-3 shrink-0 text-[#1E3A5F] dark:text-[#A8CCF5]" aria-hidden="true" />
               <span>
                 {formatDateShort(eventContext.startDate)} – {formatDateShort(eventContext.endDate)}{' '}
                 ({fallbackRentalDays} {fallbackRentalDays === 1 ? 'day' : 'days'})
@@ -220,7 +220,7 @@ export const QuoteBagDrawer: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setConfirmClear(true)}
-                className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] ${AP_SURFACES.btnDestructive}`}
+                className={`inline-flex min-h-[44px] items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] ${AP_SURFACES.btnDestructive}`}
               >
                 <Trash2 className="h-3 w-3" aria-hidden="true" />
                 Clear
@@ -231,7 +231,7 @@ export const QuoteBagDrawer: React.FC = () => {
               type="button"
               onClick={closeQuoteBagDrawer}
               aria-label="Close quote bag"
-              className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#CBD2DE] dark:border-[#272B36] text-[#525C6E] dark:text-[#9CA3AF] hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D] transition-colors cursor-pointer"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#CBD2DE] dark:border-[#272B36] text-[#525C6E] dark:text-[#9CA3AF] hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D] transition-colors cursor-pointer"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -248,7 +248,7 @@ export const QuoteBagDrawer: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setConfirmClear(false)}
-                className={`rounded-lg px-2.5 py-1 text-[11px] ${AP_SURFACES.btnNeutral}`}
+                className={`min-h-[44px] rounded-lg px-2.5 py-1 text-[11px] ${AP_SURFACES.btnNeutral}`}
               >
                 Cancel
               </button>
@@ -258,7 +258,7 @@ export const QuoteBagDrawer: React.FC = () => {
                   clearBag();
                   setConfirmClear(false);
                 }}
-                className={`rounded-lg px-2.5 py-1 text-[11px] ${AP_SURFACES.btnSecondaryCoral}`}
+                className={`min-h-[44px] rounded-lg px-2.5 py-1 text-[11px] ${AP_SURFACES.btnSecondaryCoral}`}
               >
                 Confirm clear
               </button>
@@ -270,7 +270,7 @@ export const QuoteBagDrawer: React.FC = () => {
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
           {groupedByVendor.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center px-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#3157E8]/10 text-[#3157E8] dark:text-[#8BA3FF]">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1E3A5F]/10 text-[#1E3A5F] dark:text-[#A8CCF5]">
                 <ShoppingBag className="h-6 w-6" aria-hidden="true" />
               </div>
               <p className="mt-4 text-lg font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
@@ -306,14 +306,14 @@ export const QuoteBagDrawer: React.FC = () => {
                       <p className="text-[10px] font-semibold uppercase tracking-wider text-[#525C6E] dark:text-[#9CA3AF]">
                         Equipment
                       </p>
-                      <p className="font-mono text-xs font-bold tabular-nums text-[#3157E8] dark:text-[#8BA3FF]">
+                      <p className="font-mono text-xs font-bold tabular-nums text-[#1E3A5F] dark:text-[#A8CCF5]">
                         {formatCurrency(group.itemsSubtotal)}
                       </p>
                     </div>
                   </div>
 
                   {/* Line Items */}
-                  <ul className="divide-y divide-[#CBD2DE] dark:divide-[#272B36] bg-white dark:bg-[#181B22]">
+                  <ul className="divide-y divide-[#CBD2DE] dark:divide-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22]">
                     {group.items.map(
                       ({
                         product,
@@ -347,7 +347,7 @@ export const QuoteBagDrawer: React.FC = () => {
                                   <p className="truncate text-xs font-bold text-[#20232B] dark:text-[#F4F5F7]">
                                     {product.name}
                                   </p>
-                                  <p className="shrink-0 font-mono text-xs font-bold tabular-nums text-[#3157E8] dark:text-[#8BA3FF]">
+                                  <p className="shrink-0 font-mono text-xs font-bold tabular-nums text-[#1E3A5F] dark:text-[#A8CCF5]">
                                     {formatCurrency(lineTotal)}
                                   </p>
                                 </div>
@@ -362,7 +362,7 @@ export const QuoteBagDrawer: React.FC = () => {
                                     className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold ${
                                       exceedsStock
                                         ? 'border border-[#F05252]/30 bg-[#F05252]/12 text-[#B42318] dark:text-[#FCA5A5]'
-                                        : 'bg-[#16A36A]/12 text-[#0D6E47] dark:text-[#6EE7B7]'
+                                        : 'bg-[#1E3A5F]/12 text-[#162D4A] dark:text-[#A8CCF5]'
                                     }`}
                                   >
                                     {exceedsStock ? (
@@ -402,9 +402,9 @@ export const QuoteBagDrawer: React.FC = () => {
                                       type="button"
                                       aria-pressed={active}
                                       onClick={() => updateBagDuration(product.id, opt.id)}
-                                      className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                                      className={`min-h-[44px] rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
                                         active
-                                          ? 'bg-white dark:bg-[#181B22] text-[#3157E8] dark:text-[#8BA3FF] shadow-xs'
+                                          ? 'bg-[#FAF7F2] dark:bg-[#181B22] text-[#1E3A5F] dark:text-[#A8CCF5]'
                                           : 'text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#20232B] dark:hover:text-[#F4F5F7]'
                                       }`}
                                     >
@@ -415,12 +415,12 @@ export const QuoteBagDrawer: React.FC = () => {
                               </div>
 
                               <div className="flex items-center gap-2">
-                                <div className="inline-flex items-center rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22]">
+                                <div className="inline-flex items-center rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#FAF7F2] dark:bg-[#181B22]">
                                   <button
                                     type="button"
                                     onClick={() => updateBagQuantity(product.id, quantity - 1)}
                                     aria-label={`Decrease ${product.name} quantity`}
-                                    className="flex h-7 w-7 items-center justify-center text-[#20232B] dark:text-[#F4F5F7] hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D] rounded-l-xl cursor-pointer"
+                                    className="flex min-h-[44px] min-w-[44px] items-center justify-center text-[#20232B] dark:text-[#F4F5F7] hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D] rounded-l-xl cursor-pointer"
                                   >
                                     <Minus className="h-3 w-3" aria-hidden="true" />
                                   </button>
@@ -431,7 +431,7 @@ export const QuoteBagDrawer: React.FC = () => {
                                     type="button"
                                     onClick={() => updateBagQuantity(product.id, quantity + 1)}
                                     aria-label={`Increase ${product.name} quantity`}
-                                    className="flex h-7 w-7 items-center justify-center text-[#20232B] dark:text-[#F4F5F7] hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D] rounded-r-xl cursor-pointer"
+                                    className="flex min-h-[44px] min-w-[44px] items-center justify-center text-[#20232B] dark:text-[#F4F5F7] hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D] rounded-r-xl cursor-pointer"
                                   >
                                     <Plus className="h-3 w-3" aria-hidden="true" />
                                   </button>
@@ -441,7 +441,7 @@ export const QuoteBagDrawer: React.FC = () => {
                                   type="button"
                                   onClick={() => removeFromBag(product.id)}
                                   aria-label={`Remove ${product.name} from bag`}
-                                  className="flex h-7 w-7 items-center justify-center rounded-xl border border-[#CBD2DE] dark:border-[#272B36] text-[#525C6E] dark:text-[#9CA3AF] hover:border-[#F05252] hover:bg-[#F05252]/10 hover:text-[#B42318] dark:hover:text-[#FCA5A5] transition-colors cursor-pointer"
+                                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#CBD2DE] dark:border-[#272B36] text-[#525C6E] dark:text-[#9CA3AF] hover:border-[#F05252] hover:bg-[#F05252]/10 hover:text-[#B42318] dark:hover:text-[#FCA5A5] transition-colors cursor-pointer"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                                 </button>
@@ -487,7 +487,7 @@ export const QuoteBagDrawer: React.FC = () => {
                 <span className="text-xs font-bold text-[#20232B] dark:text-[#F4F5F7]">
                   Estimated total
                 </span>
-                <span className="font-mono text-xl font-bold tabular-nums text-[#3157E8] dark:text-[#8BA3FF]">
+                <span className="font-mono text-xl font-bold tabular-nums text-[#1E3A5F] dark:text-[#A8CCF5]">
                   {formatCurrency(grandEstimatedTotal)}
                 </span>
               </div>
