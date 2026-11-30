@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useFirebaseAuth } from '../context/FirebaseAuthContext';
 import { SellerStudioTab, useMarketplace } from '../context/MarketplaceContext';
-import { AtelierBrandMark } from './AtelierBrandMark';
+import { AtelierGradientLogo } from './AtelierGradientLogo';
 import { NotificationCenterModal } from './NotificationCenterModal';
 
 export const TopBar: React.FC = () => {
@@ -95,7 +95,7 @@ export const TopBar: React.FC = () => {
               onClick={() => handleNav('home')}
               className="inline-flex items-center gap-2.5 text-lg sm:text-xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] whitespace-nowrap shrink-0 cursor-pointer hover:opacity-85 transition-opacity"
             >
-              <AtelierBrandMark className="h-8 w-8 shrink-0" />
+              <AtelierGradientLogo className="h-8 w-8 shrink-0" />
               <span>Atelier Pavilion</span>
             </button>
 

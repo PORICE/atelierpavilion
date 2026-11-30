@@ -570,7 +570,7 @@ export const CatalogView: React.FC = () => {
       );
       if (avail <= 0) continue;
       const dur = bagItemMap.get(product.id)?.duration ?? defaultDuration;
-      const qty = Math.min(avail, Math.max(1, product.minOrderQty || 1));
+      const qty = Math.min(avail, 1);
       addToBag(product.id, qty, dur);
       added += 1;
     }
@@ -1314,8 +1314,7 @@ export const CatalogView: React.FC = () => {
               const inBag = bagItemMap.get(product.id);
               const isSaved = wishlistSet.has(product.id);
               const isCompared = compareIds.includes(product.id);
-              const minQty = Math.max(1, product.minOrderQty || 1);
-              const quickAddQty = available > 0 ? Math.min(available, minQty) : minQty;
+              const quickAddQty = available > 0 ? Math.min(available, 1) : 1;
 
               return (
                 <article
@@ -1775,7 +1774,7 @@ export const CatalogView: React.FC = () => {
                               type="button"
                               disabled={avail === 0}
                               onClick={() => {
-                                addToBag(p.id, p.minOrderQty, compareDuration);
+                                addToBag(p.id, 1, compareDuration);
                                 showToast(`Added ${p.name} to Quote Bag`);
                               }}
                               className="rounded-[var(--ap-radius-lg,10px)] bg-[#0F766E] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#115E59] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"

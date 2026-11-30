@@ -86,7 +86,7 @@ import {
  ROLE_PRESET_INFO,
 } from '../utils/operations';
 import { AP_SURFACES, getCategoryToken } from '../utils/designTokens';
-import { AtelierBrandMark } from './AtelierBrandMark';
+import { AtelierGradientLogo } from './AtelierGradientLogo';
 import { FormalQuoteSheet } from './FormalQuoteSheet';
 import { ProductVisual } from './ProductVisual';
 import {
@@ -1617,7 +1617,7 @@ export const SellerStudioView: React.FC = () => {
  <div className="flex flex-wrap items-center gap-4 min-w-0">
  <div className="min-w-0">
  <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#0F766E] dark:text-[#2DD4BF] mb-0.5">
- <AtelierBrandMark className="h-4 w-4 shrink-0" />
+ <AtelierGradientLogo className="h-4 w-4 shrink-0" />
  <span>Seller Studio</span>
  <span aria-hidden="true">·</span>
  <span className="truncate max-w-[180px] text-[#64748B] dark:text-[#94A3B8]">{activeVendor.city}</span>

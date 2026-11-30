@@ -8,6 +8,7 @@ import {
   type AdminRole,
 } from '../shared/adminRbac';
 import { ParallaxArchBackdrop } from './ParallaxArchBackdrop';
+import { AtelierGradientLogo } from './AtelierGradientLogo';
 
 const FONT_DISPLAY: React.CSSProperties = {
   fontFamily: 'var(--font-display, "Geist", -apple-system, BlinkMacSystemFont, sans-serif)',
@@ -103,7 +104,7 @@ export function AdminLoginPortal({ onAuthenticated, onReturnToMarketplace }: Pro
     >
       <ParallaxArchBackdrop variant="subtle" />
       <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-[1280px] flex-col lg:flex-row">
-        <section className="relative flex flex-col justify-between overflow-hidden bg-[#0F766E] px-7 py-9 text-white sm:px-12 lg:w-[46%] lg:py-14">
+        <section className="relative flex flex-col justify-between overflow-hidden bg-[linear-gradient(135deg,#0F766E_0%,#14B8A6_100%)] px-7 py-9 text-white sm:px-12 lg:w-[46%] lg:py-14">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-32 -right-24 h-[520px] w-[520px] rounded-full border border-white/15"
@@ -114,9 +115,7 @@ export function AdminLoginPortal({ onAuthenticated, onReturnToMarketplace }: Pro
           />
           <div className="relative z-10">
             <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-[var(--ap-radius-md,8px)] border border-white/40 bg-white/10">
-                <span className="font-semibold" style={FONT_DISPLAY}>AP</span>
-              </span>
+              <AtelierGradientLogo className="h-11 w-11 shrink-0 border border-white/40 bg-white/10 object-contain" />
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#CCFBF1]">
                   Atelier Pavilion

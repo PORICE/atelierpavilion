@@ -19,6 +19,7 @@ import {
   formatDateShort,
   getAvailableStockForDates,
   getDurationMeta,
+  getGuestCapacitySuggestion,
   getProductDurationPrice,
   RENTAL_DURATIONS,
 } from '../utils/pricing';
@@ -189,11 +190,6 @@ export const QuoteBagView: React.FC = () => {
       errs.renterEmail = 'Enter a valid email address.';
     if (eventContext.renterPhone.replace(/\D/g, '').length < 9)
       errs.renterPhone = 'Enter a valid phone number.';
-    if (
-      !(Number(eventContext.estimatedBudgetKes) > 0) &&
-      !(Number(eventContext.budgetMinKes) > 0 && Number(eventContext.budgetMaxKes) > 0)
-    )
-      errs.estimatedBudgetKes = 'Enter an estimated budget or a budget range.';
     if (eventContext.notes.trim().length < 12)
       errs.notes = 'Add a brief event description (at least 12 characters).';
     if (!eventContext.startDate) errs.startDate = 'Load-in date is required.';
@@ -436,6 +432,10 @@ export const QuoteBagView: React.FC = () => {
                         const minOrder = product.minOrderQty ?? 1;
                         const belowMin = quantity < minOrder;
                         const durationDiffersFromSpan = duration !== recommendedDuration;
+                        const capacityHint = getGuestCapacitySuggestion(
+                          product,
+                          eventContext.guestCount
+                        );
 
                         return (
                           <div key={product.id} className="py-5">
@@ -524,6 +524,21 @@ export const QuoteBagView: React.FC = () => {
                                       className="rounded-[var(--ap-radius-md,8px)] border border-[#D97706] bg-white dark:bg-[#111827] px-2 py-0.5 font-bold text-[#B45309] dark:text-[#FBBF24] hover:bg-[#FFFBEB] dark:hover:bg-[#451A03]/40 cursor-pointer"
                                     >
                                       Cap to {available}
+                                    </button>
+                                  )}
+
+                                  {capacityHint && capacityHint.recommendedQty > quantity && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        updateBagQuantity(
+                                          product.id,
+                                          capacityHint.recommendedQty
+                                        )
+                                      }
+                                      className="rounded-[var(--ap-radius-md,8px)] border border-[#0F766E]/40 bg-white dark:bg-[#111827] px-2 py-0.5 font-bold text-[#115E59] dark:text-[#2DD4BF] hover:bg-[#F0FDFA] dark:hover:bg-[#134E4A]/40 cursor-pointer"
+                                    >
+                                      Add recommended {capacityHint.recommendedQty} units
                                     </button>
                                   )}
 

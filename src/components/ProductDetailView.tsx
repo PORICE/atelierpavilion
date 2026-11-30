@@ -62,7 +62,7 @@ export const ProductDetailView: React.FC = () => {
     [quoteBag, product]
   );
 
-  const [quantity, setQuantity] = useState<number>(() => product?.minOrderQty ?? 1);
+  const [quantity, setQuantity] = useState<number>(() => 1);
   const [duration, setDuration] = useState<RentalDuration>(
     () => bagEntry?.duration ?? '1-day'
   );
@@ -71,7 +71,7 @@ export const ProductDetailView: React.FC = () => {
 
   useEffect(() => {
     if (product) {
-      setQuantity(product.minOrderQty);
+      setQuantity(1);
       setDuration(bagEntry?.duration ?? '1-day');
       setShowFullDesc(false);
     }
@@ -487,7 +487,7 @@ export const ProductDetailView: React.FC = () => {
                     type="button"
                     aria-label="Decrease quantity"
                     onClick={() =>
-                      setQuantity((q) => Math.max(product.minOrderQty, q - 1))
+                      setQuantity((q) => Math.max(1, q - 1))
                     }
                     className="flex h-10 w-10 items-center justify-center rounded-l-[var(--ap-radius-md,8px)] text-[#0F172A] dark:text-[#F8FAFC] hover:bg-[#E2E8F0] dark:hover:bg-[#1F2937] cursor-pointer"
                   >
@@ -495,12 +495,12 @@ export const ProductDetailView: React.FC = () => {
                   </button>
                   <input
                     type="number"
-                    min={product.minOrderQty}
+                    min={1}
                     aria-label="Rental quantity"
                     value={quantity}
                     onChange={(e) =>
                       setQuantity(
-                        Math.max(product.minOrderQty, Number(e.target.value) || 1)
+                        Math.max(1, Number(e.target.value) || 1)
                       )
                     }
                     className="h-10 w-14 bg-transparent text-center font-mono text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums focus:outline-none"

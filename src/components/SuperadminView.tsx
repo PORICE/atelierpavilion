@@ -45,6 +45,7 @@ import type {
   PlatformRole,
   SupportTicket,
 } from '../types/rental';
+import { AtelierGradientLogo } from './AtelierGradientLogo';
 import { formatCurrency } from '../utils/pricing';
 
 type DeptId = 'executive' | 'finance' | 'moderation' | 'support' | 'operations';
@@ -716,13 +717,16 @@ export function SuperadminView({ user: adminUser }: { user: AdminUserView }): Re
         <aside className={ui.sidebar} aria-label="Superadmin navigation">
           <div className="px-5 py-5 border-b border-[#E2E8F0] dark:border-[#1F2937]">
             <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0F766E] dark:text-[#2DD4BF]">
-                  Atelier Pavilion
-                </p>
-                <h1 className="mt-1 text-xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]" style={fontHeading}>
-                  Superadmin Portal
-                </h1>
+              <div className="flex items-center gap-3">
+                <AtelierGradientLogo className="h-10 w-10 shrink-0" />
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0F766E] dark:text-[#2DD4BF]">
+                    Atelier Pavilion
+                  </p>
+                  <h1 className="mt-1 text-xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]" style={fontHeading}>
+                    Superadmin Portal
+                  </h1>
+                </div>
               </div>
               <button
                 type="button"

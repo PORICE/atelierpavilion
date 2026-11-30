@@ -1207,9 +1207,9 @@ export const MyQuotesView: React.FC = () => {
                 className="group relative flex flex-col text-left cursor-pointer"
               >
                 {/* Tactile Folder Tab Notch */}
-                <div className="ml-4 inline-flex w-fit items-center gap-1.5 rounded-t-[var(--ap-radius-lg,10px)] border border-b-0 border-[#E2E8F0] dark:border-[#1F2937] bg-[#F1F5F9] dark:bg-[#1F2937] px-3 py-1 text-[11px] font-semibold text-[#0F172A] dark:text-[#F8FAFC] transition-colors group-hover:border-[#0F766E]/55 dark:group-hover:border-[#2DD4BF]/55">
+                <div className="ml-4 inline-flex w-fit items-center gap-1.5 rounded-t-[var(--ap-radius-lg,10px)] border border-b-0 border-[#94A3B8] dark:border-[#475569] bg-[#E2E8F0] dark:bg-[#334155] px-3 py-1 text-[11px] font-semibold text-[#0F172A] dark:text-[#F8FAFC] transition-colors group-hover:border-[#0F766E] dark:group-hover:border-[#2DD4BF]">
                   <Folder
-                    className="h-3.5 w-3.5 text-[#0F766E] dark:text-[#2DD4BF]"
+                    className="h-4 w-4 text-[#0F766E] dark:text-[#2DD4BF]"
                     aria-hidden="true"
                   />
                   <span className="font-mono tabular-nums">
@@ -1220,7 +1220,7 @@ export const MyQuotesView: React.FC = () => {
 
                 {/* Main Folder Body */}
                 <div
-                  className={`flex flex-1 flex-col justify-between w-full ${AP_SURFACES.card} rounded-tl-[var(--ap-radius-lg,10px)] p-5 transition-all group-hover:-translate-y-0.5 group-hover:border-[#0F766E]/55 dark:group-hover:border-[#2DD4BF]/55`}
+                  className={`flex flex-1 flex-col justify-between w-full ${AP_SURFACES.card} rounded-tl-[var(--ap-radius-lg,10px)] p-5 shadow-md transition-all group-hover:-translate-y-1 group-hover:shadow-xl group-hover:border-[#0F766E] dark:group-hover:border-[#2DD4BF]`}
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
@@ -1228,7 +1228,7 @@ export const MyQuotesView: React.FC = () => {
                         {folder.eventName}
                       </h2>
                       <FolderOpen
-                        className="h-4 w-4 shrink-0 text-[#64748B] dark:text-[#94A3B8] opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="h-5 w-5 shrink-0 text-[#0F766E] dark:text-[#2DD4BF]"
                         aria-hidden="true"
                       />
                     </div>

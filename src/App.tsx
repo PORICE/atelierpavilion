@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Lock, X } from 'lucide-react';
 import { MarketplaceProvider, useMarketplace } from './context/MarketplaceContext';
 import { TopBar } from './components/TopBar';
+import { AtelierGradientLogo } from './components/AtelierGradientLogo';
 import { ParallaxArchBackdrop } from './components/ParallaxArchBackdrop';
 import { HomeView } from './components/HomeView';
 import { CatalogView } from './components/CatalogView';
@@ -270,6 +271,7 @@ const AppShell: React.FC = () => {
             }`}
           >
             <div className="flex flex-wrap items-center gap-2">
+              <AtelierGradientLogo className="h-7 w-7 shrink-0" />
               <span className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                 Atelier Pavilion
               </span>

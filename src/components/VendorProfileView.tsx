@@ -601,7 +601,7 @@ export const VendorProfileView: React.FC = () => {
                         onClick={() =>
                           addToBag(
                             product.id,
-                            product.minOrderQty,
+                            1,
                             selectedDuration
                           )
                         }

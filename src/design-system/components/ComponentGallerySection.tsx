@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { SemanticColorSet } from '../tokens';
 import { ApprovalsMap } from '../useDesignApproval';
+import { ToastStack } from '../../components/ToastStack';
 
 interface ComponentGallerySectionProps {
   colors: SemanticColorSet;
@@ -689,28 +690,8 @@ export const ComponentGallerySection: React.FC<ComponentGallerySectionProps> = (
           </div>
         </div>
 
-        {/* Static Toast Example in situ */}
-        {showToast && (
-          <div
-            className="flex items-center justify-between p-3.5 rounded-xl border shadow-sm max-w-md"
-            style={{ backgroundColor: colors.surfaceElevated, borderColor: colors.border }}
-          >
-            <div className="flex items-center gap-2.5">
-              <CheckCircle2 className="h-4 w-4 shrink-0" style={{ color: colors.success }} />
-              <span className="text-xs font-medium" style={{ color: colors.textPrimary }}>
-                Quote #QTN-4412 exported to PDF successfully.
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowToast(false)}
-              className="text-xs font-semibold hover:opacity-80 cursor-pointer ml-3"
-              style={{ color: colors.primary }}
-            >
-              Dismiss
-            </button>
-          </div>
-        )}
+        {/* Animated Toast Stack Example in situ */}
+        <ToastStack peek={14} gap={10} corner={20} />
       </div>
 
       {/* SUB-SECTION 5: EMPTY, ERROR & SKELETON STATES */}

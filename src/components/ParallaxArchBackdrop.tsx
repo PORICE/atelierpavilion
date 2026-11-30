@@ -110,7 +110,7 @@ export const ParallaxArchBackdrop: React.FC<ParallaxArchBackdropProps> = ({
         style={{ transform: 'scale(1.06)', willChange: 'transform' }}
       >
         <svg viewBox="0 0 1440 820" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
-          <g fill="none" stroke="var(--ap-primary, #0F766E)" strokeOpacity={secondaryOpacity}>
+          <g fill="none" stroke="var(--ap-warning, #FBBF24)" strokeOpacity={secondaryOpacity}>
             <path d="M40 860V420C40 190 226 4 456 4C686 4 872 190 872 420V860" strokeWidth="1.5" />
             <path d="M570 860V395C570 175 748 -4 968 -4C1188 -4 1366 175 1366 395V860" strokeWidth="1.5" />
             <line x1="-80" y1="410" x2="1520" y2="410" strokeWidth="1" strokeDasharray="6 10" />
@@ -125,7 +125,7 @@ export const ParallaxArchBackdrop: React.FC<ParallaxArchBackdropProps> = ({
         style={{ transform: 'scale(1.06)', willChange: 'transform' }}
       >
         <svg viewBox="0 0 1440 820" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
-          <g fill="none" stroke="var(--ap-primary, #0F766E)" strokeOpacity={primaryOpacity}>
+          <g fill="none" stroke="var(--ap-warning, #FBBF24)" strokeOpacity={primaryOpacity}>
             <path d="M110 860V410C110 218 265 63 457 63C649 63 804 218 804 410V860" strokeWidth="2.5" />
             <path d="M640 860V385C640 198 792 46 979 46C1166 46 1318 198 1318 385V860" strokeWidth="2.5" />
           </g>
@@ -139,7 +139,7 @@ export const ParallaxArchBackdrop: React.FC<ParallaxArchBackdropProps> = ({
         style={{ transform: 'scale(1.06)', willChange: 'transform' }}
       >
         <svg viewBox="0 0 1440 820" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
-          <g fill="none" stroke="var(--ap-accent, #14B8A6)" strokeOpacity={accentOpacity}>
+          <g fill="none" stroke="var(--ap-warning, #FBBF24)" strokeOpacity={accentOpacity}>
             <path d="M195 860V425C195 280 312 163 457 163C602 163 719 280 719 425V860" strokeWidth="1.75" />
             <path d="M735 860V405C735 270 844 161 979 161C1114 161 1223 270 1223 405V860" strokeWidth="1.75" />
             <circle cx="457" cy="113" r="6" strokeWidth="1.5" />
