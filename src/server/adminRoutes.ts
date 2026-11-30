@@ -2,6 +2,7 @@ import type express from 'express';
 import {
   ADMIN_ACTIONS,
   ADMIN_MODULES,
+  ADMIN_ROLE_LABELS,
   ADMIN_ROLES,
   isAdminAction,
   isAdminModule,
@@ -19,6 +20,7 @@ import {
   getPrincipal,
   getSessionPrincipal,
   hasAdminPermission,
+  isDemoMutation,
   isValidCsrf,
   sessionCookie,
   type AdminPrincipal,
@@ -34,6 +36,7 @@ import {
   getMfaChallenge,
   incrementMfaChallengeAttempt,
   isAccountLocked,
+  isDemoLoginEnabled,
   listAdminAuditLogs,
   listLoginHistory,
   listUsers,
@@ -107,12 +110,14 @@ function actorFrom(principal: AdminPrincipal) {
       id: null as string | null,
       name: `platform_${principal.scope}_token`,
       role: principal.role,
+      isDemo: false,
     };
   }
   return {
     id: principal.user.id,
     name: principal.user.name,
     role: principal.user.role,
+    isDemo: principal.user.isDemo,
   };
 }
 
@@ -148,18 +153,19 @@ function issueSession(
     userId: user.id,
     email: user.email,
     outcome: 'success',
-    reason: 'Password and MFA verified',
+    reason: user.isDemo ? 'Demo one-tap authentication' : 'Password and MFA verified',
     ...metadata,
   });
   recordAudit({
     actorId: user.id,
     actorName: user.name,
     actorRole: user.role,
-    action: 'admin_login',
+    action: user.isDemo ? 'demo_admin_login' : 'admin_login',
     entityType: 'admin_session',
     entityId: session.id,
-    details: 'Authenticated admin session created',
-    severity: 'info',
+    details: user.isDemo ? `Demo ${user.role} session` : 'Authenticated admin session created',
+    severity: user.isDemo ? 'warning' : 'info',
+    isDemo: user.isDemo,
   });
   return { csrfToken: session.csrfToken, user: toAdminUserView(user) };
 }
@@ -190,6 +196,13 @@ function requirePermission(module: AdminModuleId, action: AdminAction) {
     }
     if (req.method !== 'GET' && !isValidCsrf(principal, req)) {
       res.status(403).json({ error: 'INVALID_CSRF_TOKEN', message: 'Security token mismatch.' });
+      return;
+    }
+    if (req.method !== 'GET' && isDemoMutation(principal)) {
+      res.status(403).json({
+        error: 'DEMO_READ_ONLY',
+        message: 'Demo administrators have read-only access. No transactions are performed.',
+      });
       return;
     }
     (req as Request & { adminPrincipal?: AdminPrincipal }).adminPrincipal = principal;
@@ -232,6 +245,7 @@ export function registerAdminRoutes(app: express.Express, isProduction: boolean)
     res.setHeader('Cache-Control', 'no-store');
     res.json({
       authenticated: Boolean(session),
+      demoLoginEnabled: isDemoLoginEnabled(),
       user: session ? toAdminUserView(session.user) : null,
       csrfToken: session?.csrfToken ?? null,
     });
@@ -267,6 +281,13 @@ export function registerAdminRoutes(app: express.Express, isProduction: boolean)
         severity: 'warning',
       });
       res.status(401).json({ error: 'INVALID_CREDENTIALS', message: 'Email or password is incorrect.' });
+      return;
+    }
+    if (user.isDemo) {
+      res.status(403).json({
+        error: 'DEMO_USE_ONE_TAP',
+        message: 'Demo accounts authenticate through the one-tap demo controls only.',
+      });
       return;
     }
     if (!user.isActive) {
@@ -330,6 +351,42 @@ export function registerAdminRoutes(app: express.Express, isProduction: boolean)
     });
   });
 
+  app.post('/api/admin/auth/demo', (req, res) => {
+    if (!isDemoLoginEnabled()) {
+      res.status(404).json({ error: 'NOT_FOUND', message: 'Demo access is disabled.' });
+      return;
+    }
+    if (rateLimited(req, 'demo')) {
+      res.status(429).json({ error: 'RATE_LIMITED', message: 'Too many attempts. Try again later.' });
+      return;
+    }
+    const requestedRole = text(body(req).role, 40);
+    const role = ADMIN_ROLES.find((item) => item === requestedRole);
+    if (!role) {
+      res.status(400).json({ error: 'INVALID_ROLE', message: 'Unsupported demo role.' });
+      return;
+    }
+    const email = {
+      SUPER_ADMIN: 'superadmin.demo@atelier.local',
+      FINANCE_ADMIN: 'finance.demo@atelier.local',
+      MODERATOR: 'moderator.demo@atelier.local',
+      CUSTOMER_CARE_ADMIN: 'customercare.demo@atelier.local',
+    }[role];
+    const user = findUserByEmail(email);
+    if (!user?.isDemo || user.role !== role || !user.isActive) {
+      res.status(503).json({ error: 'DEMO_NOT_READY', message: 'Demo administrator is unavailable.' });
+      return;
+    }
+    const result = issueSession(res, req, user, isProduction);
+    res.json({
+      ...result,
+      demo: true,
+      role,
+      roleLabel: ADMIN_ROLE_LABELS[role],
+      message: `Signed in as ${ADMIN_ROLE_LABELS[role]} demo.`,
+    });
+  });
+
   app.post('/api/admin/auth/mfa/verify', (req, res) => {
     if (rateLimited(req, 'mfa')) {
       res.status(429).json({ error: 'RATE_LIMITED', message: 'Too many attempts. Try again later.' });
@@ -379,7 +436,7 @@ export function registerAdminRoutes(app: express.Express, isProduction: boolean)
       });
     }
     const user = findUserById(challenge.userId);
-    if (!user?.isActive) {
+    if (!user?.isActive || user.isDemo) {
       res.status(403).json({ error: 'ACCOUNT_UNAVAILABLE', message: 'Account is unavailable.' });
       return;
     }
@@ -397,6 +454,7 @@ export function registerAdminRoutes(app: express.Express, isProduction: boolean)
     res.json({
       user: toAdminUserView(principal.user),
       csrfToken: principal.csrfToken,
+      demoLoginEnabled: isDemoLoginEnabled(),
       modules: principal.modules,
       actions: principal.actions,
       session: {
@@ -419,6 +477,7 @@ export function registerAdminRoutes(app: express.Express, isProduction: boolean)
         entityType: 'admin_session',
         entityId: principal.session.id,
         details: 'Administrator signed out.',
+        isDemo: principal.user.isDemo,
       });
     }
     res.setHeader(
@@ -480,6 +539,7 @@ export function registerAdminRoutes(app: express.Express, isProduction: boolean)
       entityId: user.id,
       details: `${role} administrator ${email} created`,
       severity: 'warning',
+      isDemo: actor.isDemo,
     });
     res.status(201).json({ user: toAdminUserView(user) });
   });
@@ -547,6 +607,7 @@ export function registerAdminRoutes(app: express.Express, isProduction: boolean)
       entityId: id,
       details: `${password ? 'Password reset; ' : ''}Role ${existing.role} -> ${role}; active=${updated?.isActive}; mfa=${updated?.mfaEnabled}`,
       severity: 'warning',
+      isDemo: actor.isDemo,
     });
     res.json({ user: updated ? toAdminUserView(updated) : null });
   });
@@ -569,6 +630,7 @@ export function registerAdminRoutes(app: express.Express, isProduction: boolean)
       entityId: id,
       details: `${count} active session(s) revoked`,
       severity: 'critical',
+      isDemo: actor.isDemo,
     });
     res.json({ revoked: count });
   });
@@ -590,6 +652,7 @@ export function registerAdminRoutes(app: express.Express, isProduction: boolean)
       entityId: id,
       details: 'Administrator login and audit history viewed',
       severity: 'warning',
+      isDemo: actor.isDemo,
     });
     res.json({ audit, logins });
   });

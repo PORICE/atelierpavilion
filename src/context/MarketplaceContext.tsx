@@ -27,6 +27,10 @@ import { useFirebaseAuth } from './FirebaseAuthContext';
 import { kesToMinor, minorToKes } from '../shared/finance';
 import {
  DEFAULT_EVENT_CONTEXT,
+ SEED_DISPATCHES,
+ SEED_PRODUCTS,
+ SEED_QUOTE_REQUESTS,
+ SEED_REMINDERS,
  SEED_VENDORS,
 } from '../data/seedData';
 import {
@@ -121,31 +125,9 @@ import {
 
 const STORAGE_KEY = 'atelier_pavilion_nairobi_v4';
 const SEED_CATALOG_VERSION_KEY = 'atelier_pavilion_seed_catalog_version';
-const SEED_CATALOG_VERSION = '2026-11-30-no-demo-products';
-const LEGACY_DEMO_PRODUCT_IDS = new Set([
- 'prod-crossback-chair',
- 'prod-sailcloth-44x83',
- 'prod-oak-banquet-table',
- 'prod-belgian-place-setting',
- 'prod-brass-candelabra',
- 'prod-starab-velvet-lounge',
- 'prod-clearspan-glass-tent',
- 'prod-modular-oak-stage',
- 'prod-festoon-canopy-lighting',
- 'prod-round-cocktail-tables',
- 'prod-dj-mc-package',
- 'prod-money-queen-act',
- 'prod-inflatable-castle',
- 'prod-inflatable-slide',
- 'prod-balloon-arch',
- 'prod-photo-booth',
- 'prod-led-video-wall',
- 'prod-dance-floor',
- 'prod-treats-cart',
- 'prod-live-band-set',
- 'prod-karaoke-dj-booth',
- 'prod-kids-activity-zone',
-]);
+const SEED_CATALOG_VERSION = '2026-11-30-demo-data-restored-v2';
+const DEMO_DATA_ENABLED =
+ import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEMO_DATA === 'true';
 
 function permissionForPlatformAction(action: PlatformAction): PlatformPermission {
   if (action === 'update_platform_config') return 'configure';
@@ -676,54 +658,260 @@ interface MarketplaceContextValue {
 
 const MarketplaceContext = createContext<MarketplaceContextValue | null>(null);
 
+function createDemoPlatformRecords() {
+  return {
+    supportTickets: [
+      {
+        id: 'TKT-DEMO-001',
+        subject: 'Sailcloth quote delivery time',
+        requesterName: 'Wanjiku Kamau',
+        requesterEmail: 'wanjiku@karenplanning.example',
+        requesterType: 'customer' as const,
+        category: 'Quotation',
+        priority: 'high' as const,
+        status: 'in_progress' as const,
+        assignedTo: 'emp_support_manager',
+        department: 'Customer Care' as const,
+        createdAt: '2026-11-27T09:15:00Z',
+        updatedAt: '2026-11-29T14:20:00Z',
+        messages: [
+          {
+            id: 'TKTMSG-DEMO-001',
+            at: '2026-11-27T09:15:00Z',
+            author: 'Wanjiku Kamau',
+            body: 'Please confirm when the sailcloth marquee quotation can be released.',
+            isInternal: false,
+          },
+          {
+            id: 'TKTMSG-DEMO-002',
+            at: '2026-11-29T14:20:00Z',
+            author: 'Customer Care Manager',
+            body: 'Supplier is finalising the rigging scope; update expected by tomorrow.',
+            isInternal: true,
+          },
+        ],
+        attachments: [],
+      },
+      {
+        id: 'TKT-DEMO-002',
+        subject: 'Payout account verification',
+        requesterName: 'Grace Muthoni',
+        requesterEmail: 'grace@starablounges.example',
+        requesterType: 'supplier' as const,
+        category: 'Finance',
+        priority: 'normal' as const,
+        status: 'waiting_department' as const,
+        assignedTo: 'emp_finance_manager',
+        department: 'Finance' as const,
+        createdAt: '2026-11-28T11:00:00Z',
+        updatedAt: '2026-11-30T08:30:00Z',
+        messages: [
+          {
+            id: 'TKTMSG-DEMO-003',
+            at: '2026-11-28T11:00:00Z',
+            author: 'Grace Muthoni',
+            body: 'Our M-Pesa till statement has been uploaded for payout verification.',
+            isInternal: false,
+          },
+        ],
+        attachments: ['KRA_Tax_Compliance.pdf'],
+      },
+    ] as SupportTicket[],
+    moderationCases: [
+      {
+        id: 'MOD-DEMO-001',
+        type: 'supplier_verification',
+        subjectId: 'vendor-kensington',
+        subjectLabel: 'Kensington Marquee & Timber',
+        submittedBy: 'Samuel Njoroge',
+        status: 'in_review',
+        risk: 'medium',
+        assignedTo: 'emp_moderation_manager',
+        notes: 'County permit and CR12 uploaded; awaiting director ID cross-check.',
+        createdAt: '2026-11-26T10:00:00Z',
+        updatedAt: '2026-11-29T16:00:00Z',
+      },
+      {
+        id: 'MOD-DEMO-002',
+        type: 'listing',
+        subjectId: 'prod-money-queen-act',
+        subjectLabel: 'Money Queen Stilt Act',
+        submittedBy: 'Faith Wambui',
+        status: 'pending',
+        risk: 'low',
+        notes: 'Review entertainment listing copy and public image.',
+        createdAt: '2026-11-29T12:30:00Z',
+        updatedAt: '2026-11-29T12:30:00Z',
+      },
+    ] as ModerationCase[],
+    approvalRequests: [
+      {
+        id: 'APR-DEMO-001',
+        type: 'refund',
+        subject: 'RFQ unlock refund · QT-2026-101',
+        description: 'Customer changed event date before load-in; finance recommends refund.',
+        amountKes: 450,
+        requestedBy: 'emp_support_manager',
+        department: 'Finance',
+        status: 'pending',
+        requiredApprovals: 2,
+        decisions: [],
+        createdAt: '2026-11-29T15:00:00Z',
+      },
+      {
+        id: 'APR-DEMO-002',
+        type: 'pricing_change',
+        subject: 'Peak December marquee rates',
+        description: 'Approve the 2026-2027 peak-season rate card for Kensington.',
+        requestedBy: 'emp_owner',
+        department: 'Platform Operations',
+        status: 'approved',
+        requiredApprovals: 1,
+        decisions: [
+          {
+            employeeId: 'emp_owner',
+            decision: 'approved',
+            note: 'Aligned with seasonal policy.',
+            at: '2026-11-28T09:00:00Z',
+          },
+        ],
+        createdAt: '2026-11-27T08:00:00Z',
+        resolvedAt: '2026-11-28T09:00:00Z',
+      },
+    ] as ApprovalRequest[],
+    auditLogs: [
+      {
+        id: 'AUD-DEMO-001',
+        at: '2026-11-29T15:00:00Z',
+        actorId: 'emp_support_manager',
+        actorName: 'Customer Care Manager',
+        action: 'requested_rfq_refund',
+        entityType: 'finance',
+        entityId: 'QT-2026-101',
+        details: 'Demo request created for finance review.',
+        immutable: true,
+      },
+      {
+        id: 'AUD-DEMO-002',
+        at: '2026-11-28T09:00:00Z',
+        actorId: 'emp_owner',
+        actorName: 'Atelier Administrator',
+        action: 'approved_pricing_change',
+        entityType: 'platform_config',
+        entityId: 'peak_december_rates',
+        details: 'Demo seasonal rate card approved.',
+        immutable: true,
+      },
+    ] as AuditLogEntry[],
+    internalTasks: [
+      {
+        id: 'TSK-DEMO-001',
+        title: 'Verify demo payout bank reference',
+        department: 'Finance',
+        assigneeId: 'emp_finance_manager',
+        dueDate: '2026-12-02',
+        status: 'open',
+        createdBy: 'emp_owner',
+        createdAt: '2026-11-30T07:00:00Z',
+      },
+      {
+        id: 'TSK-DEMO-002',
+        title: 'Complete Kensington director ID review',
+        department: 'Moderation',
+        assigneeId: 'emp_moderation_manager',
+        dueDate: '2026-12-01',
+        status: 'in_progress',
+        createdBy: 'emp_owner',
+        createdAt: '2026-11-29T10:00:00Z',
+      },
+    ] as InternalTask[],
+    announcements: [
+      {
+        id: 'ANN-DEMO-001',
+        title: 'Demo catalog restored',
+        body: 'Use the one-tap admin role previews to inspect dashboards with seeded demo data.',
+        audience: 'All staff',
+        createdBy: 'emp_owner',
+        createdAt: '2026-11-30T08:00:00Z',
+      },
+    ] as Announcement[],
+    platformNotifications: [
+      {
+        id: 'NOT-DEMO-001',
+        title: 'Demo refund awaiting approval',
+        message: 'A KES 450 demo RFQ refund is pending finance review.',
+        department: 'Finance',
+        severity: 'warning',
+        readBy: [],
+        createdAt: '2026-11-29T15:05:00Z',
+        entityRef: 'APR-DEMO-001',
+      },
+    ] as PlatformNotification[],
+  };
+}
+
 function createDefaultPlatformState() {
   const employees = createDefaultPlatformEmployees();
+  const demo = DEMO_DATA_ENABLED ? createDemoPlatformRecords() : null;
   return {
     platformConfig: createDefaultPlatformConfig(),
     platformEmployees: employees,
     activeEmployeeId: employees[0].id,
     rfqPayments: [] as RfqPayment[],
     refundRecords: [] as RefundRecord[],
-    supportTickets: [] as SupportTicket[],
-    moderationCases: [] as ModerationCase[],
-    approvalRequests: [] as ApprovalRequest[],
-    auditLogs: [] as AuditLogEntry[],
-    internalTasks: [] as InternalTask[],
-    announcements: [] as Announcement[],
-    platformNotifications: [] as PlatformNotification[],
+    supportTickets: demo?.supportTickets ?? [] as SupportTicket[],
+    moderationCases: demo?.moderationCases ?? [] as ModerationCase[],
+    approvalRequests: demo?.approvalRequests ?? [] as ApprovalRequest[],
+    auditLogs: demo?.auditLogs ?? [] as AuditLogEntry[],
+    internalTasks: demo?.internalTasks ?? [] as InternalTask[],
+    announcements: demo?.announcements ?? [] as Announcement[],
+    platformNotifications: demo?.platformNotifications ?? [] as PlatformNotification[],
   };
 }
 
-function stripLegacyDemoProducts(products: RentalProduct[]): RentalProduct[] {
+function mergeSeedRecords<T extends { id: string }>(seed: T[], current: T[]): T[] {
+ const byId = new Map(seed.map((item) => [item.id, item]));
+ for (const item of current) byId.set(item.id, item);
+ return Array.from(byId.values());
+}
+
+function restoreDemoRecords(parsed: Partial<PersistedState>): Partial<PersistedState> {
+ if (!DEMO_DATA_ENABLED) return parsed;
+ let shouldMerge = false;
  try {
-  if (localStorage.getItem(SEED_CATALOG_VERSION_KEY) === SEED_CATALOG_VERSION) {
-   return products;
+  shouldMerge = localStorage.getItem(SEED_CATALOG_VERSION_KEY) !== SEED_CATALOG_VERSION;
+  if (shouldMerge) {
+   localStorage.setItem(SEED_CATALOG_VERSION_KEY, SEED_CATALOG_VERSION);
   }
-  const cleaned = products.filter((product) => !LEGACY_DEMO_PRODUCT_IDS.has(product.id));
-  for (const key of ['atelier_wishlist', 'atelier_recently_viewed'] as const) {
-   const rawIds = localStorage.getItem(key);
-   if (rawIds) {
-    const parsedIds = JSON.parse(rawIds);
-    if (Array.isArray(parsedIds)) {
-     const filteredIds = parsedIds.filter(
-      (id) => typeof id === 'string' && !LEGACY_DEMO_PRODUCT_IDS.has(id)
-     );
-     localStorage.setItem(key, JSON.stringify(filteredIds));
-    }
-   }
-  }
-  localStorage.setItem(SEED_CATALOG_VERSION_KEY, SEED_CATALOG_VERSION);
-  return cleaned;
  } catch {
-  return products.filter((product) => !LEGACY_DEMO_PRODUCT_IDS.has(product.id));
+  shouldMerge = true;
  }
+ if (!shouldMerge) return parsed;
+ const demoPlatform = createDemoPlatformRecords();
+ return {
+  ...parsed,
+  products: mergeSeedRecords(SEED_PRODUCTS, parsed.products ?? []),
+  quoteRequests: mergeSeedRecords(SEED_QUOTE_REQUESTS, parsed.quoteRequests ?? []),
+  dispatches: mergeSeedRecords(SEED_DISPATCHES, parsed.dispatches ?? []),
+  reminders: mergeSeedRecords(SEED_REMINDERS, parsed.reminders ?? []),
+  supportTickets: mergeSeedRecords(demoPlatform.supportTickets, parsed.supportTickets ?? []),
+  moderationCases: mergeSeedRecords(demoPlatform.moderationCases, parsed.moderationCases ?? []),
+  approvalRequests: mergeSeedRecords(demoPlatform.approvalRequests, parsed.approvalRequests ?? []),
+  auditLogs: mergeSeedRecords(demoPlatform.auditLogs, parsed.auditLogs ?? []),
+  internalTasks: mergeSeedRecords(demoPlatform.internalTasks, parsed.internalTasks ?? []),
+  announcements: mergeSeedRecords(demoPlatform.announcements, parsed.announcements ?? []),
+  platformNotifications: mergeSeedRecords(
+   demoPlatform.platformNotifications,
+   parsed.platformNotifications ?? []
+  ),
+ };
 }
 
 function loadInitialState(): PersistedState {
  try {
  const raw = localStorage.getItem(STORAGE_KEY);
  if (raw) {
- const parsed = JSON.parse(raw) as Partial<PersistedState>;
+ const parsed = restoreDemoRecords(JSON.parse(raw) as Partial<PersistedState>);
  if (
  Array.isArray(parsed.vendors) &&
  Array.isArray(parsed.products) &&
@@ -738,11 +926,10 @@ function loadInitialState(): PersistedState {
  activeMemberId: v.activeMemberId ?? members[0]?.id,
  };
  });
- const cleanedProducts = stripLegacyDemoProducts(parsed.products);
- const validProductIds = new Set(cleanedProducts.map((p) => p.id));
+ const validProductIds = new Set((parsed.products ?? []).map((p) => p.id));
  return {
  vendors: normalizedVendors,
- products: cleanedProducts,
+ products: parsed.products ?? [],
  quoteBag: Array.isArray(parsed.quoteBag)
  ? parsed.quoteBag
    .filter((item) => validProductIds.has(item.productId))
@@ -795,12 +982,12 @@ function loadInitialState(): PersistedState {
  }
  return {
  vendors: SEED_VENDORS,
- products: [],
+ products: DEMO_DATA_ENABLED ? SEED_PRODUCTS : [],
  quoteBag: [],
  eventContext: DEFAULT_EVENT_CONTEXT,
- quoteRequests: [],
- dispatches: [],
- reminders: [],
+ quoteRequests: DEMO_DATA_ENABLED ? SEED_QUOTE_REQUESTS : [],
+ dispatches: DEMO_DATA_ENABLED ? SEED_DISPATCHES : [],
+ reminders: DEMO_DATA_ENABLED ? SEED_REMINDERS : [],
  alertStates: {},
  activeVendorId: SEED_VENDORS[0].id,
  ...createDefaultPlatformState(),
@@ -1128,16 +1315,26 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const publicMap = new Map<string, RentalProduct>();
   const ownedMap = new Map<string, RentalProduct>();
+  const demoProductIds = new Set(SEED_PRODUCTS.map((product) => product.id));
 
   const syncMergedProducts = () => {
    const merged = new Map<string, RentalProduct>(publicMap);
    for (const [id, item] of ownedMap.entries()) {
     merged.set(id, item);
    }
-   setState((prev) => ({
-    ...prev,
-    products: Array.from(merged.values()),
-   }));
+   setState((prev) => {
+    if (DEMO_DATA_ENABLED) {
+     for (const product of prev.products) {
+      if (demoProductIds.has(product.id) && !merged.has(product.id)) {
+       merged.set(product.id, product);
+      }
+     }
+    }
+    return {
+     ...prev,
+     products: Array.from(merged.values()),
+    };
+   });
   };
 
   const toProduct = (raw: Record<string, unknown>, docId: string): RentalProduct => ({

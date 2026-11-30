@@ -32,6 +32,7 @@ export interface AdminUserRecord {
   mfaSecret: string | null;
   mfaEnabled: boolean;
   isActive: boolean;
+  isDemo: boolean;
   createdAt: string;
   lastLoginAt: string | null;
   failedAttempts: number;
@@ -62,6 +63,7 @@ export interface AdminAuditRecord {
   entityId: string;
   details: string;
   severity: 'info' | 'warning' | 'critical';
+  isDemo: boolean;
   hash: string;
   prevHash: string;
 }
@@ -88,6 +90,13 @@ const mfaChallenges = new Map<string, MfaChallenge>();
 function readPositiveInt(value: string | undefined, fallback: number): number {
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback;
+}
+
+export function isDemoLoginEnabled(): boolean {
+  const explicit = process.env.ENABLE_ADMIN_DEMO_LOGIN?.trim().toLowerCase();
+  if (explicit === 'true') return true;
+  if (explicit === 'false') return false;
+  return process.env.NODE_ENV !== 'production';
 }
 
 export function getDatabase(): DatabaseSync {
@@ -200,6 +209,7 @@ function toUserRecord(row: Record<string, unknown>): AdminUserRecord {
     mfaSecret: row.mfa_secret == null ? null : String(row.mfa_secret),
     mfaEnabled: Number(row.mfa_enabled) === 1,
     isActive: Number(row.is_active) === 1,
+    isDemo: Number(row.is_demo) === 1,
     createdAt: String(row.created_at),
     lastLoginAt: row.last_login_at == null ? null : String(row.last_login_at),
     failedAttempts: Number(row.failed_attempts ?? 0),
@@ -232,6 +242,7 @@ export function toAdminUserView(record: AdminUserRecord): AdminUserView {
     permissions: record.permissions.length ? record.permissions : actionsForRole(record.role),
     modules: record.modules.length ? record.modules : modulesForRole(record.role),
     isActive: record.isActive,
+    isDemo: record.isDemo,
     mfaEnabled: record.mfaEnabled,
     createdAt: record.createdAt,
     lastLoginAt: record.lastLoginAt,
@@ -254,7 +265,7 @@ export function findUserById(id: string): AdminUserRecord | null {
 
 export function listUsers(): AdminUserRecord[] {
   const rows = getDatabase()
-    .prepare('SELECT * FROM admin_users WHERE is_demo = 0 ORDER BY role ASC, name ASC')
+    .prepare('SELECT * FROM admin_users ORDER BY is_demo ASC, role ASC, name ASC')
     .all() as Record<string, unknown>[];
   return rows.map(toUserRecord);
 }
@@ -265,6 +276,7 @@ interface CreateUserInput {
   role: AdminRole;
   department: string;
   password: string;
+  isDemo?: boolean;
   mfaEnabled?: boolean;
   mfaSecret?: string | null;
   permissions?: AdminAction[];
@@ -279,7 +291,7 @@ export function createUser(input: CreateUserInput): AdminUserRecord {
       INSERT INTO admin_users (
         id, email, name, role, department, permissions, modules, password_hash,
         mfa_secret, mfa_enabled, is_active, is_demo, created_at, failed_attempts
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, 0)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, 0)
     `)
     .run(
       id,
@@ -292,6 +304,7 @@ export function createUser(input: CreateUserInput): AdminUserRecord {
       hashPassword(input.password),
       input.mfaSecret ?? null,
       input.mfaEnabled ? 1 : 0,
+      input.isDemo ? 1 : 0,
       now
     );
   return findUserById(id)!;
@@ -506,6 +519,7 @@ export function recordAudit(input: {
   entityId: string;
   details?: string;
   severity?: 'info' | 'warning' | 'critical';
+  isDemo?: boolean;
 }): AdminAuditRecord {
   const at = new Date().toISOString();
   const id = `AUD-${randomToken(12)}`;
@@ -521,7 +535,7 @@ export function recordAudit(input: {
     entityId: input.entityId.slice(0, 160),
     details: (input.details ?? '').slice(0, 500),
     severity: input.severity ?? 'info',
-    isDemo: false,
+    isDemo: Boolean(input.isDemo),
     prevHash,
   };
   const hash = createHash('sha256')
@@ -532,7 +546,7 @@ export function recordAudit(input: {
       INSERT INTO admin_audit_logs (
         id, at, actor_id, actor_name, actor_role, action, entity_type, entity_id,
         details, severity, is_demo, hash, prev_hash
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `)
     .run(
       base.id,
@@ -545,11 +559,11 @@ export function recordAudit(input: {
       base.entityId,
       base.details,
       base.severity,
+      base.isDemo ? 1 : 0,
       hash,
       base.prevHash
     );
-  const { isDemo: _omit, ...record } = base;
-  return { ...record, hash } as AdminAuditRecord;
+  return { ...base, hash } as AdminAuditRecord;
 }
 
 export function listAdminAuditLogs(limit = 200): AdminAuditRecord[] {
@@ -568,6 +582,7 @@ export function listAdminAuditLogs(limit = 200): AdminAuditRecord[] {
     entityId: String(row.entity_id),
     details: String(row.details),
     severity: String(row.severity) as 'info' | 'warning' | 'critical',
+    isDemo: Number(row.is_demo) === 1,
     hash: String(row.hash),
     prevHash: String(row.prev_hash),
   }));
@@ -617,10 +632,55 @@ export function registerFailedAttempt(user: AdminUserRecord): void {
   setFailedAttempts(user.id, attempts >= MAX_FAILED_ATTEMPTS ? 0 : attempts, lockedUntil);
 }
 
-/** Idempotent server-side seeding and cleanup of legacy demo accounts. */
+interface DemoSeed {
+  role: AdminRole;
+  email: string;
+  name: string;
+}
+
+const DEMO_SEEDS: DemoSeed[] = [
+  {
+    role: 'SUPER_ADMIN',
+    email: 'superadmin.demo@atelier.local',
+    name: 'Demo Super Administrator',
+  },
+  {
+    role: 'FINANCE_ADMIN',
+    email: 'finance.demo@atelier.local',
+    name: 'Demo Finance Administrator',
+  },
+  {
+    role: 'MODERATOR',
+    email: 'moderator.demo@atelier.local',
+    name: 'Demo Moderator',
+  },
+  {
+    role: 'CUSTOMER_CARE_ADMIN',
+    email: 'customercare.demo@atelier.local',
+    name: 'Demo Customer Care Administrator',
+  },
+];
+
+/** Idempotent server-side seeding. Demo accounts use unguessable random passwords. */
 export function seedAdminAccounts(): void {
   getDatabase();
-  getDatabase().prepare('DELETE FROM admin_users WHERE is_demo = 1').run();
+  const demoEnabled = isDemoLoginEnabled();
+  if (!demoEnabled) {
+    getDatabase().prepare('DELETE FROM admin_users WHERE is_demo = 1').run();
+  } else {
+    for (const seed of DEMO_SEEDS) {
+      if (findUserByEmail(seed.email)) continue;
+      createUser({
+        email: seed.email,
+        name: seed.name,
+        role: seed.role,
+        department: ADMIN_ROLE_LABELS[seed.role],
+        password: randomToken(32),
+        isDemo: true,
+        mfaEnabled: false,
+      });
+    }
+  }
 
   const bootstrapEmail = (
     process.env.ADMIN_BOOTSTRAP_EMAIL ?? 'admin@atelier.local'

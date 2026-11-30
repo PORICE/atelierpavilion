@@ -27,6 +27,7 @@ export interface SessionPrincipal {
   modules: AdminModuleId[];
   actions: AdminAction[];
   mfaVerified: boolean;
+  isDemo: boolean;
   csrfToken: string;
 }
 
@@ -37,6 +38,7 @@ export interface TokenPrincipal {
   modules: AdminModuleId[];
   actions: AdminAction[];
   mfaVerified: true;
+  isDemo: false;
   csrfToken: null;
 }
 
@@ -112,7 +114,8 @@ export function getSessionPrincipal(req: express.Request): SessionPrincipal | nu
     role: user.role,
     modules: policy.modules,
     actions: policy.actions,
-    mfaVerified: Boolean(session.mfaVerifiedAt),
+    mfaVerified: Boolean(session.mfaVerifiedAt) || user.isDemo,
+    isDemo: user.isDemo,
     csrfToken: session.csrfToken,
   };
 }
@@ -130,6 +133,7 @@ export function getPrincipal(req: express.Request): AdminPrincipal | null {
     modules: policy.modules,
     actions: policy.actions,
     mfaVerified: true,
+    isDemo: false,
     csrfToken: null,
   };
 }
@@ -153,18 +157,21 @@ export function principalActor(principal: AdminPrincipal): {
   id: string | null;
   name: string;
   role: string;
+  isDemo: boolean;
 } {
   if (principal.kind === 'token') {
     return {
       id: null,
       name: `platform_${principal.scope}_token`,
       role: principal.role,
+      isDemo: false,
     };
   }
   return {
     id: principal.user.id,
     name: principal.user.name,
     role: principal.user.role,
+    isDemo: principal.user.isDemo,
   };
 }
 
@@ -172,6 +179,10 @@ export function isValidCsrf(principal: AdminPrincipal, req: express.Request): bo
   if (principal.kind === 'token') return true;
   const provided = req.header('x-csrf-token');
   return Boolean(provided && safeEqualString(principal.csrfToken, provided));
+}
+
+export function isDemoMutation(principal: AdminPrincipal): boolean {
+  return principal.isDemo;
 }
 
 export function sessionCookie(

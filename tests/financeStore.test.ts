@@ -27,11 +27,13 @@ const adminA: FinanceActor = {
   id: 'admin_a',
   name: 'Finance Administrator A',
   role: 'FINANCE_ADMIN',
+  isDemo: false,
 };
 const adminB: FinanceActor = {
   id: 'admin_b',
   name: 'Finance Administrator B',
   role: 'FINANCE_ADMIN',
+  isDemo: false,
 };
 
 beforeEach(() => finance.resetFinanceSchemaForTests());

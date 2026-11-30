@@ -3,6 +3,7 @@ import type Stripe from 'stripe';
 import {
   getPrincipal,
   hasAdminPermission,
+  isDemoMutation,
   isValidCsrf,
   principalActor,
   type AdminPrincipal,
@@ -144,6 +145,13 @@ function requireFinance(module: 'finance' | 'refunds' | 'supplier_payouts', acti
       res.status(403).json({ error: 'INVALID_CSRF_TOKEN', message: 'Security token mismatch.' });
       return;
     }
+    if (req.method !== 'GET' && isDemoMutation(principal)) {
+      res.status(403).json({
+        error: 'DEMO_READ_ONLY',
+        message: 'Demo administrators have read-only access. No financial transaction is performed.',
+      });
+      return;
+    }
     (req as Request & { adminPrincipal: AdminPrincipal }).adminPrincipal = principal;
     next();
   };
@@ -156,6 +164,7 @@ function actorFrom(req: Request): FinanceActor {
     id: actor?.id ?? 'unauthenticated',
     name: actor?.name ?? 'unauthenticated',
     role: actor?.role ?? 'public',
+    isDemo: actor?.isDemo ?? false,
   };
 }
 

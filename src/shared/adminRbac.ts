@@ -217,6 +217,7 @@ export interface AdminUserView {
   permissions: AdminAction[];
   modules: AdminModuleId[];
   isActive: boolean;
+  isDemo: boolean;
   mfaEnabled: boolean;
   createdAt: string;
   lastLoginAt: string | null;

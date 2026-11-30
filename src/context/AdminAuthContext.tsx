@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import {
   type AdminAction,
   type AdminModuleId,
+  type AdminRole,
   type AdminUserView,
 } from '../shared/adminRbac';
 
@@ -21,6 +22,7 @@ interface SessionPayload {
   modules: AdminModuleId[];
   actions: AdminAction[];
   session?: { id: string; expiresAt: string; mfaVerified: boolean };
+  demoLoginEnabled?: boolean;
 }
 
 interface LoginPayload {
@@ -43,9 +45,11 @@ interface AdminAuthValue {
   csrfToken: string | null;
   modules: AdminModuleId[];
   actions: AdminAction[];
+  demoLoginEnabled: boolean;
   challenge: MfaChallengeState | null;
   refresh: () => Promise<void>;
   login: (email: string, password: string) => Promise<{ mfaRequired: boolean }>;
+  demoLogin: (role: AdminRole) => Promise<void>;
   verifyMfa: (code: string) => Promise<void>;
   cancelChallenge: () => void;
   logout: () => Promise<void>;
@@ -79,12 +83,16 @@ async function readResponse<T>(response: Response): Promise<T> {
 export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [session, setSession] = useState<SessionPayload | null>(null);
+  const [demoLoginEnabled, setDemoLoginEnabled] = useState(false);
   const [challenge, setChallenge] = useState<MfaChallengeState | null>(null);
 
   const applySession = useCallback((payload: SessionPayload) => {
     setSession(payload);
     setStatus('authenticated');
     setChallenge(null);
+    if (typeof payload.demoLoginEnabled === 'boolean') {
+      setDemoLoginEnabled(payload.demoLoginEnabled);
+    }
   }, []);
 
   const refresh = useCallback(async () => {
@@ -95,9 +103,11 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       });
       const payload = await readResponse<{
         authenticated: boolean;
+        demoLoginEnabled: boolean;
         user: AdminUserView | null;
         csrfToken: string | null;
       }>(response);
+      setDemoLoginEnabled(payload.demoLoginEnabled);
       if (!payload.authenticated || !payload.user || !payload.csrfToken) {
         setSession(null);
         setStatus('anonymous');
@@ -109,7 +119,7 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           headers: { Accept: 'application/json' },
         })
       );
-      applySession(me);
+      applySession({ ...me, demoLoginEnabled: payload.demoLoginEnabled });
     } catch {
       setSession(null);
       setStatus('anonymous');
@@ -142,6 +152,21 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
       await refresh();
       return { mfaRequired: false };
+    },
+    [refresh]
+  );
+
+  const demoLogin = useCallback(
+    async (role: AdminRole) => {
+      const payload = await readResponse<SessionPayload & { demo?: boolean }>(
+        await fetch('/api/admin/auth/demo', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ role }),
+        })
+      );
+      await refresh();
     },
     [refresh]
   );
@@ -210,9 +235,11 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       csrfToken: session?.csrfToken ?? null,
       modules: session?.modules ?? [],
       actions: session?.actions ?? [],
+      demoLoginEnabled,
       challenge,
       refresh,
       login,
+      demoLogin,
       verifyMfa,
       cancelChallenge,
       logout,
@@ -222,9 +249,11 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [
       status,
       session,
+      demoLoginEnabled,
       challenge,
       refresh,
       login,
+      demoLogin,
       verifyMfa,
       cancelChallenge,
       logout,

@@ -13,7 +13,10 @@ import {
   type AdminPrincipal,
 } from './src/server/adminAuth';
 import { closeDatabase, recordAudit } from './src/server/adminStore';
-import { confirmProviderPayment } from './src/server/financeStore';
+import {
+  confirmProviderPayment,
+  seedDemoFinanceData,
+} from './src/server/financeStore';
 import { registerFinanceRoutes } from './src/server/financeRoutes';
 import { hashValue } from './src/server/security';
 import type { RfqFeeConfig } from './src/shared/finance';
@@ -463,17 +466,19 @@ async function startServer() {
 
   registerAdminRoutes(app, isProd);
   const safeBaseUrl = resolveSafeBaseUrl();
+  const getRfqFeeConfig = (): RfqFeeConfig => {
+    const config = loadServerPlatformConfig();
+    return {
+      rate: config.rfq.rate,
+      minFeeKes: config.rfq.minFeeKes,
+      maxFeeKes: config.rfq.maxFeeKes,
+      fallbackByCategory: config.rfq.fallbackByCategory as RfqFeeConfig['fallbackByCategory'],
+    };
+  };
+  seedDemoFinanceData(getRfqFeeConfig);
   registerFinanceRoutes(app, {
     isProduction: isProd,
-    getConfig: () => {
-      const config = loadServerPlatformConfig();
-      return {
-        rate: config.rfq.rate,
-        minFeeKes: config.rfq.minFeeKes,
-        maxFeeKes: config.rfq.maxFeeKes,
-        fallbackByCategory: config.rfq.fallbackByCategory as RfqFeeConfig['fallbackByCategory'],
-      };
-    },
+    getConfig: getRfqFeeConfig,
     getStripeClient,
     safeBaseUrl,
     readStripeEvents: () => readNdjson(STRIPE_EVENT_LOG_PATH, 2000),

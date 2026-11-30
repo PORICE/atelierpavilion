@@ -7,7 +7,7 @@ import {
   type RfqFeeMinorResult,
 } from '../shared/finance';
 import type { ProductCategory } from '../types/rental';
-import { getDatabase, recordAudit } from './adminStore';
+import { getDatabase, isDemoLoginEnabled, recordAudit } from './adminStore';
 import { randomToken } from './security';
 
 const CURRENCY: CurrencyCode = 'KES';
@@ -39,6 +39,7 @@ export interface FinanceActor {
   id: string;
   name: string;
   role: string;
+  isDemo: boolean;
 }
 
 export interface FinancePaymentRequest {
@@ -407,6 +408,7 @@ function auditFinance(actor: FinanceActor, action: string, entityId: string, det
     entityId,
     details,
     severity,
+    isDemo: actor.isDemo,
   });
 }
 
@@ -689,7 +691,7 @@ export function confirmProviderPayment(input: ConfirmProviderPaymentInput): {
         { account: 'cash', direction: 'debit', amountMinor: payment.amountMinor },
         { account: 'platform_revenue', direction: 'credit', amountMinor: payment.amountMinor },
       ],
-      actor: { id: 'stripe_webhook', name: 'Stripe webhook', role: 'provider' },
+      actor: { id: 'stripe_webhook', name: 'Stripe webhook', role: 'provider', isDemo: false },
       vendorId: payment.vendorId,
       quoteId: payment.quoteId,
       paymentId: payment.id,
@@ -1009,6 +1011,187 @@ export function reconcileProviderEvents(events: ReconciliationEvent[]): {
     unconfirmedPayments: payments.filter((payment) => !matchedPaymentIds.has(payment.id)),
     checkedAt: new Date().toISOString(),
   };
+}
+
+/**
+ * Populates local-only demo finance records so the finance dashboards have
+ * something to display during UI debugging. This is gated by the same explicit
+ * demo flag as the one-tap admin logins and never contacts a payment provider.
+ */
+export function seedDemoFinanceData(getConfig: () => RfqFeeConfig): void {
+ if (!isDemoLoginEnabled()) return;
+ ensureSchema();
+
+ const actor: FinanceActor = {
+  id: 'demo_finance_seed',
+  name: 'Demo Finance Seed',
+  role: 'SUPER_ADMIN',
+  isDemo: true,
+ };
+
+ try {
+  const config = getConfig();
+  const paymentByKey = (key: string) =>
+   getPaymentRequests(1000).find((payment) => payment.idempotencyKey === key);
+
+  const definitions = [
+   {
+    key: 'demo_rfq_payment_qt101',
+    quoteId: 'QT-2026-101',
+    vendorId: 'vendor-starab',
+    method: 'manual' as const,
+    declaredBudgetKes: 380000,
+    category: 'Furniture & Seating' as const,
+    verifyManually: true,
+    confirmProvider: false,
+   },
+   {
+    key: 'demo_rfq_payment_qt102',
+    quoteId: 'QT-2026-102',
+    vendorId: 'vendor-kensington',
+    method: 'stripe_checkout' as const,
+    declaredBudgetKes: 920000,
+    category: 'Tents' as const,
+    verifyManually: false,
+    confirmProvider: true,
+   },
+   {
+    key: 'demo_rfq_payment_qt103',
+    quoteId: 'QT-2026-103',
+    vendorId: 'vendor-starab',
+    method: 'manual' as const,
+    declaredBudgetKes: 120000,
+    category: 'Lighting & Decor' as const,
+    verifyManually: false,
+    confirmProvider: false,
+   },
+  ];
+
+  for (const definition of definitions) {
+   let payment = paymentByKey(definition.key);
+   if (!payment) {
+    payment = createRfqPaymentRequest(
+     {
+      quoteId: definition.quoteId,
+      vendorId: definition.vendorId,
+      method: definition.method,
+      declaredBudgetKes: definition.declaredBudgetKes,
+      category: definition.category,
+      idempotencyKey: definition.key,
+      createdBy: actor.id,
+     },
+     config
+    ).payment;
+   }
+
+   if (definition.verifyManually && payment.status === 'pending_verification') {
+    payment = verifyManualPayment(payment.id, `DEMO-MANUAL-${definition.key}`, actor);
+   }
+   if (definition.confirmProvider && payment.status === 'awaiting_provider') {
+    payment = confirmProviderPayment({
+     paymentId: payment.id,
+     eventId: `evt_demo_${definition.key}`,
+     providerReference: `cs_demo_${definition.key}`,
+     amountMinor: payment.amountMinor,
+     currency: CURRENCY,
+     payloadHash: `payload_demo_${definition.key}`,
+    }).payment;
+   }
+  }
+
+  const paidDemoPayment = paymentByKey('demo_rfq_payment_qt101');
+  if (paidDemoPayment && paidDemoPayment.status === 'verified') {
+   const existingRefund = getRefunds(1000).find(
+    (refund) => refund.paymentId === paidDemoPayment.id
+   );
+   if (!existingRefund) {
+    const refund = createRefund({
+     paymentId: paidDemoPayment.id,
+     amountMinor: 45000,
+     reason: 'Demo refund after customer date change',
+     idempotencyKey: 'demo_refund_qt101',
+     requestedBy: actor,
+    });
+    approveRefund(refund.id, actor, 'Demo two-person-rule approval');
+   }
+  }
+
+  const refundedPayment = paymentByKey('demo_rfq_payment_qt101');
+  if (refundedPayment && refundedPayment.status === 'refunded') {
+   const failedKey = 'demo_rfq_payment_qt101_failed';
+   let failedPayment = paymentByKey(failedKey);
+   if (!failedPayment) {
+    failedPayment = createRfqPaymentRequest(
+     {
+      quoteId: refundedPayment.quoteId,
+      vendorId: refundedPayment.vendorId,
+      method: 'manual',
+      declaredBudgetKes: 250000,
+      category: 'Furniture & Seating',
+      idempotencyKey: failedKey,
+      createdBy: actor.id,
+     },
+     config
+    ).payment;
+   }
+   if (failedPayment.status === 'pending_verification') {
+    failPayment(failedPayment.id, 'Demo manual payment evidence did not clear', actor);
+   }
+  }
+
+  const payouts = getPayouts(1000);
+  if (!payouts.some((payout) => payout.idempotencyKey === 'demo_payout_starab')) {
+   schedulePayout({
+    vendorId: 'vendor-starab',
+    amountMinor: 185000,
+    bankReference: 'DEMO-PAYOUT-STARAB-001',
+    idempotencyKey: 'demo_payout_starab',
+    requestedBy: actor,
+   });
+  }
+  if (!payouts.some((payout) => payout.idempotencyKey === 'demo_payout_kensington')) {
+   schedulePayout({
+    vendorId: 'vendor-kensington',
+    amountMinor: 240000,
+    bankReference: 'DEMO-PAYOUT-KENSINGTON-001',
+    idempotencyKey: 'demo_payout_kensington',
+    requestedBy: actor,
+   });
+  }
+
+  transaction(() => {
+   postLedgerInternal({
+    transactionId: 'demo_ledger_subscription_starab',
+    type: 'subscription',
+    legs: [
+     { account: 'cash', direction: 'debit', amountMinor: 650000 },
+     { account: 'platform_revenue', direction: 'credit', amountMinor: 650000 },
+    ],
+    actor,
+    vendorId: 'vendor-starab',
+    provider: 'manual',
+    providerReference: 'demo_subscription_starab',
+    metadata: { demo: true, plan: 'growth' },
+   });
+   postLedgerInternal({
+    transactionId: 'demo_ledger_commission_kensington',
+    type: 'commission',
+    legs: [
+     { account: 'vendor_payable', direction: 'debit', amountMinor: 46000 },
+     { account: 'platform_revenue', direction: 'credit', amountMinor: 46000 },
+    ],
+    actor,
+    vendorId: 'vendor-kensington',
+    provider: 'internal',
+    metadata: { demo: true, basis: 'demo commission' },
+   });
+  });
+ } catch (error) {
+  console.warn(
+   'Demo finance seed skipped:',
+   error instanceof Error ? error.message : 'unknown error'
+  );
+ }
 }
 
 export function resetFinanceSchemaForTests(): void {

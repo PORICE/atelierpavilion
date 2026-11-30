@@ -745,6 +745,11 @@ export function SuperadminView({ user: adminUser }: { user: AdminUserView }): Re
                     {adminUser.email}
                   </p>
                 </div>
+                {adminUser.isDemo && (
+                  <span className="shrink-0 rounded-full border border-[#0F766E]/35 bg-[#0F766E]/10 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-[#0F766E] dark:border-[#2DD4BF]/35 dark:text-[#2DD4BF]">
+                    Demo account
+                  </span>
+                )}
               </div>
               <p className="mt-2 text-xs text-[#475569] dark:text-[#94A3B8]">
                 <span className={ui.mono} style={fontMono}>{ADMIN_ROLE_LABELS[adminUser.role]}</span>
@@ -2326,12 +2331,14 @@ function EmployeesRbac({
                 <th scope="row" className="px-4 py-3 text-left">
                   <div className="font-medium">{user.name}</div>
                   <div className="text-xs text-[#475569] dark:text-[#94A3B8]" style={fontMono}>{user.email}</div>
+                  {user.isDemo && <div className="mt-1"><StatusPill tone="info">Demo account</StatusPill></div>}
                 </th>
                 <td className="px-4 py-3">
                   <select
                     className={`${ui.input} min-h-[44px]`}
                     value={user.role}
                     aria-label={`Role for ${user.name}`}
+                    disabled={user.isDemo}
                     onChange={(e) => void onUpdate(user.id, { role: e.target.value as AdminRole })}
                   >
                     {ADMIN_ROLES.map((item) => <option key={item} value={item}>{ADMIN_ROLE_LABELS[item]}</option>)}
@@ -2343,6 +2350,7 @@ function EmployeesRbac({
                     <input
                       type="checkbox"
                       checked={user.isActive}
+                      disabled={user.isDemo}
                       onChange={(e) => void onUpdate(user.id, { isActive: e.target.checked })}
                     />
                     <span>{user.isActive ? 'Active' : 'Suspended'}</span>
@@ -2353,7 +2361,7 @@ function EmployeesRbac({
                     <input
                       type="checkbox"
                       checked={user.mfaEnabled}
-                      disabled={!user.mfaEnabled}
+                      disabled={user.isDemo || !user.mfaEnabled}
                       onChange={() => void onUpdate(user.id, { mfaEnabled: false })}
                     />
                     <span>{user.mfaEnabled ? 'Enrolled' : 'Not enrolled'}</span>
@@ -2369,6 +2377,7 @@ function EmployeesRbac({
                         <input
                           type="checkbox"
                           checked={user.permissions.includes(permission)}
+                          disabled={user.isDemo}
                           onChange={(e) => {
                             const next = e.target.checked
                               ? Array.from(new Set([...user.permissions, permission]))
@@ -2393,12 +2402,13 @@ function EmployeesRbac({
                       placeholder="New password (12+ chars)"
                       className={`${ui.input} min-h-[44px]`}
                       value={resetPasswords[user.id] ?? ''}
+                      disabled={user.isDemo}
                       onChange={(e) => setResetPasswords((current) => ({ ...current, [user.id]: e.target.value }))}
                     />
                     <button
                       type="button"
                       className={`${ui.btnSecondary} w-full`}
-                      disabled={(resetPasswords[user.id] ?? '').length < 12}
+                      disabled={user.isDemo || (resetPasswords[user.id] ?? '').length < 12}
                       onClick={async () => {
                         const value = resetPasswords[user.id];
                         if (!value) return;
@@ -2413,6 +2423,7 @@ function EmployeesRbac({
                     <button
                       type="button"
                       className={`${ui.btnSecondary} w-full`}
+                      disabled={user.isDemo}
                       onClick={() => void onRevokeSessions(user.id)}
                     >
                       Revoke sessions

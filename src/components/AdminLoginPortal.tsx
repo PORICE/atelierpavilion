@@ -1,6 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Lock, ShieldCheck, ShieldQuestion } from 'lucide-react';
+import { ArrowRight, KeyRound, Lock, ShieldCheck, ShieldQuestion } from 'lucide-react';
 import { useAdminAuth } from '../context/AdminAuthContext';
+import {
+  ADMIN_ROLES,
+  ADMIN_ROLE_DESCRIPTIONS,
+  ADMIN_ROLE_LABELS,
+  type AdminRole,
+} from '../shared/adminRbac';
 import { ParallaxArchBackdrop } from './ParallaxArchBackdrop';
 
 const FONT_DISPLAY: React.CSSProperties = {
@@ -23,7 +29,9 @@ export function AdminLoginPortal({ onAuthenticated, onReturnToMarketplace }: Pro
     status,
     user,
     challenge,
+    demoLoginEnabled,
     login,
+    demoLogin,
     verifyMfa,
     cancelChallenge,
   } = useAdminAuth();
@@ -55,6 +63,18 @@ export function AdminLoginPortal({ onAuthenticated, onReturnToMarketplace }: Pro
     try {
       await login(email, password);
       setPassword('');
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleDemo = async (role: AdminRole) => {
+    setError(null);
+    setBusy(role);
+    try {
+      await demoLogin(role);
     } catch (err) {
       setError(message(err));
     } finally {
@@ -249,6 +269,45 @@ export function AdminLoginPortal({ onAuthenticated, onReturnToMarketplace }: Pro
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </form>
+
+                {demoLoginEnabled && (
+                  <div className="mt-8 border-t border-[#E2E8F0] dark:border-[#1F2937] pt-6">
+                    <div className="flex items-center gap-2">
+                      <KeyRound className="h-4 w-4 text-[#0F766E] dark:text-[#2DD4BF]" aria-hidden="true" />
+                      <p className="text-sm font-semibold">One-tap role preview</p>
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
+                      Authenticated server-side demo accounts. Read-only: no payments, refunds,
+                      payouts or staff changes are performed.
+                    </p>
+                    <div className="mt-4 grid gap-2.5">
+                      {ADMIN_ROLES.map((role) => (
+                        <button
+                          key={role}
+                          type="button"
+                          disabled={busy !== null}
+                          onClick={() => void handleDemo(role)}
+                          className="group flex min-h-[58px] w-full items-center justify-between gap-3 rounded-[var(--ap-radius-md,8px)] border border-[#E2E8F0] dark:border-[#1F2937] bg-white dark:bg-[#111827] px-4 py-3 text-left transition-colors hover:border-[var(--ap-primary,#0F766E)] hover:bg-[#F8FAFC] dark:hover:bg-[#1F2937] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                        >
+                          <span>
+                            <span className="block text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                              {ADMIN_ROLE_LABELS[role]}
+                            </span>
+                            <span className="mt-0.5 block text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                              {ADMIN_ROLE_DESCRIPTIONS[role]}
+                            </span>
+                          </span>
+                          <span
+                            className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-[#0F766E] dark:text-[#2DD4BF]"
+                            style={FONT_MONO}
+                          >
+                            {busy === role ? 'Opening…' : role.replaceAll('_', ' ')}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 <div className="mt-7 flex items-center justify-between gap-3 border-t border-[#E2E8F0] dark:border-[#1F2937] pt-5 text-xs">
                   <span className="inline-flex items-center gap-1.5 text-[#475569] dark:text-[#94A3B8]">
