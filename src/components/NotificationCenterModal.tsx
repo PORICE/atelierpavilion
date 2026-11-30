@@ -3,10 +3,12 @@ import {
   AlertTriangle,
   Bell,
   BellOff,
+  Calendar,
   CheckCircle2,
   Clock,
   FileDown,
   FileText,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { useMarketplace } from '../context/MarketplaceContext';
@@ -21,48 +23,56 @@ import {
   formatDateShort,
 } from '../utils/pricing';
 import { useFocusTrap } from '../utils/focusTrap';
+import { StatusBadge } from './StatusBadge';
 
 interface NotificationCenterModalProps {
   isOpen: boolean;
   onClose: () => void;
+  returnFocusRef?: React.RefObject<HTMLElement | null>;
 }
 
 type NotificationTab = 'all' | 'quotes' | 'operations';
 
 const URGENCY_BADGE: Record<
   AlertUrgency,
-  { label: string; className: string }
+  { label: string; className: string; Icon: React.ComponentType<{ className?: string }> }
 > = {
   overdue_collection: {
     label: 'Overdue',
+    Icon: AlertTriangle,
     className:
-      'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800',
+      'bg-[#F05252]/12 dark:bg-[#F05252]/20 text-[#B42318] dark:text-[#FCA5A5] border border-[#F05252]/35',
   },
   collection_today: {
     label: 'Collect Today',
+    Icon: Clock,
     className:
-      'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800',
+      'bg-[#FFC247]/22 dark:bg-[#FFC247]/20 text-[#7A5100] dark:text-[#FFD67A] border border-[#FFC247]/55',
   },
   setup_today: {
     label: 'Setup Today',
+    Icon: Sparkles,
     className:
-      'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800',
+      'bg-[#3157E8]/10 dark:bg-[#3157E8]/20 text-[#2545C7] dark:text-[#9DB2FF] border border-[#3157E8]/30',
   },
   upcoming_setup: {
     label: 'Upcoming',
+    Icon: Calendar,
     className:
-      'bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-zinc-700',
+      'bg-[#8055D9]/12 dark:bg-[#8055D9]/20 text-[#5E35B1] dark:text-[#C5ADFF] border border-[#8055D9]/30',
   },
   custom_reminder: {
     label: 'Reminder',
+    Icon: CheckCircle2,
     className:
-      'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800',
+      'bg-[#16A36A]/12 dark:bg-[#16A36A]/20 text-[#0D6E47] dark:text-[#6EE7B7] border border-[#16A36A]/30',
   },
 };
 
 export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = ({
   isOpen,
   onClose,
+  returnFocusRef,
 }) => {
   const {
     vendors,
@@ -80,7 +90,6 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
     setSellerTab,
     setSelectedQuoteId,
     setActiveVendorId,
-    showToast,
   } = useMarketplace();
 
   const [activeTab, setActiveTab] = useState<NotificationTab>('all');
@@ -130,7 +139,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
 
   const dialogRef = useRef<HTMLDivElement>(null);
 
-  useFocusTrap(isOpen, dialogRef, onClose);
+  useFocusTrap(isOpen, dialogRef, onClose, returnFocusRef);
 
   if (!isOpen) return null;
 
@@ -142,7 +151,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
       role="dialog"
       aria-modal="true"
       aria-label="Notification Center"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-[1px] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#20232B]/55 backdrop-blur-[2px] p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -150,19 +159,19 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="relative flex max-h-[86vh] w-full max-w-2xl flex-col rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-2xl overflow-hidden"
+        className="relative flex max-h-[86vh] w-full max-w-2xl flex-col rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] shadow-2xl overflow-hidden"
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 dark:border-zinc-800 px-6 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-[#CBD2DE] dark:border-[#272B36] px-6 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 dark:bg-sky-950/50 text-[#1E3A5F] dark:text-sky-400">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#3157E8]/10 dark:bg-[#3157E8]/20 text-[#3157E8] dark:text-[#8BA3FF]">
               <Bell className="h-4 w-4" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="font-editorial text-2xl font-semibold text-slate-900 dark:text-zinc-100">
+              <h2 className="text-lg font-bold text-[#20232B] dark:text-[#F4F5F7]">
                 Notification Center
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+              <p className="text-xs text-[#525C6E] dark:text-[#9CA3AF]">
                 Planner quotation activity &amp; {activeVendor?.name ?? 'shop'} dispatch alerts
               </p>
             </div>
@@ -171,7 +180,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
           <button
             type="button"
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 dark:border-zinc-700 text-slate-500 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100 transition-colors cursor-pointer"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#CBD2DE] dark:border-[#272B36] text-[#525C6E] dark:text-[#9CA3AF] hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D] hover:text-[#20232B] dark:hover:text-[#F4F5F7] transition-colors cursor-pointer"
             aria-label="Close notifications"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -179,11 +188,11 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
         </div>
 
         {/* Filter Tabs */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-950/50 px-6 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-6 py-3">
           <div
             role="tablist"
             aria-label="Filter notifications"
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-0.5 text-xs"
+            className="inline-flex items-center gap-1 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] p-1 text-xs"
           >
             {(
               [
@@ -212,16 +221,16 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                   role="tab"
                   aria-selected={active}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 font-medium transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#1E3A5F] text-white'
-                      : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
+                      ? 'bg-[#3157E8] text-white'
+                      : 'text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#20232B] dark:hover:text-[#F4F5F7]'
                   }`}
                 >
                   <span>{tab.label}</span>
                   <span
                     className={`font-mono text-[10px] tabular-nums ${
-                      active ? 'text-white/80' : 'text-slate-400 dark:text-zinc-500'
+                      active ? 'text-white/85' : 'text-[#525C6E] dark:text-[#9CA3AF]'
                     }`}
                   >
                     {tab.count}
@@ -235,7 +244,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
             <button
               type="button"
               onClick={() => setShowSnoozed((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] px-3 py-1.5 text-[11px] font-medium text-[#20232B] dark:text-[#F4F5F7] hover:border-[#3157E8]/40 cursor-pointer"
             >
               <Clock className="h-3 w-3" aria-hidden="true" />
               {showSnoozed
@@ -251,13 +260,13 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
           {showQuotes && (
             <section>
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-sky-700 dark:text-sky-400">
+                <h3 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#3157E8] dark:text-[#8BA3FF]">
                   Quotations &amp; Bookings ({customerQuotes.length})
                 </h3>
               </div>
 
               {customerQuotes.length === 0 ? (
-                <div className="mt-2.5 rounded-xl border border-dashed border-slate-200 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-950/40 px-4 py-5 text-center text-xs text-slate-500 dark:text-zinc-400">
+                <div className="mt-2.5 rounded-xl border border-dashed border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-4 py-5 text-center text-xs text-[#525C6E] dark:text-[#9CA3AF]">
                   No issued quotes or confirmed bookings yet.
                 </div>
               ) : (
@@ -267,41 +276,24 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                       q.lineItems,
                       q.sellerQuote
                     );
-                    const statusLabel =
-                      q.status === 'accepted'
-                        ? 'Confirmed'
-                        : q.status === 'revision_requested'
-                          ? 'Revision Sent'
-                          : 'Quote Ready';
-                    const statusClass =
-                      q.status === 'accepted'
-                        ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
-                        : q.status === 'revision_requested'
-                          ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800'
-                          : 'bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800';
-
                     return (
                       <div
                         key={q.id}
-                        className="flex flex-col gap-3 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50/60 dark:bg-zinc-950/50 p-3.5 text-xs sm:flex-row sm:items-center sm:justify-between"
+                        className="flex flex-col gap-3 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] p-3.5 text-xs sm:flex-row sm:items-center sm:justify-between"
                       >
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-[11px] font-semibold text-[#1E3A5F] dark:text-sky-400">
+                            <span className="font-mono text-[11px] font-semibold text-[#3157E8] dark:text-[#8BA3FF]">
                               {q.id}
                             </span>
-                            <span
-                              className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${statusClass}`}
-                            >
-                              {statusLabel}
-                            </span>
+                            <StatusBadge status={q.status} />
                           </div>
-                          <p className="mt-1 truncate text-sm font-semibold text-slate-900 dark:text-zinc-100">
+                          <p className="mt-1 truncate text-sm font-semibold text-[#20232B] dark:text-[#F4F5F7]">
                             {q.eventContext.eventName}
                           </p>
-                          <p className="mt-0.5 text-[11px] text-slate-500 dark:text-zinc-400">
+                          <p className="mt-0.5 text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
                             {formatDateShort(q.eventContext.startDate)} ·{' '}
-                            <span className="font-mono font-semibold text-slate-700 dark:text-zinc-300">
+                            <span className="font-mono font-semibold text-[#20232B] dark:text-[#F4F5F7]">
                               {formatCurrency(totals.finalTotal)}
                             </span>
                           </p>
@@ -315,7 +307,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                               setActiveView('my_quotes');
                               onClose();
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-1.5 text-[11px] font-medium text-slate-700 dark:text-zinc-200 hover:border-[#1E3A5F] dark:hover:border-sky-400 cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] px-3 py-1.5 text-[11px] font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:border-[#3157E8] cursor-pointer"
                           >
                             <FileText className="h-3 w-3" aria-hidden="true" />
                             My Quotes
@@ -326,7 +318,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                               onClose();
                               openQuoteExportPage(q.id);
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg bg-[#1E3A5F] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#162D4A] cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded-xl bg-[#3157E8] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#2545C7] cursor-pointer"
                           >
                             <FileDown className="h-3 w-3" aria-hidden="true" />
                             Export PDF
@@ -345,12 +337,12 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
             <section
               className={
                 showQuotes
-                  ? 'border-t border-slate-200 dark:border-zinc-800 pt-5'
+                  ? 'border-t border-[#CBD2DE] dark:border-[#272B36] pt-5'
                   : ''
               }
             >
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-sky-700 dark:text-sky-400">
+                <h3 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#8055D9] dark:text-[#C5ADFF]">
                   {activeVendor?.name ?? 'Shop'} Operational Alerts (
                   {visibleOperationalAlerts.length})
                 </h3>
@@ -363,7 +355,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                       setSellerTab('alerts');
                       setActiveView('seller_studio');
                     }}
-                    className="text-[11px] font-medium text-[#1E3A5F] dark:text-sky-400 hover:underline cursor-pointer"
+                    className="text-[11px] font-semibold text-[#3157E8] dark:text-[#8BA3FF] hover:underline cursor-pointer"
                   >
                     Manage in Seller Studio →
                   </button>
@@ -371,9 +363,9 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
               </div>
 
               {visibleOperationalAlerts.length === 0 ? (
-                <div className="mt-2.5 flex items-center justify-center gap-2 rounded-xl border border-dashed border-slate-200 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-950/40 px-4 py-6 text-xs text-slate-500 dark:text-zinc-400">
+                <div className="mt-2.5 flex items-center justify-center gap-2 rounded-xl border border-dashed border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-4 py-6 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
                   <CheckCircle2
-                    className="h-4 w-4 text-emerald-600 dark:text-emerald-400"
+                    className="h-4 w-4 text-[#16A36A]"
                     aria-hidden="true"
                   />
                   <span>All setups, collections, and reminders are clear.</span>
@@ -382,58 +374,51 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                 <div className="mt-2.5 space-y-2.5">
                   {visibleOperationalAlerts.map((alert) => {
                     const badge = URGENCY_BADGE[alert.urgency];
+                    const UrgencyIcon = badge.Icon;
                     return (
                       <div
                         key={alert.id}
                         className={`rounded-xl border p-3.5 text-xs space-y-3 transition-colors ${
                           alert.isSnoozed
-                            ? 'border-slate-200 dark:border-zinc-800 bg-slate-50/40 dark:bg-zinc-950/30 opacity-75'
-                            : 'border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs'
+                            ? 'border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] opacity-75'
+                            : 'border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] shadow-[0_2px_8px_rgba(0,0,0,0.06)]'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span
-                                className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold ${badge.className}`}
+                                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${badge.className}`}
                               >
-                                {alert.urgency === 'overdue_collection' && (
-                                  <AlertTriangle
-                                    className="h-2.5 w-2.5"
-                                    aria-hidden="true"
-                                  />
-                                )}
+                                <UrgencyIcon className="h-3 w-3" aria-hidden="true" />
                                 {badge.label}
                               </span>
                               {alert.isSnoozed && (
-                                <span className="rounded bg-slate-200 dark:bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:text-zinc-400">
+                                <span className="rounded-full bg-[#CBD2DE] dark:bg-[#272B36] px-2 py-0.5 text-[10px] font-medium text-[#525C6E] dark:text-[#9CA3AF]">
                                   Snoozed
                                 </span>
                               )}
                             </div>
-                            <p className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-zinc-100">
+                            <p className="mt-1.5 text-sm font-semibold text-[#20232B] dark:text-[#F4F5F7]">
                               {alert.title}
                             </p>
-                            <p className="mt-0.5 text-[11px] text-slate-500 dark:text-zinc-400">
+                            <p className="mt-0.5 text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
                               {alert.subtitle}
                             </p>
                           </div>
 
-                          <span className="font-mono text-[11px] font-medium text-slate-600 dark:text-zinc-300 tabular-nums shrink-0">
+                          <span className="font-mono text-[11px] font-medium text-[#525C6E] dark:text-[#9CA3AF] tabular-nums shrink-0">
                             {formatDateShort(alert.dueDate)}
                           </span>
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 dark:border-zinc-800 pt-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#CBD2DE] dark:border-[#272B36] pt-2.5">
                           <div className="flex flex-wrap items-center gap-1.5">
                             {!alert.isSnoozed && (
                               <button
                                 type="button"
-                                onClick={() => {
-                                  snoozeOperationalAlert(alert.id, 1);
-                                  showToast('Alert snoozed for 24 hours');
-                                }}
-                                className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-700 cursor-pointer"
+                                onClick={() => snoozeOperationalAlert(alert.id, 1)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-2.5 py-1 text-[11px] font-medium text-[#20232B] dark:text-[#F4F5F7] hover:border-[#3157E8]/40 cursor-pointer"
                               >
                                 <Clock className="h-3 w-3" aria-hidden="true" />
                                 Snooze 24h
@@ -441,11 +426,8 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                             )}
                             <button
                               type="button"
-                              onClick={() => {
-                                dismissOperationalAlert(alert.id);
-                                showToast('Alert dismissed');
-                              }}
-                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:text-zinc-300 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:hover:border-rose-800 dark:hover:bg-rose-950/40 dark:hover:text-rose-300 cursor-pointer"
+                              onClick={() => dismissOperationalAlert(alert.id)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-2.5 py-1 text-[11px] font-medium text-[#525C6E] dark:text-[#9CA3AF] hover:border-[#F05252] hover:bg-[#F05252]/10 hover:text-[#B42318] cursor-pointer"
                             >
                               <BellOff className="h-3 w-3" aria-hidden="true" />
                               Dismiss
@@ -463,7 +445,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                                       'out_on_site'
                                     )
                                   }
-                                  className="rounded-lg bg-[#1E3A5F] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#162D4A] cursor-pointer"
+                                  className="rounded-lg bg-[#3157E8] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#2545C7] cursor-pointer"
                                 >
                                   Mark Set Up
                                 </button>
@@ -479,7 +461,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                                       'returned'
                                     )
                                   }
-                                  className="rounded-lg bg-[#1E3A5F] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#162D4A] cursor-pointer"
+                                  className="rounded-lg bg-[#118053] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#0D6A44] cursor-pointer"
                                 >
                                   Mark Collected
                                 </button>
@@ -490,7 +472,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                                 onClick={() =>
                                   completeOperationalReminder(alert.reminder!.id)
                                 }
-                                className="rounded-lg bg-[#1E3A5F] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#162D4A] cursor-pointer"
+                                className="rounded-lg bg-[#118053] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#0D6A44] cursor-pointer"
                               >
                                 Complete
                               </button>
@@ -507,8 +489,8 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-slate-200 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-950/50 px-6 py-3">
-          <span className="text-[11px] text-slate-500 dark:text-zinc-400">
+        <div className="flex items-center justify-between border-t border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-6 py-3">
+          <span className="text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
             {activeAlertsCount} active operational{' '}
             {activeAlertsCount === 1 ? 'alert' : 'alerts'} ·{' '}
             {customerQuotes.length}{' '}
@@ -517,7 +499,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-1.5 text-xs font-medium text-slate-800 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+            className="rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] px-4 py-1.5 text-xs font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:border-[#3157E8]/40 cursor-pointer"
           >
             Close
           </button>

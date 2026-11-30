@@ -27,27 +27,30 @@ import {
 } from '../utils/operations';
 import { addDaysIso, formatCurrency, formatDateShort } from '../utils/pricing';
 import { StatusBadge } from './StatusBadge';
+import { AP_SURFACES } from '../utils/designTokens';
 
 interface SellerDispatchTabProps {
   activeVendor: Vendor;
   vendorProducts: RentalProduct[];
   canManageDispatches: boolean;
+  openComposerSignal?: number;
 }
 
 const DISPATCH_STATUS_META: Record<
   DispatchStatus,
   { label: string; toneClass: string }
 > = {
-  scheduled: { label: 'Scheduled Setup', toneClass: 'text-[#1E3A5F] dark:text-sky-400' },
-  out_on_site: { label: 'Out on Site', toneClass: 'text-[#1E3A5F] dark:text-sky-400' },
-  collection_due: { label: 'Collection Due', toneClass: 'text-rose-600 dark:text-rose-400' },
-  returned: { label: 'Returned', toneClass: 'text-slate-600 dark:text-zinc-400' },
+  scheduled: { label: 'Scheduled Setup', toneClass: 'text-[#7A5100] dark:text-[#FFD67A]' },
+  out_on_site: { label: 'Out on Site', toneClass: 'text-[#3157E8] dark:text-[#8BA3FF]' },
+  collection_due: { label: 'Collection Due', toneClass: 'text-[#B42318] dark:text-[#FCA5A5]' },
+  returned: { label: 'Returned', toneClass: 'text-[#0D6E47] dark:text-[#6EE7B7]' },
 };
 
 export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
   activeVendor,
   vendorProducts,
   canManageDispatches,
+  openComposerSignal,
 }) => {
   const {
     dispatches,
@@ -80,6 +83,13 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
   const [statusFilter, setStatusFilter] = useState<'all' | DispatchStatus>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [showComposer, setShowComposer] = useState(false);
+  const [selectedDispatchDetail, setSelectedDispatchDetail] = useState<RentalDispatch | null>(null);
+
+  useEffect(() => {
+    if (openComposerSignal && openComposerSignal > 0 && canManageDispatches) {
+      setShowComposer(true);
+    }
+  }, [openComposerSignal, canManageDispatches]);
 
   // Manual Rental Form State
   const [renterName, setRenterName] = useState('');
@@ -332,36 +342,45 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
     return warnings;
   }, [selectedItems, initialStatus, vendorProducts, dispatches]);
 
-  const inputClass =
-    'mt-1 w-full rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:border-[#1E3A5F] dark:focus:border-sky-400 focus:outline-none';
+  const inputClass = `mt-1 w-full px-3 py-2 text-sm ${AP_SURFACES.input}`;
 
   return (
     <section className="mt-6 space-y-6">
       {/* Operational KPI Strip */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 shadow-xs">
-          <p className="text-xs font-medium text-slate-500 dark:text-zinc-400">Units Out on Site</p>
-          <p className="mt-1.5 font-mono text-2xl font-semibold text-[#1E3A5F] dark:text-sky-400 tabular-nums">
+        <div className={`${AP_SURFACES.card} p-5`}>
+          <p className="text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">
+            Units Out on Site
+          </p>
+          <p className="mt-1.5 font-mono text-2xl font-bold text-[#3157E8] dark:text-[#8BA3FF] tabular-nums">
             {stats.unitsOut.toLocaleString('en-KE')}
           </p>
         </div>
-        <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 shadow-xs">
-          <p className="text-xs font-medium text-slate-500 dark:text-zinc-400">Active Dispatched Value</p>
-          <p className="mt-1.5 font-mono text-2xl font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">
+        <div className={`${AP_SURFACES.card} p-5`}>
+          <p className="text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">
+            Active Dispatched Value
+          </p>
+          <p className="mt-1.5 font-mono text-2xl font-bold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
             {formatCurrency(stats.activeValue)}
           </p>
         </div>
-        <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 shadow-xs">
-          <p className="text-xs font-medium text-slate-500 dark:text-zinc-400">Setups (Next 3 Days)</p>
-          <p className="mt-1.5 font-mono text-2xl font-semibold text-indigo-600 dark:text-indigo-400 tabular-nums">
+        <div className={`${AP_SURFACES.card} p-5`}>
+          <p className="text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">
+            Setups (Next 3 Days)
+          </p>
+          <p className="mt-1.5 font-mono text-2xl font-bold text-[#8055D9] dark:text-[#C5ADFF] tabular-nums">
             {stats.upcomingSetups}
           </p>
         </div>
-        <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-5 shadow-xs">
-          <p className="text-xs font-medium text-slate-500 dark:text-zinc-400">Collections Due / Overdue</p>
+        <div className={`${AP_SURFACES.card} p-5`}>
+          <p className="text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">
+            Collections Due / Overdue
+          </p>
           <p
-            className={`mt-1.5 font-mono text-2xl font-semibold tabular-nums ${
-              stats.collectionsDue > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-zinc-100'
+            className={`mt-1.5 font-mono text-2xl font-bold tabular-nums ${
+              stats.collectionsDue > 0
+                ? 'text-[#B42318] dark:text-[#FCA5A5]'
+                : 'text-[#20232B] dark:text-[#F4F5F7]'
             }`}
           >
             {stats.collectionsDue}
@@ -370,7 +389,7 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
       </div>
 
       {/* Header Toolbar & Filter Strip */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-4 shadow-xs lg:flex-row lg:items-center lg:justify-between">
+      <div className={`${AP_SURFACES.card} flex flex-col gap-4 p-4 lg:flex-row lg:items-center lg:justify-between`}>
         <div
           role="tablist"
           aria-label="Filter dispatches by status"
@@ -393,16 +412,16 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setStatusFilter(tab.id)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   active
-                    ? 'bg-slate-900 text-white dark:bg-zinc-100 dark:text-zinc-950 shadow-xs'
-                    : 'border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 hover:border-slate-300 dark:hover:border-zinc-700 hover:text-slate-900 dark:hover:text-zinc-100'
+                    ? 'bg-[#3157E8] text-white shadow-[0_2px_8px_rgba(49,87,232,0.24)]'
+                    : 'border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] text-[#525C6E] dark:text-[#9CA3AF] hover:border-[#3157E8]/40 hover:text-[#20232B] dark:hover:text-[#F4F5F7]'
                 }`}
               >
                 <span>{tab.label}</span>
                 <span
                   className={`font-mono text-[10px] tabular-nums ${
-                    active ? 'text-white/75 dark:text-zinc-950/75' : 'text-slate-400 dark:text-zinc-500'
+                    active ? 'text-white/85' : 'text-[#525C6E] dark:text-[#9CA3AF]'
                   }`}
                 >
                   {statusCounts[tab.id]}
@@ -415,7 +434,7 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative flex-1 min-w-[220px] sm:w-64 sm:flex-initial">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-zinc-500"
+              className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#525C6E] dark:text-[#9CA3AF]"
               aria-hidden="true"
             />
             <input
@@ -424,14 +443,14 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search client, venue, or item..."
               aria-label="Search dispatches"
-              className="h-9 w-full rounded-full border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 pl-8 pr-8 text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:border-[#1E3A5F] dark:focus:border-sky-400 focus:outline-none"
+              className={`h-9 w-full pl-8 pr-8 text-xs ${AP_SURFACES.input}`}
             />
             {searchQuery && (
               <button
                 type="button"
                 aria-label="Clear dispatch search"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-900 dark:text-zinc-500 dark:hover:text-zinc-100 cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#525C6E] hover:text-[#20232B] dark:text-[#9CA3AF] dark:hover:text-[#F4F5F7] cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -444,7 +463,7 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
             onClick={() =>
               showComposer ? setShowComposer(false) : openComposerFresh()
             }
-            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#1E3A5F] px-4 text-xs font-medium text-white hover:bg-[#162D4A] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer shadow-xs transition-colors"
+            className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs whitespace-nowrap shrink-0 ${AP_SURFACES.btnPrimary}`}
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             {showComposer ? 'Close Form' : 'Log Rental Out'}
@@ -453,9 +472,11 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
       </div>
 
       {!canManageDispatches && (
-        <div className="rounded-2xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-[#18181B] px-5 py-3.5 text-xs text-slate-600 dark:text-zinc-400 shadow-xs">
+        <div className={`${AP_SURFACES.card} px-5 py-3.5 text-xs text-[#525C6E] dark:text-[#9CA3AF]`}>
           Your active team role does not have{' '}
-          <strong className="text-slate-900 dark:text-zinc-100">Log Rentals & Dispatches</strong>{' '}
+          <strong className="text-[#20232B] dark:text-[#F4F5F7]">
+            Log Rentals & Dispatches
+          </strong>{' '}
           permission. You can inspect where inventory is located, while logging or
           updating dispatches is restricted.
         </div>
@@ -465,30 +486,30 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
       {showComposer && canManageDispatches && (
         <form
           onSubmit={handleSubmitDispatch}
-          className="rounded-2xl border border-[#1E3A5F]/25 dark:border-sky-400/25 bg-white dark:bg-[#18181B] p-6 space-y-5 shadow-xs"
+          className="rounded-2xl border border-[#3157E8]/30 bg-white dark:bg-[#181B22] p-6 space-y-5 shadow-[0_2px_8px_rgba(0,0,0,0.08)]"
         >
-          <div className="flex flex-col gap-2 border-b border-slate-200 dark:border-zinc-800 pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2 border-b border-[#CBD2DE] dark:border-[#272B36] pb-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-xs font-medium text-[#1E3A5F] dark:text-sky-400">
+              <p className="text-xs font-semibold text-[#3157E8] dark:text-[#8BA3FF]">
                 Manual / Off-Platform Rental Tracker
               </p>
-              <h2 className="font-editorial text-2xl font-semibold text-slate-900 dark:text-zinc-100">
+              <h2 className="text-2xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
                 Log Equipment Rented Out
               </h2>
             </div>
-            <p className="text-xs text-slate-500 dark:text-zinc-400">
+            <p className="text-xs text-[#525C6E] dark:text-[#9CA3AF]">
               Select equipment, set quantities, and record setup & collection details.
             </p>
           </div>
 
           {/* Product Selector & Quantities */}
-          <div className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-900/50 p-4 space-y-4">
+          <div className={`${AP_SURFACES.panel} p-4 space-y-4`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <span className="text-xs font-semibold text-slate-900 dark:text-zinc-100">
+                <span className="text-xs font-bold text-[#20232B] dark:text-[#F4F5F7]">
                   Equipment Assigned to Booking
                 </span>
-                <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+                <p className="text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
                   {selectedItems.length > 0
                     ? `${selectedItems.length} line item${selectedItems.length === 1 ? '' : 's'} · ${selectedItems.reduce((s, i) => s + i.quantity, 0)} total units · ${rentalDaysCount} day${rentalDaysCount === 1 ? '' : 's'}`
                     : `Pick items from ${activeVendor.name} below to log out.`}
@@ -498,19 +519,19 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
               <button
                 type="button"
                 onClick={() => setShowProductPicker((v) => !v)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 text-xs font-medium text-slate-700 dark:text-zinc-200 hover:border-[#1E3A5F] dark:hover:border-sky-400 cursor-pointer transition-colors"
+                className={`inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-xs ${AP_SURFACES.btnTertiary}`}
               >
-                <Plus className="h-3.5 w-3.5 text-[#1E3A5F] dark:text-sky-400" aria-hidden="true" />
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 {showProductPicker ? 'Hide Inventory Picker' : 'Add Equipment'}
               </button>
             </div>
 
             {/* Searchable Inline Inventory Picker */}
             {showProductPicker && (
-              <div className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-3 space-y-2.5">
+              <div className="rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] p-3 space-y-2.5">
                 <div className="relative">
                   <Search
-                    className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-zinc-500"
+                    className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#525C6E] dark:text-[#9CA3AF]"
                     aria-hidden="true"
                   />
                   <input
@@ -519,14 +540,14 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
                     onChange={(e) => setProductPickerQuery(e.target.value)}
                     placeholder={`Search ${vendorProducts.length} ${activeVendor.name} products to add...`}
                     aria-label="Filter vendor products to add to dispatch"
-                    className="h-8 w-full rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 pl-8 pr-8 text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:border-[#1E3A5F] dark:focus:border-sky-400 focus:outline-none"
+                    className={`h-8 w-full pl-8 pr-8 text-xs ${AP_SURFACES.input}`}
                   />
                   {productPickerQuery && (
                     <button
                       type="button"
                       onClick={() => setProductPickerQuery('')}
                       aria-label="Clear product picker search"
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#525C6E] hover:text-[#20232B] dark:hover:text-[#F4F5F7] cursor-pointer"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -542,22 +563,22 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
                     return (
                       <div
                         key={p.id}
-                        className={`flex items-center justify-between gap-2.5 rounded-lg border px-3 py-2 text-xs transition-colors ${
+                        className={`flex items-center justify-between gap-2.5 rounded-xl border px-3 py-2 text-xs transition-colors ${
                           isAdded
-                            ? 'border-emerald-300 dark:border-emerald-800/70 bg-emerald-50/50 dark:bg-emerald-950/20'
-                            : 'border-slate-200 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-900/70 hover:border-slate-300 dark:hover:border-zinc-700'
+                            ? 'border-[#16A36A]/45 bg-[#16A36A]/8 dark:bg-[#16A36A]/15'
+                            : 'border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] hover:border-[#3157E8]/35'
                         }`}
                       >
                         <div className="min-w-0">
-                          <p className="font-medium text-slate-900 dark:text-zinc-100 truncate">
+                          <p className="font-semibold text-[#20232B] dark:text-[#F4F5F7] truncate">
                             {p.name}
                           </p>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums">
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[#525C6E] dark:text-[#9CA3AF] tabular-nums">
                             <span
                               className={
                                 alloc.availableQty > 0
-                                  ? 'text-emerald-700 dark:text-emerald-400 font-medium'
-                                  : 'text-rose-600 dark:text-rose-400 font-medium'
+                                  ? 'text-[#0D6E47] dark:text-[#6EE7B7] font-semibold'
+                                  : 'text-[#B42318] dark:text-[#FCA5A5] font-semibold'
                               }
                             >
                               {alloc.availableQty}/{alloc.totalQty} avail
@@ -570,7 +591,7 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
                         </div>
 
                         {isAdded ? (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#16A36A]/30 bg-[#16A36A]/12 px-2.5 py-1 text-[11px] font-semibold text-[#0D6E47] dark:text-[#6EE7B7]">
                             <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                             Added
                           </span>
@@ -578,7 +599,7 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
                           <button
                             type="button"
                             onClick={() => handleAddItemRow(p.id)}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#1E3A5F] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-[#162D4A] cursor-pointer transition-colors"
+                            className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] ${AP_SURFACES.btnPrimary}`}
                           >
                             <Plus className="h-3 w-3" aria-hidden="true" />
                             Add
@@ -588,7 +609,7 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
                     );
                   })}
                   {filteredPickerProducts.length === 0 && (
-                    <p className="col-span-full py-4 text-center text-xs text-slate-500 dark:text-zinc-400">
+                    <p className="col-span-full py-4 text-center text-xs text-[#525C6E] dark:text-[#9CA3AF]">
                       No matching products found in {activeVendor.name}.
                     </p>
                   )}
@@ -598,11 +619,13 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
 
             {/* Assigned Line Items List */}
             {selectedItems.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4 text-center text-xs text-slate-500 dark:text-zinc-400">
-                No products added yet. Click <strong className="text-slate-700 dark:text-zinc-200">+ Add</strong> on any item above to include it in this dispatch.
+              <div className="rounded-xl border border-dashed border-[#DDE1EA] dark:border-[#363B49] bg-white dark:bg-[#181B22] p-4 text-center text-xs text-[#525C6E] dark:text-[#9CA3AF]">
+                No products added yet. Click{' '}
+                <strong className="text-[#20232B] dark:text-[#F4F5F7]">+ Add</strong> on any
+                item above to include it in this dispatch.
               </div>
             ) : (
-              <div className="divide-y divide-slate-200 dark:divide-zinc-800 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#18181B]">
+              <div className="divide-y divide-[#CBD2DE] dark:divide-[#272B36] rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22]">
                 {selectedItems.map((item) => {
                   const prod = vendorProducts.find((p) => p.id === item.productId);
                   const alloc = prod
@@ -622,17 +645,18 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="font-semibold text-slate-900 dark:text-zinc-100">
+                          <p className="font-semibold text-[#20232B] dark:text-[#F4F5F7]">
                             {item.productName}
                           </p>
                           {exceedsStock && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-950/60 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[#FFC247]/55 bg-[#FFC247]/22 px-2 py-0.5 text-[10px] font-semibold text-[#7A5100] dark:text-[#FFD67A]">
+                              <AlertTriangle className="h-2.5 w-2.5" aria-hidden="true" />
                               Exceeds avail ({alloc?.availableQty})
                             </span>
                           )}
                         </div>
                         {alloc && prod && (
-                          <p className="mt-0.5 text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums">
+                          <p className="mt-0.5 text-[11px] text-[#525C6E] dark:text-[#9CA3AF] tabular-nums">
                             {alloc.availableQty} available · {alloc.outOnSiteQty} on site ·{' '}
                             <span className="font-mono">
                               {formatCurrency(prod.dailyRate)}/d
@@ -642,14 +666,14 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
-                        <div className="flex items-center rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900">
+                        <div className="flex items-center rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318]">
                           <button
                             type="button"
                             onClick={() =>
                               handleUpdateItemQty(item.productId, item.quantity - 1)
                             }
                             aria-label={`Decrease ${item.productName} quantity`}
-                            className="px-2.5 py-1 font-mono text-xs font-semibold text-slate-600 dark:text-zinc-300 hover:bg-slate-200/70 dark:hover:bg-zinc-800 rounded-l-lg cursor-pointer"
+                            className="px-2.5 py-1 font-mono text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF] hover:bg-[#CBD2DE] dark:hover:bg-[#272B36] rounded-l-xl cursor-pointer"
                           >
                             -
                           </button>
@@ -664,7 +688,7 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
                                 Number(e.target.value)
                               )
                             }
-                            className="w-16 border-x border-slate-200 dark:border-zinc-700 bg-white dark:bg-[#18181B] px-2 py-1 text-center font-mono text-xs text-slate-900 dark:text-zinc-100 tabular-nums focus:outline-none"
+                            className="w-16 border-x border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] px-2 py-1 text-center font-mono text-xs text-[#20232B] dark:text-[#F4F5F7] tabular-nums focus:outline-none"
                           />
                           <button
                             type="button"
@@ -672,20 +696,20 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
                               handleUpdateItemQty(item.productId, item.quantity + 1)
                             }
                             aria-label={`Increase ${item.productName} quantity`}
-                            className="px-2.5 py-1 font-mono text-xs font-semibold text-slate-600 dark:text-zinc-300 hover:bg-slate-200/70 dark:hover:bg-zinc-800 rounded-r-lg cursor-pointer"
+                            className="px-2.5 py-1 font-mono text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF] hover:bg-[#CBD2DE] dark:hover:bg-[#272B36] rounded-r-xl cursor-pointer"
                           >
                             +
                           </button>
                         </div>
 
-                        <span className="min-w-[88px] text-right font-mono text-xs font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">
+                        <span className="min-w-[88px] text-right font-mono text-xs font-bold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
                           {formatCurrency(lineEst)}
                         </span>
 
                         <button
                           type="button"
                           onClick={() => handleRemoveItemRow(item.productId)}
-                          className="rounded-lg p-1.5 text-slate-400 dark:text-zinc-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer transition-colors"
+                          className="rounded-xl p-1.5 text-[#525C6E] dark:text-[#9CA3AF] hover:bg-[#F05252]/10 hover:text-[#B42318] dark:hover:text-[#FCA5A5] cursor-pointer transition-colors"
                           aria-label={`Remove ${item.productName}`}
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -698,7 +722,7 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
             )}
 
             {overAllocatedWarnings.length > 0 && (
-              <div className="flex items-start gap-2 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/30 p-3 text-xs text-amber-800 dark:text-amber-300">
+              <div className="flex items-start gap-2 rounded-xl border border-[#FFC247]/55 bg-[#FFC247]/20 p-3 text-xs font-medium text-[#7A5100] dark:text-[#FFD67A]">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <div className="space-y-0.5">
                   {overAllocatedWarnings.map((w) => (
@@ -712,7 +736,7 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
           {/* Client, Venue, Dates & Quote Value */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <label className="block">
-              <span className="text-xs font-medium text-slate-600 dark:text-zinc-300">
+              <span className="text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">
                 Renter / Client Name
               </span>
               <input
@@ -726,7 +750,7 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
             </label>
 
             <label className="block">
-              <span className="text-xs font-medium text-slate-600 dark:text-zinc-300">
+              <span className="text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">
                 Client Phone
               </span>
               <input
@@ -740,7 +764,7 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
             </label>
 
             <label className="block">
-              <span className="text-xs font-medium text-slate-600 dark:text-zinc-300">
+              <span className="text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">
                 Event / Booking Title
               </span>
               <input
@@ -754,7 +778,7 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
             </label>
 
             <label className="block sm:col-span-2">
-              <span className="text-xs font-medium text-slate-600 dark:text-zinc-300">
+              <span className="text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">
                 Delivery / Site Venue Address
               </span>
               <input
@@ -769,7 +793,7 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
 
             <label className="block">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-slate-600 dark:text-zinc-300">
+                <span className="text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF]">
                   Quote Value (KES)
                 </span>
                 {quoteManuallyEdited && suggestedQuoteValue !== quoteValueKes && (
@@ -779,7 +803,7 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
                       setQuoteManuallyEdited(false);
                       setQuoteValueKes(suggestedQuoteValue);
                     }}
-                    className="text-[11px] font-medium text-[#1E3A5F] dark:text-sky-400 hover:underline cursor-pointer"
+                    className="text-[11px] font-semibold text-[#3157E8] dark:text-[#8BA3FF] hover:underline cursor-pointer"
                   >
                     Sync ({formatCurrency(suggestedQuoteValue)})
                   </button>
@@ -906,18 +930,18 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
             </label>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-200 dark:border-zinc-800 pt-4">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-[#CBD2DE] dark:border-[#272B36] pt-4">
             <button
               type="button"
               onClick={() => setShowComposer(false)}
-              className="inline-flex h-9 items-center rounded-full border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 px-4 text-xs font-medium text-slate-900 dark:text-zinc-100 hover:border-slate-400 cursor-pointer transition-colors"
+              className={`inline-flex h-9 items-center rounded-xl px-4 text-xs ${AP_SURFACES.btnNeutral}`}
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={selectedItems.length === 0}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#1E3A5F] px-5 text-xs font-medium text-white hover:bg-[#162D4A] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-xs transition-colors"
+              className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-5 text-xs disabled:cursor-not-allowed ${AP_SURFACES.btnPrimary}`}
             >
               <Truck className="h-3.5 w-3.5" aria-hidden="true" />
               Save Rental Dispatch
@@ -928,11 +952,11 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
 
       {/* Dispatch Ledger */}
       {filteredDispatches.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] p-12 text-center shadow-xs space-y-3">
-          <h3 className="font-editorial text-2xl font-semibold text-slate-900 dark:text-zinc-100">
+        <div className={`${AP_SURFACES.card} p-12 text-center space-y-3`}>
+          <h3 className="text-2xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
             No rental dispatches match this filter
           </h3>
-          <p className="text-sm text-slate-600 dark:text-zinc-400">
+          <p className="text-sm text-[#525C6E] dark:text-[#9CA3AF]">
             Accepted platform quotations sync here automatically, or log an off-platform
             rental booking manually.
           </p>
@@ -944,7 +968,7 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
                   setStatusFilter('all');
                   setSearchQuery('');
                 }}
-                className="inline-flex h-9 items-center rounded-full border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 px-4 text-xs font-medium text-slate-900 dark:text-zinc-100 hover:border-slate-400 cursor-pointer"
+                className={`inline-flex h-9 items-center rounded-xl px-4 text-xs ${AP_SURFACES.btnNeutral}`}
               >
                 Clear filters
               </button>
@@ -953,7 +977,7 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
               <button
                 type="button"
                 onClick={openComposerFresh}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#1E3A5F] px-4 text-xs font-medium text-white hover:bg-[#162D4A] cursor-pointer shadow-xs"
+                className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs ${AP_SURFACES.btnPrimary}`}
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 Log Rental Out
@@ -962,21 +986,21 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
           </div>
         </div>
       ) : (
-        <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] overflow-hidden shadow-xs">
+        <div className={`${AP_SURFACES.card} overflow-hidden`}>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <caption className="sr-only">Rental dispatch schedule</caption>
               <thead>
-                <tr className="border-b border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900/70 text-slate-600 dark:text-zinc-400">
-                  <th scope="col" className="py-3 px-5 font-medium">Client & Venue</th>
-                  <th scope="col" className="py-3 px-4 font-medium">Rented Items</th>
-                  <th scope="col" className="py-3 px-4 font-medium">Setup → Collection</th>
-                  <th scope="col" className="py-3 px-4 font-medium">Status</th>
-                  <th scope="col" className="py-3 px-4 text-right font-medium">Quote Value</th>
-                  <th scope="col" className="py-3 px-5 text-right font-medium">Lifecycle</th>
+                <tr className="border-b border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] text-[#525C6E] dark:text-[#9CA3AF]">
+                  <th scope="col" className="py-3 px-5 font-semibold">Client & Venue</th>
+                  <th scope="col" className="py-3 px-4 font-semibold">Rented Items</th>
+                  <th scope="col" className="py-3 px-4 font-semibold">Setup → Collection</th>
+                  <th scope="col" className="py-3 px-4 font-semibold">Status</th>
+                  <th scope="col" className="py-3 px-4 text-right font-semibold">Quote Value</th>
+                  <th scope="col" className="py-3 px-5 text-right font-semibold">Lifecycle</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-zinc-800">
+              <tbody className="divide-y divide-[#CBD2DE] dark:divide-[#272B36]">
                 {filteredDispatches.map((dispatch: RentalDispatch) => {
                   const meta = DISPATCH_STATUS_META[dispatch.status];
                   const daysUntilCollection = diffDaysBetweenIso(
@@ -995,20 +1019,20 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
                   return (
                     <tr
                       key={dispatch.id}
-                      className="hover:bg-slate-50 dark:hover:bg-zinc-800/50 transition-colors align-top"
+                      className="hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D]/50 transition-colors align-top"
                     >
                       <td className="py-4 px-5">
-                        <p className="font-semibold text-slate-900 dark:text-zinc-100">
+                        <p className="font-bold text-[#20232B] dark:text-[#F4F5F7]">
                           {dispatch.eventName}
                         </p>
-                        <p className="mt-0.5 text-slate-700 dark:text-zinc-300">
+                        <p className="mt-0.5 text-[#20232B] dark:text-[#F4F5F7]">
                           {dispatch.renterName} · {dispatch.renterPhone}
                         </p>
-                        <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500 dark:text-zinc-400">
+                        <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
                           <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
                           <span>{dispatch.venueAddress}</span>
                         </p>
-                        <p className="mt-1 text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums">
+                        <p className="mt-1 text-[11px] text-[#525C6E] dark:text-[#9CA3AF] tabular-nums">
                           {dispatch.id} ·{' '}
                           {dispatch.source === 'quote_sync' && dispatch.quoteId
                             ? `Synced Quote ${dispatch.quoteId}`
@@ -1018,28 +1042,30 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
                             : ''}
                         </p>
                         {dispatch.notes && (
-                          <p className="mt-1 text-[11px] text-slate-500 dark:text-zinc-400">
+                          <p className="mt-1 text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
                             Note: {dispatch.notes}
                           </p>
                         )}
                       </td>
 
                       <td className="py-4 px-4">
-                        <ul className="space-y-1 text-slate-900 dark:text-zinc-100">
-                          {dispatch.items.map((item) => (
-                            <li key={item.productId} className="tabular-nums">
-                              <span className="font-mono font-semibold">
-                                {item.quantity} ×
-                              </span>{' '}
-                              {item.productName}
-                            </li>
-                          ))}
-                        </ul>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-semibold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
+                            {dispatch.items.reduce((sum, i) => sum + i.quantity, 0)} units ({dispatch.items.length} SKUs)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedDispatchDetail(dispatch)}
+                            className="text-xs font-semibold text-[#3157E8] dark:text-[#8BA3FF] hover:underline cursor-pointer"
+                          >
+                            View Details →
+                          </button>
+                        </div>
                       </td>
 
                       <td className="py-4 px-4 font-mono tabular-nums">
-                        <p className="flex items-center gap-1 text-slate-900 dark:text-zinc-100">
-                          <Calendar className="h-3 w-3 text-[#1E3A5F] dark:text-sky-400" aria-hidden="true" />
+                        <p className="flex items-center gap-1 text-[#20232B] dark:text-[#F4F5F7]">
+                          <Calendar className="h-3 w-3 text-[#3157E8] dark:text-[#8BA3FF]" aria-hidden="true" />
                           <span>
                             Out: {formatDateShort(dispatch.setupDate)} {dispatch.setupTime}
                           </span>
@@ -1048,22 +1074,24 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
                           <span
                             className={
                               isOverdue
-                                ? 'font-semibold text-rose-600 dark:text-rose-400'
+                                ? 'font-bold text-[#B42318] dark:text-[#FCA5A5]'
                                 : isDueToday
-                                  ? 'font-semibold text-sky-700 dark:text-sky-300'
-                                  : 'text-slate-600 dark:text-zinc-400'
+                                  ? 'font-bold text-[#7A5100] dark:text-[#FFD67A]'
+                                  : 'text-[#525C6E] dark:text-[#9CA3AF]'
                             }
                           >
                             Collect: {formatDateShort(dispatch.collectionDate)}{' '}
                             {dispatch.collectionTime}
                           </span>
                           {isOverdue && (
-                            <span className="inline-flex items-center rounded-full border border-rose-500/20 bg-rose-500/10 px-2 py-0.5 font-sans text-[10px] font-semibold text-rose-600 dark:text-rose-400">
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[#F05252]/35 bg-[#F05252]/12 px-2 py-0.5 font-sans text-[10px] font-semibold text-[#B42318] dark:text-[#FCA5A5]">
+                              <AlertTriangle className="h-2.5 w-2.5" aria-hidden="true" />
                               Overdue
                             </span>
                           )}
                           {isDueToday && (
-                            <span className="inline-flex items-center rounded-full border border-sky-500/20 bg-sky-500/10 px-2 py-0.5 font-sans text-[10px] font-semibold text-sky-700 dark:text-sky-300">
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[#FFC247]/55 bg-[#FFC247]/22 px-2 py-0.5 font-sans text-[10px] font-semibold text-[#7A5100] dark:text-[#FFD67A]">
+                              <Calendar className="h-2.5 w-2.5" aria-hidden="true" />
                               Due today
                             </span>
                           )}
@@ -1074,7 +1102,7 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
                         <StatusBadge status={dispatch.status} label={meta.label} />
                       </td>
 
-                      <td className="py-4 px-4 text-right font-mono font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">
+                      <td className="py-4 px-4 text-right font-mono font-bold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
                         {formatCurrency(dispatch.quoteValueKes)}
                       </td>
 
@@ -1087,7 +1115,7 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
                               onClick={() =>
                                 updateDispatchStatus(dispatch.id, 'out_on_site')
                               }
-                              className="inline-flex items-center gap-1 rounded-full bg-[#1E3A5F] px-3 py-1.5 text-[11px] font-medium text-white hover:bg-[#162D4A] disabled:opacity-50 whitespace-nowrap cursor-pointer transition-colors"
+                              className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] whitespace-nowrap ${AP_SURFACES.btnPrimary}`}
                             >
                               <Truck className="h-3 w-3" aria-hidden="true" />
                               Mark Set Up
@@ -1102,7 +1130,7 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
                               onClick={() =>
                                 updateDispatchStatus(dispatch.id, 'returned')
                               }
-                              className="inline-flex items-center gap-1 rounded-full bg-[#1E3A5F] px-3 py-1.5 text-[11px] font-medium text-white hover:bg-[#162D4A] disabled:opacity-50 whitespace-nowrap cursor-pointer transition-colors"
+                              className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] whitespace-nowrap ${AP_SURFACES.btnSuccessGreen}`}
                             >
                               <PackageCheck className="h-3 w-3" aria-hidden="true" />
                               Mark Returned
@@ -1116,14 +1144,14 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
                               onClick={() =>
                                 updateDispatchStatus(dispatch.id, 'collection_due')
                               }
-                              className="text-[11px] font-medium text-[#1E3A5F] dark:text-sky-400 hover:underline disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                              className="text-[11px] font-semibold text-[#B42318] dark:text-[#FCA5A5] hover:underline disabled:opacity-50 whitespace-nowrap cursor-pointer"
                             >
                               Flag Collection Due
                             </button>
                           )}
 
                           {dispatch.status === 'returned' && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[#16A36A]/30 bg-[#16A36A]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[#0D6E47] dark:text-[#6EE7B7]">
                               <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                               Back in Stock
                             </span>
@@ -1133,7 +1161,7 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
                             <button
                               type="button"
                               onClick={() => deleteDispatch(dispatch.id)}
-                              className="text-[11px] text-slate-500 dark:text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
+                              className="text-[11px] font-medium text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#B42318] dark:hover:text-[#FCA5A5] cursor-pointer"
                             >
                               Delete
                             </button>
@@ -1145,6 +1173,103 @@ export const SellerDispatchTab: React.FC<SellerDispatchTabProps> = ({
                 })}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* Dispatch Detail Slide-Over Drawer */}
+      {selectedDispatchDetail && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Dispatch details"
+          className="fixed inset-0 z-50 flex items-center justify-end bg-black/40 backdrop-blur-xs p-4"
+        >
+          <div className={`w-full max-w-lg h-[calc(100vh-2rem)] overflow-y-auto rounded-3xl p-6 shadow-2xl ${AP_SURFACES.card} space-y-5 animate-in slide-in-from-right duration-200`}>
+            <div className="flex items-center justify-between border-b border-[#CBD2DE] dark:border-[#272B36] pb-4">
+              <div>
+                <span className="font-mono text-xs font-bold text-[#3157E8] dark:text-[#8BA3FF]">
+                  {selectedDispatchDetail.id}
+                </span>
+                <h3 className="text-xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
+                  {selectedDispatchDetail.eventName}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedDispatchDetail(null)}
+                aria-label="Close drawer"
+                className="flex h-8 w-8 items-center justify-center rounded-xl text-[#525C6E] hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D] cursor-pointer"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="space-y-4 text-xs">
+              <div className={`p-3.5 space-y-2 ${AP_SURFACES.panel}`}>
+                <p className="font-semibold text-[#20232B] dark:text-[#F4F5F7]">Client & Contact</p>
+                <p className="text-[#525C6E] dark:text-[#9CA3AF]">
+                  {selectedDispatchDetail.renterName} · {selectedDispatchDetail.renterPhone} {selectedDispatchDetail.renterEmail ? `· ${selectedDispatchDetail.renterEmail}` : ''}
+                </p>
+                <p className="flex items-center gap-1.5 text-[#20232B] dark:text-[#F4F5F7] pt-1">
+                  <MapPin className="h-3.5 w-3.5 text-[#3157E8] dark:text-[#8BA3FF] shrink-0" aria-hidden="true" />
+                  <span>{selectedDispatchDetail.venueAddress}</span>
+                </p>
+              </div>
+
+              <div className={`p-3.5 space-y-2 ${AP_SURFACES.panel}`}>
+                <p className="font-semibold text-[#20232B] dark:text-[#F4F5F7]">Schedule & Crew</p>
+                <div className="grid grid-cols-2 gap-2 font-mono text-[#525C6E] dark:text-[#9CA3AF]">
+                  <div>
+                    <span className="text-[11px] block text-[#20232B] dark:text-[#F4F5F7]">Setup Out</span>
+                    {formatDateShort(selectedDispatchDetail.setupDate)} @ {selectedDispatchDetail.setupTime}
+                  </div>
+                  <div>
+                    <span className="text-[11px] block text-[#20232B] dark:text-[#F4F5F7]">Collection Due</span>
+                    {formatDateShort(selectedDispatchDetail.collectionDate)} @ {selectedDispatchDetail.collectionTime}
+                  </div>
+                </div>
+                {selectedDispatchDetail.assignedMemberName && (
+                  <p className="pt-1 text-[#20232B] dark:text-[#F4F5F7]">
+                    <strong>Assigned Lead:</strong> {selectedDispatchDetail.assignedMemberName}
+                  </p>
+                )}
+                {selectedDispatchDetail.notes && (
+                  <p className="pt-1 text-[#20232B] dark:text-[#F4F5F7]">
+                    <strong>Notes:</strong> {selectedDispatchDetail.notes}
+                  </p>
+                )}
+              </div>
+
+              <div className={`p-3.5 space-y-3 ${AP_SURFACES.panel}`}>
+                <div className="flex items-center justify-between">
+                  <p className="font-semibold text-[#20232B] dark:text-[#F4F5F7]">Manifest Items</p>
+                  <span className="font-mono text-xs font-bold text-[#3157E8] dark:text-[#8BA3FF] tabular-nums">
+                    Total Value: {formatCurrency(selectedDispatchDetail.quoteValueKes)}
+                  </span>
+                </div>
+                <ul className="divide-y divide-[#CBD2DE] dark:divide-[#272B36] space-y-2 pt-1">
+                  {selectedDispatchDetail.items.map((item) => (
+                    <li key={item.productId} className="flex items-center justify-between pt-2">
+                      <span className="font-semibold text-[#20232B] dark:text-[#F4F5F7]">{item.productName}</span>
+                      <span className="font-mono font-bold text-[#3157E8] dark:text-[#8BA3FF] tabular-nums">
+                        {item.quantity} units
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 border-t border-[#CBD2DE] dark:border-[#272B36] pt-4">
+              <button
+                type="button"
+                onClick={() => setSelectedDispatchDetail(null)}
+                className={`rounded-xl px-4 py-2 text-xs ${AP_SURFACES.btnNeutral}`}
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

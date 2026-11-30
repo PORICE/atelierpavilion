@@ -1,7 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Bell,
+  Heart,
   Keyboard,
+  MapPin,
   Menu,
   Moon,
   ShoppingBag,
@@ -10,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { SellerStudioTab, useMarketplace } from '../context/MarketplaceContext';
+import { AtelierBrandMark } from './AtelierBrandMark';
 import { NotificationCenterModal } from './NotificationCenterModal';
 import { ShortcutsHelpModal } from './ShortcutsHelpModal';
 
@@ -21,6 +24,7 @@ export const TopBar: React.FC = () => {
     openQuoteBagPage,
     openQuoteBagDrawer,
     totalBagCount,
+    wishlistIds,
     activeVendorAlertCount,
     theme,
     toggleTheme,
@@ -30,7 +34,9 @@ export const TopBar: React.FC = () => {
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [hidden, setHidden] = useState(false);
+
+  const notificationsTriggerRef = useRef<HTMLButtonElement>(null);
+  const shortcutsTriggerRef = useRef<HTMLButtonElement>(null);
 
   const closeNotifications = useCallback(() => setIsNotificationOpen(false), []);
   const closeShortcuts = useCallback(() => setIsShortcutsOpen(false), []);
@@ -41,12 +47,23 @@ export const TopBar: React.FC = () => {
   const unreadCount = activeVendorAlertCount + readyQuotesCount;
 
   const handleNav = (
-    view: 'catalog' | 'my_quotes' | 'seller_studio' | 'create_shop',
+    view: 'home' | 'catalog' | 'my_quotes' | 'seller_studio' | 'create_shop',
     tab?: SellerStudioTab
   ) => {
     setActiveView(view);
     if (tab) {
       setSellerTab(tab);
+    }
+    setIsMobileMenuOpen(false);
+  };
+
+  const handleOpenSavedShortlist = () => {
+    window.location.hash = '#/catalog?saved=1';
+    if (activeView !== 'catalog') {
+      setActiveView('catalog');
+      window.setTimeout(() => {
+        window.location.hash = '#/catalog?saved=1';
+      }, 20);
     }
     setIsMobileMenuOpen(false);
   };
@@ -68,126 +85,172 @@ export const TopBar: React.FC = () => {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  useEffect(() => {
-    let lastY = window.scrollY;
-    const onScroll = () => {
-      const y = window.scrollY;
-      if (y > lastY && y > 120) {
-        setHidden(true);
-        setIsMobileMenuOpen(false);
-      } else if (y < lastY) {
-        setHidden(false);
-      }
-      lastY = y;
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  const isHomeActive = activeView === 'home';
+  const isCatalogActive =
+    activeView === 'catalog' ||
+    activeView === 'product_detail' ||
+    activeView === 'vendor_profile';
+  const isQuotesActive =
+    activeView === 'my_quotes' || activeView === 'quote_export';
+  const isCreateShopActive = activeView === 'create_shop';
 
   return (
     <>
-      <header
-        className={`no-print sticky top-0 z-40 w-full border-b border-slate-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-sm transition-transform duration-300 ${
-          hidden ? '-translate-y-full' : 'translate-y-0'
-        }`}
-      >
+      <header className="no-print sticky top-0 z-40 w-full border-b border-[#CBD2DE] dark:border-[#272B36] bg-white/95 dark:bg-[#181B22]/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6">
-          {/* Left: Brand Wordmark */}
-          <button
-            type="button"
-            onClick={() => handleNav('catalog')}
-            className="inline-flex items-center gap-2.5 font-editorial text-xl sm:text-[26px] font-semibold tracking-tight text-slate-900 dark:text-zinc-100 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1E3A5F] hover:opacity-85 transition-opacity"
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1E3A5F] text-xs font-semibold tracking-wide text-white">
-              AP
+          {/* Left: Brand Wordmark & City */}
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => handleNav('home')}
+              className="inline-flex items-center gap-2.5 text-lg sm:text-xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7] whitespace-nowrap shrink-0 cursor-pointer hover:opacity-85 transition-opacity"
+            >
+              <AtelierBrandMark className="h-8 w-8 shrink-0" />
+              <span>Atelier Pavilion</span>
+            </button>
+
+            <span className="hidden xl:inline-flex items-center gap-1 rounded-full border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-2.5 py-1 text-[11px] font-medium text-[#525C6E] dark:text-[#9CA3AF]">
+              <MapPin className="h-3 w-3 text-[#3157E8] dark:text-[#8BA3FF]" aria-hidden="true" />
+              <span>Nairobi</span>
             </span>
-            Atelier Pavilion
-          </button>
+          </div>
 
           {/* Center/Right: Desktop Nav + Utility Actions */}
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <nav
               aria-label="Primary navigation"
-              className="hidden lg:flex items-center gap-1 text-xs font-medium text-slate-600 dark:text-zinc-400 mr-2"
+              className="hidden lg:flex items-center gap-1 text-xs font-medium text-[#525C6E] dark:text-[#9CA3AF] mr-2"
             >
               <button
                 type="button"
-                onClick={() => handleNav('catalog')}
-                className={`rounded-lg px-3 py-1.5 transition-colors cursor-pointer ${
-                  activeView === 'catalog' ||
-                  activeView === 'product_detail' ||
-                  activeView === 'vendor_profile'
-                    ? 'bg-slate-100 dark:bg-zinc-800 font-semibold text-slate-900 dark:text-zinc-100'
-                    : 'hover:bg-slate-50 dark:hover:bg-zinc-900 hover:text-slate-900 dark:hover:text-zinc-100'
+                onClick={() => handleNav('home')}
+                className={`relative px-3 py-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer rounded-lg ${
+                  isHomeActive
+                    ? 'font-semibold text-[#3157E8] dark:text-[#8BA3FF] bg-[#3157E8]/6'
+                    : 'hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D] hover:text-[#20232B] dark:hover:text-[#F4F5F7]'
                 }`}
               >
-                Catalog
+                Home
+                {isHomeActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-0.5 left-3 right-3 h-0.5 rounded-full bg-[#3157E8] dark:bg-[#8BA3FF]"
+                  />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleNav('catalog')}
+                className={`relative px-3 py-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer rounded-lg ${
+                  isCatalogActive
+                    ? 'font-semibold text-[#3157E8] dark:text-[#8BA3FF] bg-[#3157E8]/6'
+                    : 'hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D] hover:text-[#20232B] dark:hover:text-[#F4F5F7]'
+                }`}
+              >
+                Marketplace
+                {isCatalogActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-0.5 left-3 right-3 h-0.5 rounded-full bg-[#3157E8] dark:bg-[#8BA3FF]"
+                  />
+                )}
               </button>
 
               <button
                 type="button"
                 onClick={() => handleNav('my_quotes')}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition-colors cursor-pointer ${
-                  activeView === 'my_quotes' || activeView === 'quote_export'
-                    ? 'bg-slate-100 dark:bg-zinc-800 font-semibold text-slate-900 dark:text-zinc-100'
-                    : 'hover:bg-slate-50 dark:hover:bg-zinc-900 hover:text-slate-900 dark:hover:text-zinc-100'
+                className={`relative inline-flex items-center gap-1.5 px-3 py-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer rounded-lg ${
+                  isQuotesActive
+                    ? 'font-semibold text-[#3157E8] dark:text-[#8BA3FF] bg-[#3157E8]/6'
+                    : 'hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D] hover:text-[#20232B] dark:hover:text-[#F4F5F7]'
                 }`}
               >
                 <span>My Quotes</span>
                 {readyQuotesCount > 0 && (
-                  <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-sky-600 px-1 font-mono text-[10px] font-semibold text-white tabular-nums">
+                  <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#118053] px-1.5 font-mono text-[10px] font-bold text-white tabular-nums">
                     {readyQuotesCount}
                   </span>
+                )}
+                {isQuotesActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-0.5 left-3 right-3 h-0.5 rounded-full bg-[#3157E8] dark:bg-[#8BA3FF]"
+                  />
                 )}
               </button>
 
               <button
                 type="button"
                 onClick={() => handleNav('create_shop')}
-                className={`rounded-lg px-3 py-1.5 transition-colors cursor-pointer ${
-                  activeView === 'create_shop'
-                    ? 'bg-slate-100 dark:bg-zinc-800 font-semibold text-slate-900 dark:text-zinc-100'
-                    : 'hover:bg-slate-50 dark:hover:bg-zinc-900 hover:text-slate-900 dark:hover:text-zinc-100'
+                className={`relative px-3 py-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer rounded-lg ${
+                  isCreateShopActive
+                    ? 'font-semibold text-[#3157E8] dark:text-[#8BA3FF] bg-[#3157E8]/6'
+                    : 'hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D] hover:text-[#20232B] dark:hover:text-[#F4F5F7]'
                 }`}
               >
-                Open a Shop
+                Become a supplier
+                {isCreateShopActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-0.5 left-3 right-3 h-0.5 rounded-full bg-[#3157E8] dark:bg-[#8BA3FF]"
+                  />
+                )}
               </button>
 
               <button
                 type="button"
                 onClick={() => handleNav('seller_studio', 'dashboard')}
-                className="ml-1 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-[#1E3A5F] dark:text-sky-400 hover:border-[#1E3A5F] dark:hover:border-sky-400 transition-colors cursor-pointer"
+                className="ml-1 inline-flex items-center gap-1.5 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-3 py-1.5 text-xs font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:border-[#3157E8] hover:text-[#3157E8] dark:hover:border-[#8BA3FF] dark:hover:text-[#8BA3FF] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
               >
-                <Store className="h-3.5 w-3.5" aria-hidden="true" />
+                <Store className="h-3.5 w-3.5 text-[#8055D9] dark:text-[#C5ADFF]" aria-hidden="true" />
                 <span>Seller Studio</span>
                 {activeVendorAlertCount > 0 && (
-                  <span className="font-mono text-[10px] text-amber-600 dark:text-amber-400 tabular-nums">
-                    ({activeVendorAlertCount})
+                  <span className="inline-flex items-center rounded-full bg-[#FFC247] px-1.5 py-0.2 font-mono text-[10px] font-bold text-[#20232B] tabular-nums">
+                    {activeVendorAlertCount}
                   </span>
                 )}
               </button>
             </nav>
 
+            {/* Saved Shortlist quick button */}
+            {wishlistIds.length > 0 && (
+              <button
+                type="button"
+                onClick={handleOpenSavedShortlist}
+                aria-label={`Saved shortlist (${wishlistIds.length} items)`}
+                title={`View saved shortlist (${wishlistIds.length})`}
+                className="relative inline-flex h-9 items-center gap-1 rounded-xl border border-[#F05252]/35 bg-[#F05252]/8 px-2.5 text-xs font-semibold text-[#B42318] dark:text-[#FCA5A5] hover:border-[#F05252] hover:bg-[#F05252]/14 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Heart className="h-3.5 w-3.5 fill-[#F05252] text-[#F05252]" aria-hidden="true" />
+                <span className="font-mono text-[11px] font-bold tabular-nums">
+                  {wishlistIds.length}
+                </span>
+              </button>
+            )}
+
             {/* Keyboard shortcuts */}
             <button
+              ref={shortcutsTriggerRef}
               type="button"
               onClick={() => setIsShortcutsOpen(true)}
               aria-label="Keyboard shortcuts"
-              className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-lg border border-transparent text-slate-600 dark:text-zinc-300 hover:border-slate-200 hover:bg-slate-100 dark:hover:border-zinc-700 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+              className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-xl border border-transparent text-[#525C6E] dark:text-[#9CA3AF] hover:border-[#CBD2DE] hover:bg-[#F3F0EA] hover:text-[#20232B] dark:hover:border-[#272B36] dark:hover:bg-[#1F242D] dark:hover:text-[#F4F5F7] transition-colors cursor-pointer"
             >
               <Keyboard className="h-4 w-4" aria-hidden="true" />
             </button>
 
             {/* Notifications */}
             <button
+              ref={notificationsTriggerRef}
               type="button"
               onClick={() => setIsNotificationOpen(true)}
               aria-label={`Open notifications (${unreadCount} unread)`}
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-transparent text-slate-600 dark:text-zinc-300 hover:border-slate-200 hover:bg-slate-100 dark:hover:border-zinc-700 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-transparent text-[#525C6E] dark:text-[#9CA3AF] hover:border-[#CBD2DE] hover:bg-[#F3F0EA] hover:text-[#20232B] dark:hover:border-[#272B36] dark:hover:bg-[#1F242D] dark:hover:text-[#F4F5F7] transition-colors cursor-pointer"
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
               {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 font-mono text-[10px] font-bold text-white tabular-nums">
+                <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#D63838] px-1 font-mono text-[10px] font-bold text-white tabular-nums">
                   {unreadCount}
                 </span>
               )}
@@ -198,12 +261,13 @@ export const TopBar: React.FC = () => {
               type="button"
               onClick={(e) => toggleTheme(e)}
               aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 hover:border-slate-300 dark:hover:border-zinc-600 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+              aria-keyshortcuts="T"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] text-[#20232B] dark:text-[#F4F5F7] hover:border-[#3157E8]/40 transition-colors cursor-pointer"
             >
               {theme === 'light' ? (
                 <Moon className="h-4 w-4" aria-hidden="true" />
               ) : (
-                <Sun className="h-4 w-4 text-amber-400" aria-hidden="true" />
+                <Sun className="h-4 w-4 text-[#FFC247]" aria-hidden="true" />
               )}
             </button>
 
@@ -215,7 +279,7 @@ export const TopBar: React.FC = () => {
               }
               aria-label={`Bag (${totalBagCount}): open quote bag`}
               aria-keyshortcuts="B"
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#1E3A5F] px-3.5 text-xs font-semibold text-white whitespace-nowrap shrink-0 cursor-pointer hover:bg-[#162D4A] transition-colors"
+              className="inline-flex h-9 items-center gap-2 rounded-xl bg-[#3157E8] px-3.5 text-xs font-semibold text-white shadow-[0_2px_8px_rgba(49,87,232,0.24)] whitespace-nowrap shrink-0 cursor-pointer hover:bg-[#2545C7] transition-colors"
             >
               <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="tabular-nums">Bag ({totalBagCount})</span>
@@ -230,7 +294,7 @@ export const TopBar: React.FC = () => {
               onClick={() => setIsMobileMenuOpen((v) => !v)}
               aria-expanded={isMobileMenuOpen}
               aria-label="Toggle navigation menu"
-              className="inline-flex lg:hidden h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+              className="inline-flex lg:hidden h-9 w-9 items-center justify-center rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] text-[#20232B] dark:text-[#F4F5F7] hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D] cursor-pointer"
             >
               {isMobileMenuOpen ? (
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -245,31 +309,55 @@ export const TopBar: React.FC = () => {
         {isMobileMenuOpen && (
           <nav
             aria-label="Mobile navigation"
-            className="lg:hidden border-t border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-4 py-3 space-y-1"
+            className="lg:hidden border-t border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] px-4 py-3 space-y-1.5"
           >
             <button
               type="button"
-              onClick={() => handleNav('catalog')}
-              className={`block w-full rounded-lg px-3 py-2 text-left text-xs font-medium cursor-pointer ${
-                activeView === 'catalog'
-                  ? 'bg-slate-100 dark:bg-zinc-800 font-semibold text-slate-900 dark:text-zinc-100'
-                  : 'text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-900'
+              onClick={() => handleNav('home')}
+              className={`block w-full rounded-xl px-3.5 py-2.5 text-left text-xs font-medium cursor-pointer ${
+                isHomeActive
+                  ? 'bg-[#3157E8]/10 font-semibold text-[#3157E8] dark:text-[#8BA3FF]'
+                  : 'text-[#525C6E] dark:text-[#9CA3AF] hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D]'
               }`}
             >
-              Catalog
+              Home
             </button>
             <button
               type="button"
+              onClick={() => handleNav('catalog')}
+              className={`block w-full rounded-xl px-3.5 py-2.5 text-left text-xs font-medium cursor-pointer ${
+                isCatalogActive
+                  ? 'bg-[#3157E8]/10 font-semibold text-[#3157E8] dark:text-[#8BA3FF]'
+                  : 'text-[#525C6E] dark:text-[#9CA3AF] hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D]'
+              }`}
+            >
+              Marketplace
+            </button>
+            {wishlistIds.length > 0 && (
+              <button
+                type="button"
+                onClick={handleOpenSavedShortlist}
+                className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs font-semibold text-[#B42318] dark:text-[#FCA5A5] hover:bg-[#F05252]/10 cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Heart className="h-3.5 w-3.5 fill-[#F05252] text-[#F05252]" aria-hidden="true" />
+                  Saved Shortlist
+                </span>
+                <span className="font-mono text-[11px]">{wishlistIds.length}</span>
+              </button>
+            )}
+            <button
+              type="button"
               onClick={() => handleNav('my_quotes')}
-              className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium cursor-pointer ${
-                activeView === 'my_quotes' || activeView === 'quote_export'
-                  ? 'bg-slate-100 dark:bg-zinc-800 font-semibold text-slate-900 dark:text-zinc-100'
-                  : 'text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-900'
+              className={`flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs font-medium cursor-pointer ${
+                isQuotesActive
+                  ? 'bg-[#3157E8]/10 font-semibold text-[#3157E8] dark:text-[#8BA3FF]'
+                  : 'text-[#525C6E] dark:text-[#9CA3AF] hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D]'
               }`}
             >
               <span>My Quotes</span>
               {readyQuotesCount > 0 && (
-                <span className="rounded-full bg-sky-600 px-2 py-0.5 font-mono text-[10px] font-semibold text-white">
+                <span className="rounded-full bg-[#118053] px-2 py-0.5 font-mono text-[10px] font-semibold text-white">
                   {readyQuotesCount} ready
                 </span>
               )}
@@ -277,25 +365,25 @@ export const TopBar: React.FC = () => {
             <button
               type="button"
               onClick={() => handleNav('create_shop')}
-              className={`block w-full rounded-lg px-3 py-2 text-left text-xs font-medium cursor-pointer ${
-                activeView === 'create_shop'
-                  ? 'bg-slate-100 dark:bg-zinc-800 font-semibold text-slate-900 dark:text-zinc-100'
-                  : 'text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-900'
+              className={`block w-full rounded-xl px-3.5 py-2.5 text-left text-xs font-medium cursor-pointer ${
+                isCreateShopActive
+                  ? 'bg-[#3157E8]/10 font-semibold text-[#3157E8] dark:text-[#8BA3FF]'
+                  : 'text-[#525C6E] dark:text-[#9CA3AF] hover:bg-[#F3F0EA] dark:hover:bg-[#1F242D]'
               }`}
             >
-              Open a Shop
+              Become a supplier
             </button>
             <button
               type="button"
               onClick={() => handleNav('seller_studio', 'dashboard')}
-              className="flex w-full items-center justify-between rounded-lg border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 px-3 py-2 text-left text-xs font-semibold text-[#1E3A5F] dark:text-sky-400 cursor-pointer"
+              className="flex w-full items-center justify-between rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] px-3.5 py-2.5 text-left text-xs font-semibold text-[#20232B] dark:text-[#F4F5F7] cursor-pointer"
             >
               <span className="inline-flex items-center gap-1.5">
-                <Store className="h-3.5 w-3.5" aria-hidden="true" />
+                <Store className="h-3.5 w-3.5 text-[#8055D9]" aria-hidden="true" />
                 Seller Studio
               </span>
               {activeVendorAlertCount > 0 && (
-                <span className="font-mono text-[11px] text-amber-600 dark:text-amber-400">
+                <span className="rounded-full bg-[#FFC247] px-2 py-0.5 font-mono text-[10px] font-bold text-[#20232B]">
                   {activeVendorAlertCount} alerts
                 </span>
               )}
@@ -307,8 +395,13 @@ export const TopBar: React.FC = () => {
       <NotificationCenterModal
         isOpen={isNotificationOpen}
         onClose={closeNotifications}
+        returnFocusRef={notificationsTriggerRef}
       />
-      <ShortcutsHelpModal isOpen={isShortcutsOpen} onClose={closeShortcuts} />
+      <ShortcutsHelpModal
+        isOpen={isShortcutsOpen}
+        onClose={closeShortcuts}
+        returnFocusRef={shortcutsTriggerRef}
+      />
     </>
   );
 };

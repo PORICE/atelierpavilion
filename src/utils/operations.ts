@@ -1,13 +1,16 @@
 import {
- AlertStateEntry,
- OperationalReminder,
- RentalDispatch,
- RentalProduct,
- TeamCapability,
- TeamMember,
- TeamRolePreset,
- Vendor,
+  AlertStateEntry,
+  OperationalReminder,
+  QuoteLineItem,
+  QuoteRequest,
+  RentalDispatch,
+  RentalProduct,
+  TeamCapability,
+  TeamMember,
+  TeamRolePreset,
+  Vendor,
 } from '../types/rental';
+import { datesOverlap } from './pricing';
 
 export const TEAM_CAPABILITY_LIST: {
  id: TeamCapability;
@@ -343,9 +346,117 @@ export function deriveOperationalAlerts(params: {
  });
  }
 
- return alerts.sort((a, b) => {
- if (a.isSnoozed !== b.isSnoozed) return a.isSnoozed ? 1 : -1;
- if (a.urgencyRank !== b.urgencyRank) return a.urgencyRank - b.urgencyRank;
- return a.dueDate.localeCompare(b.dueDate);
- });
+  return alerts.sort((a, b) => {
+    if (a.isSnoozed !== b.isSnoozed) return a.isSnoozed ? 1 : -1;
+    if (a.urgencyRank !== b.urgencyRank) return a.urgencyRank - b.urgencyRank;
+    return a.dueDate.localeCompare(b.dueDate);
+  });
+}
+
+export interface QuoteItemStockConflict {
+  productId: string;
+  productName: string;
+  requestedQty: number;
+  stockQty: number;
+  committedQty: number;
+  remainingBeforeQuote: number;
+  shortfall: number;
+  overlappingEvents: string[];
+}
+
+export function getCommittedStockConflictForQuote(params: {
+  quoteId: string;
+  vendorId: string;
+  startDate: string;
+  endDate: string;
+  draftItems: QuoteLineItem[];
+  products: RentalProduct[];
+  dispatches: RentalDispatch[];
+  quoteRequests: QuoteRequest[];
+}): Record<string, QuoteItemStockConflict> {
+  const result: Record<string, QuoteItemStockConflict> = {};
+  const {
+    quoteId,
+    vendorId,
+    startDate,
+    endDate,
+    draftItems,
+    products,
+    dispatches,
+    quoteRequests,
+  } = params;
+
+  if (!startDate || !endDate) return result;
+
+  const productMap = new Map<string, RentalProduct>();
+  for (const p of products) productMap.set(p.id, p);
+
+  // Track committed quantities per product from overlapping non-returned dispatches
+  // and overlapping accepted quotes (deduplicating dispatches that originated from a quoteId).
+  const committedByProduct = new Map<
+    string,
+    { qty: number; sources: Set<string> }
+  >();
+  const syncedQuoteIds = new Set<string>();
+
+  for (const d of dispatches) {
+    if (d.vendorId !== vendorId) continue;
+    if (d.status === 'returned') continue;
+    if (d.quoteId === quoteId) continue;
+    if (!datesOverlap(startDate, endDate, d.setupDate, d.collectionDate)) continue;
+    if (d.quoteId) syncedQuoteIds.add(d.quoteId);
+
+    for (const item of d.items) {
+      const entry = committedByProduct.get(item.productId) ?? {
+        qty: 0,
+        sources: new Set<string>(),
+      };
+      entry.qty += item.quantity;
+      entry.sources.add(`${d.eventName} (${d.id})`);
+      committedByProduct.set(item.productId, entry);
+    }
+  }
+
+  for (const q of quoteRequests) {
+    if (q.vendorId !== vendorId) continue;
+    if (q.id === quoteId) continue;
+    if (q.status !== 'accepted') continue;
+    if (syncedQuoteIds.has(q.id)) continue;
+    if (!datesOverlap(startDate, endDate, q.eventContext.startDate, q.eventContext.endDate)) {
+      continue;
+    }
+    for (const item of q.lineItems) {
+      const entry = committedByProduct.get(item.productId) ?? {
+        qty: 0,
+        sources: new Set<string>(),
+      };
+      entry.qty += item.quantity;
+      entry.sources.add(`${q.eventContext.eventName} (${q.id})`);
+      committedByProduct.set(item.productId, entry);
+    }
+  }
+
+  for (const item of draftItems) {
+    const product = productMap.get(item.productId);
+    if (!product) continue;
+    const committed = committedByProduct.get(item.productId);
+    const committedQty = committed?.qty ?? 0;
+    const remainingBeforeQuote = Math.max(0, product.stockQty - committedQty);
+    const totalNeeded = item.quantity + committedQty;
+
+    if (totalNeeded > product.stockQty) {
+      result[item.productId] = {
+        productId: item.productId,
+        productName: item.productName,
+        requestedQty: item.quantity,
+        stockQty: product.stockQty,
+        committedQty,
+        remainingBeforeQuote,
+        shortfall: totalNeeded - product.stockQty,
+        overlappingEvents: committed ? Array.from(committed.sources) : [],
+      };
+    }
+  }
+
+  return result;
 }

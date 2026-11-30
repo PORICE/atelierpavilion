@@ -12,9 +12,10 @@ import {
 } from 'lucide-react';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { ListingPlanId } from '../types/rental';
+import { AP_SURFACES } from '../utils/designTokens';
 import { readAndResizeLogoFile } from '../utils/imageUpload';
-import { FormErrorSummary } from './FormErrorSummary';
 import { formatCurrency, getListingPlan, LISTING_PLANS } from '../utils/pricing';
+import { FormErrorSummary } from './FormErrorSummary';
 
 const STANDARD_NAIROBI_TERMS = {
   paymentTerms:
@@ -263,31 +264,31 @@ export const CreateShopView: React.FC = () => {
   );
 
   return (
-    <div className="mx-auto max-w-[960px] px-6 py-9">
+    <div className="mx-auto max-w-[960px] px-4 sm:px-6 py-9">
       {/* Top Breadcrumb */}
-      <div className="flex items-center justify-between border-b border-slate-200 dark:border-zinc-800 pb-4 text-xs text-slate-500 dark:text-zinc-400">
+      <div className="flex items-center justify-between border-b border-[#CBD2DE] dark:border-[#272B36] pb-4 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
         <button
           type="button"
           onClick={() => setActiveView('catalog')}
-          className="inline-flex items-center gap-1.5 font-medium text-slate-800 dark:text-zinc-200 hover:text-[#1E3A5F] dark:hover:text-sky-400 cursor-pointer"
+          className="inline-flex items-center gap-1.5 font-semibold text-[#20232B] dark:text-[#F4F5F7] hover:text-[#3157E8] dark:hover:text-[#8BA3FF] cursor-pointer"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          Back to Catalog
+          Back to Marketplace
         </button>
-        <span className="font-mono font-medium tabular-nums text-slate-600 dark:text-zinc-300">
+        <span className="font-mono font-bold tabular-nums text-[#3157E8] dark:text-[#8BA3FF]">
           Step {step} of 3
         </span>
       </div>
 
       {/* Page Title */}
       <div className="mt-7">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-sky-700 dark:text-sky-400">
+        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#3157E8] dark:text-[#8BA3FF]">
           Partner Onboarding · Nairobi Marketplace
         </p>
-        <h1 className="mt-1.5 font-editorial text-4xl font-semibold text-slate-900 dark:text-zinc-100">
+        <h1 className="mt-1.5 text-3xl sm:text-4xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
           Open a Rental Shop on Atelier Pavilion
         </h1>
-        <p className="mt-2 text-sm text-slate-600 dark:text-zinc-400">
+        <p className="mt-2 text-sm text-[#525C6E] dark:text-[#9CA3AF]">
           Register your rental company, complete Kenyan business KYC, set your shop
           terms, and choose your monthly listing tier.
         </p>
@@ -297,7 +298,7 @@ export const CreateShopView: React.FC = () => {
       <div
         role="tablist"
         aria-label="Shop onboarding steps"
-        className="mt-7 grid grid-cols-1 sm:grid-cols-3 gap-1.5 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-100 dark:bg-zinc-900 p-1"
+        className="mt-7 grid grid-cols-1 sm:grid-cols-3 gap-1.5 rounded-2xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] p-1.5 shadow-[0_2px_8px_rgba(0,0,0,0.05)]"
       >
         {[
           { num: 1 as const, label: '1. Shop Identity & Rates' },
@@ -318,16 +319,16 @@ export const CreateShopView: React.FC = () => {
                   setStep(item.num);
                 }
               }}
-              className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
+              className={`flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                 active
-                  ? 'bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-100 shadow-xs'
+                  ? 'bg-[#3157E8] text-white shadow-xs'
                   : completed
-                    ? 'text-[#1E3A5F] dark:text-sky-400 hover:bg-white/60 dark:hover:bg-zinc-800/60 cursor-pointer'
-                    : 'text-slate-500 dark:text-zinc-500'
+                    ? 'bg-[#16A36A]/10 text-[#0D6E47] dark:text-[#6EE7B7] hover:bg-[#16A36A]/16 cursor-pointer'
+                    : 'text-[#525C6E] dark:text-[#9CA3AF]'
               }`}
             >
               {completed && (
-                <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
               )}
               <span>{item.label}</span>
             </button>
@@ -338,7 +339,7 @@ export const CreateShopView: React.FC = () => {
       {formError && (
         <div
           role="alert"
-          className="mt-5 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-4 py-3 text-xs font-medium text-rose-700 dark:text-rose-300"
+          className="mt-5 rounded-xl border border-[#F05252]/35 bg-[#F05252]/10 px-4 py-3 text-xs font-semibold text-[#B42318] dark:text-[#FCA5A5]"
         >
           {formError}
         </div>
@@ -349,13 +350,13 @@ export const CreateShopView: React.FC = () => {
         <form
           noValidate
           onSubmit={handleNextStep1}
-          className="mt-6 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-7 space-y-5 shadow-xs"
+          className={`mt-6 ${AP_SURFACES.card} p-6 sm:p-7 space-y-5`}
         >
           <div>
-            <h2 className="font-editorial text-2xl font-semibold text-slate-900 dark:text-zinc-100">
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
               Shop Profile &amp; Protected Dispatch Contacts
             </h2>
-            <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
+            <p className="mt-1 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
               Ata masks your phone and email from event planners until a booking is
               confirmed.
             </p>
@@ -373,7 +374,7 @@ export const CreateShopView: React.FC = () => {
           />
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2 rounded-xl border border-dashed border-slate-300 dark:border-zinc-700 bg-slate-50/70 dark:bg-zinc-950/50 p-4">
+            <div className="sm:col-span-2 rounded-xl border border-dashed border-[#3157E8]/35 bg-[#F3F0EA] dark:bg-[#111318] p-4">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5">
                   {logoDataUrl ? (
@@ -381,28 +382,28 @@ export const CreateShopView: React.FC = () => {
                       src={logoDataUrl}
                       alt="Uploaded shop logo preview"
                       referrerPolicy="no-referrer"
-                      className="h-14 w-14 rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 object-contain p-1 shrink-0"
+                      className="h-14 w-14 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] object-contain p-1 shrink-0"
                     />
                   ) : (
                     <div
                       aria-hidden="true"
-                      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 font-editorial text-lg font-semibold text-slate-500 dark:text-zinc-400"
+                      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-[#3157E8]/20 bg-[#3157E8]/10 text-lg font-bold text-[#3157E8] dark:text-[#8BA3FF]"
                     >
                       {(name.trim() || 'AP').slice(0, 2).toUpperCase()}
                     </div>
                   )}
                   <div>
-                    <p className="text-xs font-semibold text-slate-900 dark:text-zinc-100">
+                    <p className="text-xs font-bold text-[#20232B] dark:text-[#F4F5F7]">
                       Shop Logo (Storefront &amp; PDF Quotations)
                     </p>
-                    <p className="mt-0.5 text-[11px] text-slate-500 dark:text-zinc-400">
+                    <p className="mt-0.5 text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
                       Upload a PNG, JPG, WebP, or SVG logo image from your device.
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs font-medium text-slate-800 dark:text-zinc-200 hover:border-[#1E3A5F] cursor-pointer">
+                  <label className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs ${AP_SURFACES.btnTertiary}`}>
                     <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                     {logoDataUrl ? 'Replace Logo' : 'Upload Logo'}
                     <input
@@ -416,7 +417,7 @@ export const CreateShopView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setLogoDataUrl(undefined)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs text-slate-600 dark:text-zinc-300 hover:border-rose-300 hover:text-rose-600 cursor-pointer"
+                      className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs ${AP_SURFACES.btnDestructive}`}
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       Remove
@@ -427,7 +428,7 @@ export const CreateShopView: React.FC = () => {
             </div>
 
             <label className="block">
-              <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+              <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
                 Shop / Company Name
               </span>
               <input
@@ -440,21 +441,19 @@ export const CreateShopView: React.FC = () => {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Rift Valley Event Hire"
-                className={`mt-1 w-full rounded-lg border bg-slate-50 dark:bg-zinc-800 px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none ${
-                  fieldErrors.name
-                    ? 'border-rose-500'
-                    : 'border-slate-200 dark:border-zinc-700 focus:border-[#1E3A5F]'
+                className={`mt-1 w-full px-3 py-2 text-sm ${AP_SURFACES.input} ${
+                  fieldErrors.name ? 'border-[#F05252]' : ''
                 }`}
               />
               {fieldErrors.name && (
-                <p id="err-name" className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">
+                <p id="err-name" className="mt-1 text-[11px] font-medium text-[#B42318] dark:text-[#FCA5A5]">
                   {fieldErrors.name}
                 </p>
               )}
             </label>
 
             <label className="block">
-              <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+              <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
                 Nairobi District / City
               </span>
               <input
@@ -467,21 +466,19 @@ export const CreateShopView: React.FC = () => {
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 placeholder="e.g. Karen, Nairobi"
-                className={`mt-1 w-full rounded-lg border bg-slate-50 dark:bg-zinc-800 px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none ${
-                  fieldErrors.city
-                    ? 'border-rose-500'
-                    : 'border-slate-200 dark:border-zinc-700 focus:border-[#1E3A5F]'
+                className={`mt-1 w-full px-3 py-2 text-sm ${AP_SURFACES.input} ${
+                  fieldErrors.city ? 'border-[#F05252]' : ''
                 }`}
               />
               {fieldErrors.city && (
-                <p id="err-city" className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">
+                <p id="err-city" className="mt-1 text-[11px] font-medium text-[#B42318] dark:text-[#FCA5A5]">
                   {fieldErrors.city}
                 </p>
               )}
             </label>
 
             <label className="block sm:col-span-2">
-              <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+              <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
                 Inventory Specialty
               </span>
               <input
@@ -489,12 +486,12 @@ export const CreateShopView: React.FC = () => {
                 value={specialty}
                 onChange={(e) => setSpecialty(e.target.value)}
                 placeholder="e.g. Clear-span marquees, banquet seating, and garden lighting"
-                className="mt-1 w-full rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:border-[#1E3A5F] focus:bg-white dark:focus:bg-zinc-900 focus:outline-none"
+                className={`mt-1 w-full px-3 py-2 text-sm ${AP_SURFACES.input}`}
               />
             </label>
 
             <label className="block">
-              <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+              <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
                 Dispatch Email (Protected until booking)
               </span>
               <input
@@ -507,21 +504,19 @@ export const CreateShopView: React.FC = () => {
                 value={contactEmail}
                 onChange={(e) => setContactEmail(e.target.value)}
                 placeholder="bookings@yourcompany.co.ke"
-                className={`mt-1 w-full rounded-lg border bg-slate-50 dark:bg-zinc-800 px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none ${
-                  fieldErrors.contactEmail
-                    ? 'border-rose-500'
-                    : 'border-slate-200 dark:border-zinc-700 focus:border-[#1E3A5F]'
+                className={`mt-1 w-full px-3 py-2 text-sm ${AP_SURFACES.input} ${
+                  fieldErrors.contactEmail ? 'border-[#F05252]' : ''
                 }`}
               />
               {fieldErrors.contactEmail && (
-                <p id="err-email" className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">
+                <p id="err-email" className="mt-1 text-[11px] font-medium text-[#B42318] dark:text-[#FCA5A5]">
                   {fieldErrors.contactEmail}
                 </p>
               )}
             </label>
 
             <label className="block">
-              <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+              <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
                 Dispatch Phone (Protected until booking)
               </span>
               <input
@@ -534,21 +529,19 @@ export const CreateShopView: React.FC = () => {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+254 712 000 000"
-                className={`mt-1 w-full rounded-lg border bg-slate-50 dark:bg-zinc-800 px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none ${
-                  fieldErrors.phone
-                    ? 'border-rose-500'
-                    : 'border-slate-200 dark:border-zinc-700 focus:border-[#1E3A5F]'
+                className={`mt-1 w-full px-3 py-2 text-sm ${AP_SURFACES.input} ${
+                  fieldErrors.phone ? 'border-[#F05252]' : ''
                 }`}
               />
               {fieldErrors.phone && (
-                <p id="err-phone" className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">
+                <p id="err-phone" className="mt-1 text-[11px] font-medium text-[#B42318] dark:text-[#FCA5A5]">
                   {fieldErrors.phone}
                 </p>
               )}
             </label>
 
             <label className="block">
-              <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+              <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
                 Standard Nairobi Delivery Fee (KES)
               </span>
               <input
@@ -559,13 +552,13 @@ export const CreateShopView: React.FC = () => {
                 onChange={(e) =>
                   setDefaultDeliveryFee(Math.max(0, Number(e.target.value) || 0))
                 }
-                className="mt-1 w-full rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 px-3 py-2 font-mono text-sm tabular-nums text-slate-900 dark:text-zinc-100 focus:border-[#1E3A5F] focus:bg-white dark:focus:bg-zinc-900 focus:outline-none"
+                className={`mt-1 w-full px-3 py-2 font-mono text-sm tabular-nums ${AP_SURFACES.input}`}
               />
             </label>
 
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
-                <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
                   VAT Rate (%)
                 </span>
                 <input
@@ -576,11 +569,11 @@ export const CreateShopView: React.FC = () => {
                   onChange={(e) =>
                     setDefaultTaxRate(Math.max(0, Number(e.target.value) || 0))
                   }
-                  className="mt-1 w-full rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 px-3 py-2 font-mono text-sm tabular-nums text-slate-900 dark:text-zinc-100 focus:border-[#1E3A5F] focus:bg-white dark:focus:bg-zinc-900 focus:outline-none"
+                  className={`mt-1 w-full px-3 py-2 font-mono text-sm tabular-nums ${AP_SURFACES.input}`}
                 />
               </label>
               <label className="block">
-                <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
                   Quote Validity (Days)
                 </span>
                 <input
@@ -591,16 +584,16 @@ export const CreateShopView: React.FC = () => {
                   onChange={(e) =>
                     setQuoteValidityDays(Math.max(1, Number(e.target.value) || 14))
                   }
-                  className="mt-1 w-full rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 px-3 py-2 font-mono text-sm tabular-nums text-slate-900 dark:text-zinc-100 focus:border-[#1E3A5F] focus:bg-white dark:focus:bg-zinc-900 focus:outline-none"
+                  className={`mt-1 w-full px-3 py-2 font-mono text-sm tabular-nums ${AP_SURFACES.input}`}
                 />
               </label>
             </div>
           </div>
 
-          <div className="flex justify-end border-t border-slate-200 dark:border-zinc-800 pt-5">
+          <div className="flex justify-end border-t border-[#CBD2DE] dark:border-[#272B36] pt-5">
             <button
               type="submit"
-              className="rounded-lg bg-[#1E3A5F] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#162D4A] cursor-pointer"
+              className={`rounded-xl px-6 py-2.5 text-xs ${AP_SURFACES.btnPrimary}`}
             >
               Continue to Business KYC
             </button>
@@ -613,32 +606,32 @@ export const CreateShopView: React.FC = () => {
         <form
           noValidate
           onSubmit={handleNextStep2}
-          className="mt-6 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-7 space-y-5 shadow-xs"
+          className={`mt-6 ${AP_SURFACES.card} p-6 sm:p-7 space-y-5`}
         >
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h2 className="font-editorial text-2xl font-semibold text-slate-900 dark:text-zinc-100">
+              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
                 Business KYC &amp; Payout Verification
               </h2>
-              <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
+              <p className="mt-1 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
                 Required before publishing products publicly or unlocking planner RFQs.
               </p>
             </div>
             <ShieldCheck
-              className="h-5 w-5 text-[#1E3A5F] dark:text-sky-400 shrink-0"
+              className="h-5 w-5 text-[#3157E8] dark:text-[#8BA3FF] shrink-0"
               aria-hidden="true"
             />
           </div>
 
           {/* Live KYC Readiness Strip */}
-          <div className="flex flex-wrap gap-2 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-950/50 p-3">
+          <div className="flex flex-wrap gap-2 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] p-3">
             {kycReadinessChecks.map((check) => (
               <span
                 key={check.label}
-                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium ${
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
                   check.done
-                    ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
-                    : 'bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-500 dark:text-zinc-400'
+                    ? 'bg-[#16A36A]/12 text-[#0D6E47] dark:text-[#6EE7B7]'
+                    : 'bg-white dark:bg-[#181B22] border border-[#CBD2DE] dark:border-[#272B36] text-[#525C6E] dark:text-[#9CA3AF]'
                 }`}
               >
                 <Check className="h-3 w-3" aria-hidden="true" />
@@ -662,7 +655,7 @@ export const CreateShopView: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="block sm:col-span-2">
-              <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+              <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
                 Registered Legal Business Name
               </span>
               <input
@@ -672,16 +665,14 @@ export const CreateShopView: React.FC = () => {
                 value={legalName}
                 onChange={(e) => setLegalName(e.target.value)}
                 placeholder="e.g. Rift Valley Event Hire Limited"
-                className={`mt-1 w-full rounded-lg border bg-slate-50 dark:bg-zinc-800 px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none ${
-                  kycErrors.legalName
-                    ? 'border-rose-500'
-                    : 'border-slate-200 dark:border-zinc-700 focus:border-[#1E3A5F]'
+                className={`mt-1 w-full px-3 py-2 text-sm ${AP_SURFACES.input} ${
+                  kycErrors.legalName ? 'border-[#F05252]' : ''
                 }`}
               />
             </label>
 
             <label className="block">
-              <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+              <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
                 Business Registration / CR12 Number
               </span>
               <input
@@ -691,16 +682,14 @@ export const CreateShopView: React.FC = () => {
                 value={registrationNumber}
                 onChange={(e) => setRegistrationNumber(e.target.value)}
                 placeholder="e.g. PVT-2024-90123"
-                className={`mt-1 w-full rounded-lg border bg-slate-50 dark:bg-zinc-800 px-3 py-2 font-mono text-sm text-slate-900 dark:text-zinc-100 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none ${
-                  kycErrors.registrationNumber
-                    ? 'border-rose-500'
-                    : 'border-slate-200 dark:border-zinc-700 focus:border-[#1E3A5F]'
+                className={`mt-1 w-full px-3 py-2 font-mono text-sm ${AP_SURFACES.input} ${
+                  kycErrors.registrationNumber ? 'border-[#F05252]' : ''
                 }`}
               />
             </label>
 
             <label className="block">
-              <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+              <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
                 KRA PIN
               </span>
               <input
@@ -710,16 +699,14 @@ export const CreateShopView: React.FC = () => {
                 value={kraPin}
                 onChange={(e) => setKraPin(e.target.value)}
                 placeholder="e.g. P051900123K"
-                className={`mt-1 w-full rounded-lg border bg-slate-50 dark:bg-zinc-800 px-3 py-2 font-mono text-sm uppercase text-slate-900 dark:text-zinc-100 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none ${
-                  kycErrors.kraPin
-                    ? 'border-rose-500'
-                    : 'border-slate-200 dark:border-zinc-700 focus:border-[#1E3A5F]'
+                className={`mt-1 w-full px-3 py-2 font-mono text-sm uppercase ${AP_SURFACES.input} ${
+                  kycErrors.kraPin ? 'border-[#F05252]' : ''
                 }`}
               />
             </label>
 
             <label className="block">
-              <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+              <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
                 Nairobi County Business Permit Ref (optional)
               </span>
               <input
@@ -727,12 +714,12 @@ export const CreateShopView: React.FC = () => {
                 value={countyPermitNumber}
                 onChange={(e) => setCountyPermitNumber(e.target.value)}
                 placeholder="e.g. NCC-BP-2026-5012"
-                className="mt-1 w-full rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 px-3 py-2 font-mono text-sm text-slate-900 dark:text-zinc-100 focus:border-[#1E3A5F] focus:bg-white dark:focus:bg-zinc-900 focus:outline-none"
+                className={`mt-1 w-full px-3 py-2 font-mono text-sm ${AP_SURFACES.input}`}
               />
             </label>
 
             <label className="block">
-              <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+              <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
                 Authorized Director / Owner Name
               </span>
               <input
@@ -742,16 +729,14 @@ export const CreateShopView: React.FC = () => {
                 value={directorName}
                 onChange={(e) => setDirectorName(e.target.value)}
                 placeholder="Full legal name"
-                className={`mt-1 w-full rounded-lg border bg-slate-50 dark:bg-zinc-800 px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none ${
-                  kycErrors.directorName
-                    ? 'border-rose-500'
-                    : 'border-slate-200 dark:border-zinc-700 focus:border-[#1E3A5F]'
+                className={`mt-1 w-full px-3 py-2 text-sm ${AP_SURFACES.input} ${
+                  kycErrors.directorName ? 'border-[#F05252]' : ''
                 }`}
               />
             </label>
 
             <label className="block">
-              <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+              <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
                 Director National ID / Passport No.
               </span>
               <input
@@ -761,16 +746,14 @@ export const CreateShopView: React.FC = () => {
                 value={directorNationalId}
                 onChange={(e) => setDirectorNationalId(e.target.value)}
                 placeholder="e.g. 30441122"
-                className={`mt-1 w-full rounded-lg border bg-slate-50 dark:bg-zinc-800 px-3 py-2 font-mono text-sm text-slate-900 dark:text-zinc-100 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none ${
-                  kycErrors.directorNationalId
-                    ? 'border-rose-500'
-                    : 'border-slate-200 dark:border-zinc-700 focus:border-[#1E3A5F]'
+                className={`mt-1 w-full px-3 py-2 font-mono text-sm ${AP_SURFACES.input} ${
+                  kycErrors.directorNationalId ? 'border-[#F05252]' : ''
                 }`}
               />
             </label>
 
             <label className="block">
-              <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+              <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
                 Payout Channel
               </span>
               <select
@@ -780,7 +763,7 @@ export const CreateShopView: React.FC = () => {
                     e.target.value as 'M-Pesa Paybill / Till' | 'Bank Transfer'
                   )
                 }
-                className="mt-1 w-full rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:border-[#1E3A5F] focus:bg-white dark:focus:bg-zinc-900 focus:outline-none"
+                className={`mt-1 w-full px-3 py-2 text-sm ${AP_SURFACES.input}`}
               >
                 <option value="M-Pesa Paybill / Till">M-Pesa Paybill / Till</option>
                 <option value="Bank Transfer">Bank Transfer</option>
@@ -788,7 +771,7 @@ export const CreateShopView: React.FC = () => {
             </label>
 
             <label className="block sm:col-span-2">
-              <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+              <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
                 {payoutMethod === 'M-Pesa Paybill / Till'
                   ? 'M-Pesa Till or Paybill & Account'
                   : 'Bank Name & Account Number'}
@@ -804,25 +787,23 @@ export const CreateShopView: React.FC = () => {
                     ? 'e.g. Till 5120984 · Rift Valley Event Hire'
                     : 'e.g. Equity Bank Westlands · Acc 0120987654321'
                 }
-                className={`mt-1 w-full rounded-lg border bg-slate-50 dark:bg-zinc-800 px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none ${
-                  kycErrors.payoutAccount
-                    ? 'border-rose-500'
-                    : 'border-slate-200 dark:border-zinc-700 focus:border-[#1E3A5F]'
+                className={`mt-1 w-full px-3 py-2 text-sm ${AP_SURFACES.input} ${
+                  kycErrors.payoutAccount ? 'border-[#F05252]' : ''
                 }`}
               />
             </label>
 
-            <div className="sm:col-span-2 rounded-xl border border-dashed border-slate-300 dark:border-zinc-700 bg-slate-50/70 dark:bg-zinc-950/50 p-4">
+            <div className="sm:col-span-2 rounded-xl border border-dashed border-[#3157E8]/35 bg-[#F3F0EA] dark:bg-[#111318] p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs font-semibold text-slate-900 dark:text-zinc-100">
+                  <p className="text-xs font-bold text-[#20232B] dark:text-[#F4F5F7]">
                     Supporting KYC Documents (CR12, KRA PIN, ID Copy)
                   </p>
-                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-zinc-400">
+                  <p className="mt-0.5 text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
                     Attach PDF or image files for compliance verification.
                   </p>
                 </div>
-                <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs font-medium text-slate-800 dark:text-zinc-200 hover:border-[#1E3A5F] cursor-pointer">
+                <label className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs ${AP_SURFACES.btnTertiary}`}>
                   <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                   Select Files
                   <input
@@ -838,15 +819,15 @@ export const CreateShopView: React.FC = () => {
                   {documentNames.map((docName) => (
                     <span
                       key={docName}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2.5 py-1 font-mono text-[11px] text-slate-700 dark:text-zinc-300"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] px-2.5 py-1 font-mono text-[11px] text-[#20232B] dark:text-[#F4F5F7]"
                     >
-                      <FileText className="h-3 w-3 text-[#1E3A5F] dark:text-sky-400" aria-hidden="true" />
+                      <FileText className="h-3 w-3 text-[#3157E8] dark:text-[#8BA3FF]" aria-hidden="true" />
                       <span>{docName}</span>
                       <button
                         type="button"
                         aria-label={`Remove ${docName}`}
                         onClick={() => removeDocument(docName)}
-                        className="text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
+                        className="text-[#525C6E] hover:text-[#B42318] dark:hover:text-[#FCA5A5] cursor-pointer"
                       >
                         <X className="h-3 w-3" aria-hidden="true" />
                       </button>
@@ -857,20 +838,20 @@ export const CreateShopView: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center justify-between border-t border-slate-200 dark:border-zinc-800 pt-5">
+          <div className="flex items-center justify-between border-t border-[#CBD2DE] dark:border-[#272B36] pt-5">
             <button
               type="button"
               onClick={() => {
                 setFormError(null);
                 setStep(1);
               }}
-              className="rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 px-4 py-2 text-xs font-medium text-slate-800 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-700 cursor-pointer"
+              className={`rounded-xl px-4 py-2 text-xs ${AP_SURFACES.btnNeutral}`}
             >
               Back
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-[#1E3A5F] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#162D4A] cursor-pointer"
+              className={`rounded-xl px-6 py-2.5 text-xs ${AP_SURFACES.btnPrimary}`}
             >
               Continue to Terms &amp; Plan
             </button>
@@ -882,21 +863,21 @@ export const CreateShopView: React.FC = () => {
       {step === 3 && (
         <form
           onSubmit={handleSubmitShop}
-          className="mt-6 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-7 space-y-6 shadow-xs"
+          className={`mt-6 ${AP_SURFACES.card} p-6 sm:p-7 space-y-6`}
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="font-editorial text-2xl font-semibold text-slate-900 dark:text-zinc-100">
+              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
                 Shop Terms &amp; Conditions
               </h2>
-              <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
+              <p className="mt-1 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
                 Shown on your Vendor Profile and applied to every quotation you issue.
               </p>
             </div>
             <button
               type="button"
               onClick={handleApplyStandardTerms}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 px-3 py-1.5 text-[11px] font-medium text-slate-700 dark:text-zinc-200 hover:border-[#1E3A5F] cursor-pointer"
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[11px] ${AP_SURFACES.btnTertiary}`}
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
               Apply Standard Nairobi Terms
@@ -905,7 +886,7 @@ export const CreateShopView: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="block">
-              <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+              <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
                 Deposit &amp; Payment Terms
               </span>
               <textarea
@@ -913,12 +894,12 @@ export const CreateShopView: React.FC = () => {
                 required
                 value={paymentTerms}
                 onChange={(e) => setPaymentTerms(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 px-3 py-2 text-xs leading-relaxed text-slate-900 dark:text-zinc-100 focus:border-[#1E3A5F] focus:bg-white dark:focus:bg-zinc-900 focus:outline-none"
+                className={`mt-1 w-full px-3 py-2 text-xs leading-relaxed ${AP_SURFACES.input}`}
               />
             </label>
 
             <label className="block">
-              <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+              <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
                 Cancellation &amp; Rescheduling Policy
               </span>
               <textarea
@@ -926,12 +907,12 @@ export const CreateShopView: React.FC = () => {
                 required
                 value={cancellationPolicy}
                 onChange={(e) => setCancellationPolicy(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 px-3 py-2 text-xs leading-relaxed text-slate-900 dark:text-zinc-100 focus:border-[#1E3A5F] focus:bg-white dark:focus:bg-zinc-900 focus:outline-none"
+                className={`mt-1 w-full px-3 py-2 text-xs leading-relaxed ${AP_SURFACES.input}`}
               />
             </label>
 
             <label className="block">
-              <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+              <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
                 Damage &amp; Loss Policy
               </span>
               <textarea
@@ -939,43 +920,43 @@ export const CreateShopView: React.FC = () => {
                 required
                 value={damagePolicy}
                 onChange={(e) => setDamagePolicy(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 px-3 py-2 text-xs leading-relaxed text-slate-900 dark:text-zinc-100 focus:border-[#1E3A5F] focus:bg-white dark:focus:bg-zinc-900 focus:outline-none"
+                className={`mt-1 w-full px-3 py-2 text-xs leading-relaxed ${AP_SURFACES.input}`}
               />
             </label>
 
             <label className="block">
-              <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+              <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
                 Annual / Multi-Day Rate Policy
               </span>
               <textarea
                 rows={2}
                 value={annualRatePolicy}
                 onChange={(e) => setAnnualRatePolicy(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 px-3 py-2 text-xs leading-relaxed text-slate-900 dark:text-zinc-100 focus:border-[#1E3A5F] focus:bg-white dark:focus:bg-zinc-900 focus:outline-none"
+                className={`mt-1 w-full px-3 py-2 text-xs leading-relaxed ${AP_SURFACES.input}`}
               />
             </label>
           </div>
 
-          <div className="border-t border-slate-200 dark:border-zinc-800 pt-5 space-y-4">
+          <div className="border-t border-[#CBD2DE] dark:border-[#272B36] pt-5 space-y-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <h3 className="font-editorial text-2xl font-semibold text-slate-900 dark:text-zinc-100">
+                <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
                   Select Monthly Listing Plan &amp; Ata Wallet Funding
                 </h3>
-                <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
+                <p className="mt-1 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
                   Compare total monthly cost based on expected incoming event RFQs.
                 </p>
               </div>
             </div>
 
             {/* Interactive Monthly RFQ Cost Estimator */}
-            <div className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-950/50 p-4">
+            <div className="rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800 dark:text-zinc-200">
-                  <SlidersHorizontal className="h-3.5 w-3.5 text-sky-700 dark:text-sky-400" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 font-bold text-[#20232B] dark:text-[#F4F5F7]">
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-[#3157E8] dark:text-[#8BA3FF]" aria-hidden="true" />
                   Expected Monthly RFQs
                 </span>
-                <span className="font-mono font-semibold text-[#1E3A5F] dark:text-sky-400 tabular-nums">
+                <span className="font-mono font-bold text-[#3157E8] dark:text-[#8BA3FF] tabular-nums">
                   {estimatedMonthlyRfqs} RFQs / mo
                 </span>
               </div>
@@ -987,7 +968,7 @@ export const CreateShopView: React.FC = () => {
                 aria-label="Expected monthly RFQ volume"
                 value={estimatedMonthlyRfqs}
                 onChange={(e) => setEstimatedMonthlyRfqs(Number(e.target.value))}
-                className="mt-2 w-full accent-[#1E3A5F] cursor-pointer"
+                className="mt-2 w-full accent-[#3157E8] cursor-pointer"
               />
             </div>
 
@@ -1009,43 +990,43 @@ export const CreateShopView: React.FC = () => {
                         Math.max(prev, plan.monthlyPriceKes + 2500)
                       );
                     }}
-                    className={`rounded-xl border p-4 text-left transition-all cursor-pointer ${
+                    className={`rounded-2xl border p-4 text-left transition-all cursor-pointer ${
                       selected
-                        ? 'border-[#1E3A5F] dark:border-sky-400 bg-sky-50/60 dark:bg-sky-950/30 ring-1 ring-[#1E3A5F]/20 dark:ring-sky-400/30'
-                        : 'border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-slate-300 dark:hover:border-zinc-700'
+                        ? 'border-[#3157E8] dark:border-[#6E8BFF] bg-[#3157E8]/8 dark:bg-[#3157E8]/18 ring-2 ring-[#3157E8]/20'
+                        : 'border-[#CBD2DE] dark:border-[#272B36] bg-white dark:bg-[#181B22] hover:border-[#3157E8]/40'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-[11px] font-medium text-sky-700 dark:text-sky-400">
+                      <p className="text-[11px] font-bold text-[#3157E8] dark:text-[#8BA3FF]">
                         {plan.audience}
                       </p>
                       {isBestValue && (
-                        <span className="rounded bg-emerald-50 dark:bg-emerald-950/50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                        <span className="rounded-lg bg-[#16A36A]/12 px-2 py-0.5 text-[10px] font-bold text-[#0D6E47] dark:text-[#6EE7B7]">
                           Best Value
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 font-editorial text-xl font-semibold text-slate-900 dark:text-zinc-100">
+                    <p className="mt-1 text-lg font-bold tracking-tight text-[#20232B] dark:text-[#F4F5F7]">
                       {plan.name}
                     </p>
-                    <p className="mt-2 font-mono text-lg font-semibold text-slate-900 dark:text-zinc-100 tabular-nums">
+                    <p className="mt-2 font-mono text-lg font-bold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
                       {formatCurrency(plan.monthlyPriceKes)}
-                      <span className="text-xs font-normal text-slate-500 dark:text-zinc-400">
+                      <span className="text-xs font-normal text-[#525C6E] dark:text-[#9CA3AF]">
                         {' '}
                         / mo
                       </span>
                     </p>
-                    <p className="mt-2 text-xs text-slate-600 dark:text-zinc-400">
+                    <p className="mt-2 text-xs text-[#525C6E] dark:text-[#9CA3AF]">
                       {plan.maxActiveProducts
                         ? `Up to ${plan.maxActiveProducts} active products`
                         : 'Unlimited active products'}
                     </p>
-                    <p className="mt-1 font-mono text-xs text-[#1E3A5F] dark:text-sky-400 tabular-nums">
+                    <p className="mt-1 font-mono text-xs font-semibold text-[#3157E8] dark:text-[#8BA3FF] tabular-nums">
                       {formatCurrency(plan.rfqUnlockFeeKes)} per RFQ unlock
                     </p>
-                    <p className="mt-2 border-t border-slate-200/80 dark:border-zinc-800 pt-2 text-[11px] text-slate-500 dark:text-zinc-400">
+                    <p className="mt-2 border-t border-[#CBD2DE] dark:border-[#272B36] pt-2 text-[11px] text-[#525C6E] dark:text-[#9CA3AF]">
                       Est. at {estimatedMonthlyRfqs} RFQs:{' '}
-                      <span className="font-mono font-semibold text-slate-900 dark:text-zinc-100">
+                      <span className="font-mono font-bold text-[#20232B] dark:text-[#F4F5F7]">
                         {formatCurrency(estMonthlyTotal)}
                       </span>
                     </p>
@@ -1054,9 +1035,9 @@ export const CreateShopView: React.FC = () => {
               })}
             </div>
 
-            <div className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-950/50 p-4 sm:grid-cols-2 sm:items-center">
+            <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#CBD2DE] dark:border-[#272B36] bg-[#F3F0EA] dark:bg-[#111318] p-4 sm:grid-cols-2 sm:items-center">
               <label className="block">
-                <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                <span className="text-xs font-semibold text-[#525C6E] dark:text-[#9CA3AF]">
                   Opening Ata Wallet Deposit (KES)
                 </span>
                 <input
@@ -1072,20 +1053,20 @@ export const CreateShopView: React.FC = () => {
                       )
                     )
                   }
-                  className="mt-1 w-full rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 font-mono text-sm tabular-nums text-slate-900 dark:text-zinc-100 focus:border-[#1E3A5F] focus:outline-none"
+                  className={`mt-1 w-full bg-white dark:bg-[#181B22] px-3 py-2 font-mono text-sm tabular-nums ${AP_SURFACES.input}`}
                 />
               </label>
 
-              <div className="text-xs text-slate-600 dark:text-zinc-400 space-y-1">
+              <div className="text-xs text-[#525C6E] dark:text-[#9CA3AF] space-y-1">
                 <p>
                   First month plan fee:{' '}
-                  <span className="font-mono font-medium text-slate-900 dark:text-zinc-100 tabular-nums">
+                  <span className="font-mono font-bold text-[#20232B] dark:text-[#F4F5F7] tabular-nums">
                     {formatCurrency(selectedPlan.monthlyPriceKes)}
                   </span>
                 </p>
                 <p>
                   Remaining RFQ unlock balance:{' '}
-                  <span className="font-mono font-semibold text-[#1E3A5F] dark:text-sky-400 tabular-nums">
+                  <span className="font-mono font-bold text-[#3157E8] dark:text-[#8BA3FF] tabular-nums">
                     {formatCurrency(remainingUnlockBalance)} ({coveredUnlocks} unlocks)
                   </span>
                 </p>
@@ -1093,20 +1074,20 @@ export const CreateShopView: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center justify-between border-t border-slate-200 dark:border-zinc-800 pt-5">
+          <div className="flex items-center justify-between border-t border-[#CBD2DE] dark:border-[#272B36] pt-5">
             <button
               type="button"
               onClick={() => {
                 setFormError(null);
                 setStep(2);
               }}
-              className="rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 px-4 py-2 text-xs font-medium text-slate-800 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-700 cursor-pointer"
+              className={`rounded-xl px-4 py-2 text-xs ${AP_SURFACES.btnNeutral}`}
             >
               Back
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-[#1E3A5F] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#162D4A] cursor-pointer"
+              className={`rounded-xl px-6 py-2.5 text-xs ${AP_SURFACES.btnPrimary}`}
             >
               Create Shop &amp; Submit KYC
             </button>

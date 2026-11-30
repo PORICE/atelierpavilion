@@ -258,8 +258,100 @@ export function formatDateShort(dateStr: string): string {
 }
 
 export function addDaysIso(baseDate: string, days: number): string {
- const date = new Date(`${baseDate}T00:00:00`);
- if (Number.isNaN(date.getTime())) return baseDate;
- date.setDate(date.getDate() + days);
- return date.toISOString().slice(0, 10);
+  const date = new Date(`${baseDate}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return baseDate;
+  date.setDate(date.getDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+export interface GuestCapacityHint {
+  recommendedQty: number;
+  label: string;
+}
+
+export function getGuestCapacitySuggestion(
+  product: RentalProduct,
+  guestCount: number
+): GuestCapacityHint | null {
+  if (!guestCount || guestCount <= 0) return null;
+  const minQty = Math.max(1, product.minOrderQty || 1);
+
+  if (product.category === 'Furniture & Seating') {
+    const isLounge = /sofa|lounge|set|couch|loveseat/i.test(product.name);
+    const seatsPerUnit = isLounge ? 3 : 1;
+    const raw = Math.ceil(guestCount / seatsPerUnit);
+    const recommendedQty = Math.max(minQty, raw);
+    return {
+      recommendedQty,
+      label: isLounge
+        ? `~${recommendedQty} sets for ${guestCount} guests`
+        : `Fits ${guestCount} guests (${recommendedQty} seats)`,
+    };
+  }
+
+  if (product.category === 'Tables') {
+    const isCocktail = /cocktail|highboy|bar/i.test(product.name);
+    const seatsPerTable = isCocktail ? 4 : 8;
+    const recommendedQty = Math.max(minQty, Math.ceil(guestCount / seatsPerTable));
+    return {
+      recommendedQty,
+      label: `~${recommendedQty} tables for ${guestCount} guests`,
+    };
+  }
+
+  if (product.category === 'Linens & Tableware') {
+    const isLinen = /cloth|runner|napkin|overlay/i.test(product.name);
+    const isNapkin = /napkin|plate|cutlery|glass|charger/i.test(product.name);
+    const recommendedQty = isNapkin
+      ? Math.max(minQty, guestCount)
+      : isLinen
+        ? Math.max(minQty, Math.ceil(guestCount / 8))
+        : Math.max(minQty, Math.ceil(guestCount / 10));
+    return {
+      recommendedQty,
+      label: `${recommendedQty} recommended for ${guestCount} guests`,
+    };
+  }
+
+  if (product.category === 'Tents') {
+    const capMatch = product.dimensions.match(/(\d+)\s*[x×]\s*(\d+)\s*m/i);
+    const areaSqm = capMatch ? Number(capMatch[1]) * Number(capMatch[2]) : 100;
+    const banquetGuestsPerTent = Math.max(20, Math.floor(areaSqm / 1.5));
+    const recommendedQty = Math.max(1, Math.ceil(guestCount / banquetGuestsPerTent));
+    return {
+      recommendedQty,
+      label:
+        recommendedQty === 1
+          ? `1 unit fits up to ~${banquetGuestsPerTent} banquet guests`
+          : `${recommendedQty} bays recommended for ${guestCount} guests`,
+    };
+  }
+
+  return null;
+}
+
+export function getValidityCountdownLabel(validUntilIso: string): {
+  text: string;
+  tone: 'neutral' | 'warning' | 'expired';
+} {
+  if (!validUntilIso) return { text: 'Valid dates pending', tone: 'neutral' };
+  const target = new Date(`${validUntilIso}T23:59:59`);
+  if (Number.isNaN(target.getTime())) {
+    return { text: `Valid until ${validUntilIso}`, tone: 'neutral' };
+  }
+  const now = new Date();
+  const diffDays = Math.ceil((target.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+  if (diffDays < 0) {
+    return {
+      text: `Expired ${Math.abs(diffDays)}d ago`,
+      tone: 'expired',
+    };
+  }
+  if (diffDays === 0) {
+    return { text: 'Expires today', tone: 'warning' };
+  }
+  if (diffDays <= 4) {
+    return { text: `Expires in ${diffDays}d`, tone: 'warning' };
+  }
+  return { text: `${diffDays}d validity left`, tone: 'neutral' };
 }

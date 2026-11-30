@@ -22,6 +22,7 @@ export type QuoteStatus =
  | 'declined';
 
 export type ActiveView =
+ | 'home'
  | 'catalog'
  | 'product_detail'
  | 'vendor_profile'
@@ -255,41 +256,49 @@ export interface EstimateSummary {
 }
 
 export interface SellerQuoteDetails {
- deliveryFee: number;
- setupLaborFee: number;
- damageWaiverRate: number;
- ataServiceRate: number;
- taxRate: number;
- securityDeposit: number;
- extraDiscount: number;
- validUntil: string;
- sellerNotes: string;
- termsText: string;
- templateId?: QuoteTemplateId;
- sentAt?: string;
+  deliveryFee: number;
+  setupLaborFee: number;
+  damageWaiverRate: number;
+  ataServiceRate: number;
+  taxRate: number;
+  securityDeposit: number;
+  extraDiscount: number;
+  validUntil: string;
+  sellerNotes: string;
+  termsText: string;
+  paymentInstructions?: string;
+  templateId?: QuoteTemplateId;
+  sentAt?: string;
+}
+
+export interface RevisionMeta {
+  requestedChanges?: string;
+  targetBudgetKes?: number;
+  referenceUrl?: string;
 }
 
 export interface QuoteRequest {
- id: string;
- vendorId: string;
- renterName: string;
- renterEmail: string;
- renterPhone: string;
- isUnlockedBySeller: boolean;
- eventContext: {
- eventName: string;
- eventType: string;
- startDate: string;
- endDate: string;
- guestCount: number;
- venueAddress: string;
- notes: string;
- };
- createdAt: string;
- updatedAt: string;
- status: QuoteStatus;
- lineItems: QuoteLineItem[];
- estimateSummary: EstimateSummary;
- sellerQuote: SellerQuoteDetails;
- revisionNote?: string;
+  id: string;
+  vendorId: string;
+  renterName: string;
+  renterEmail: string;
+  renterPhone: string;
+  isUnlockedBySeller: boolean;
+  eventContext: {
+    eventName: string;
+    eventType: string;
+    startDate: string;
+    endDate: string;
+    guestCount: number;
+    venueAddress: string;
+    notes: string;
+  };
+  createdAt: string;
+  updatedAt: string;
+  status: QuoteStatus;
+  lineItems: QuoteLineItem[];
+  estimateSummary: EstimateSummary;
+  sellerQuote: SellerQuoteDetails;
+  revisionNote?: string;
+  revisionMeta?: RevisionMeta;
 }

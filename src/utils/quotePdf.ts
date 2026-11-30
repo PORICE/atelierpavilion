@@ -16,13 +16,14 @@ import {
 export type PdfPaperFormat = 'letter' | 'a4';
 
 export interface QuotePdfOptions {
- paperFormat: PdfPaperFormat;
- templateId?: QuoteTemplateId;
- clientRecipientName?: string;
- clientCoverNote?: string;
- showSignatureBlock: boolean;
- showVendorNotes: boolean;
- showCatalogDiscounts: boolean;
+  paperFormat: PdfPaperFormat;
+  templateId?: QuoteTemplateId;
+  clientRecipientName?: string;
+  clientCoverNote?: string;
+  paymentInstructions?: string;
+  showSignatureBlock: boolean;
+  showVendorNotes: boolean;
+  showCatalogDiscounts: boolean;
 }
 
 const STATUS_TEXT: Record<QuoteRequest['status'], string> = {
@@ -487,12 +488,31 @@ export function downloadQuotePdf(
  doc.text('Terms & Deposit Policy', marginX, notesY);
  notesY += 12;
 
- doc.setFont(pdfBodyFont, 'normal');
- doc.setFontSize(8);
- doc.setTextColor(...muted);
- const tLines = doc.splitTextToSize(quote.sellerQuote.termsText, notesWidth);
- doc.text(tLines, marginX, notesY);
- notesY += tLines.length * 11;
+  doc.setFont(pdfBodyFont, 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(...muted);
+  const tLines = doc.splitTextToSize(quote.sellerQuote.termsText, notesWidth);
+  doc.text(tLines, marginX, notesY);
+  notesY += tLines.length * 11;
+
+  const paymentNote =
+    options.paymentInstructions?.trim() ||
+    quote.sellerQuote.paymentInstructions?.trim();
+  if (paymentNote) {
+    notesY += 10;
+    doc.setFont(pdfBodyFont, 'bold');
+    doc.setFontSize(8.5);
+    doc.setTextColor(...ink);
+    doc.text('Payment Instructions', marginX, notesY);
+    notesY += 12;
+
+    doc.setFont(pdfBodyFont, 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(...muted);
+    const pLines = doc.splitTextToSize(paymentNote, notesWidth);
+    doc.text(pLines, marginX, notesY);
+    notesY += pLines.length * 11;
+  }
 
  // Totals Right Column
  const labelX = marginX + contentWidth * 0.56;

@@ -33,10 +33,10 @@ export const ShopBrandMark: React.FC<ShopBrandMarkProps> = ({
 
  if (logoDataUrl) {
  return (
- <div
- className={`${sizeClasses} shrink-0 overflow-hidden rounded-md border bg-[#FAF7F2] dark:bg-[#1C1A18] p-1.5 flex items-center justify-center`}
- style={{ borderColor: palette.crestBorder }}
- >
+      <div
+        className={`${sizeClasses} shrink-0 overflow-hidden rounded-md border bg-white dark:bg-zinc-900 p-1.5 flex items-center justify-center`}
+        style={{ borderColor: palette.crestBorder }}
+      >
  <img
  src={logoDataUrl}
  alt={`${vendorName ?? 'Supplier'} logo`}

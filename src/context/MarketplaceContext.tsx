@@ -24,19 +24,21 @@ import {
  EventContext,
  ListingPlanId,
  OperationalReminder,
- QuoteBagItem,
- QuoteLineItem,
- QuoteRequest,
- QuoteTemplateId,
- RentalDispatch,
- RentalDuration,
- RentalProduct,
- SellerQuoteDetails,
- ShopTerms,
- TeamCapability,
- TeamRolePreset,
- Vendor,
- VendorKycDetails,
+  ProductCategory,
+  QuoteBagItem,
+  QuoteLineItem,
+  QuoteRequest,
+  QuoteTemplateId,
+  RentalDispatch,
+  RentalDuration,
+  RentalProduct,
+  RevisionMeta,
+  SellerQuoteDetails,
+  ShopTerms,
+  TeamCapability,
+  TeamRolePreset,
+  Vendor,
+  VendorKycDetails,
 } from '../types/rental';
 import {
  addDaysIso,
@@ -85,6 +87,7 @@ interface PersistedState {
 
 export type SellerStudioTab =
  | 'dashboard'
+ | 'analytics'
  | 'requests'
  | 'builder'
  | 'formats'
@@ -151,46 +154,67 @@ export interface UpdateShopPatch {
  kycDetails: VendorKycDetails;
 }
 
+export interface ToastPayload {
+  id: number;
+  message: string;
+  undoLabel?: string;
+  onUndo?: () => void;
+}
+
 interface MarketplaceContextValue {
- vendors: Vendor[];
- products: RentalProduct[];
- quoteBag: QuoteBagItem[];
- eventContext: EventContext;
- quoteRequests: QuoteRequest[];
- activeVendorId: string;
- activeView: ActiveView;
- sellerTab: SellerStudioTab;
- selectedProductId: string | null;
- selectedVendorProfileId: string | null;
- selectedQuoteId: string | null;
- editingProductId: string | null;
- exportingQuoteId: string | null;
- catalogVendorFilter: string;
- rentalDays: number;
- totalBagCount: number;
- toastMessage: string | null;
- setActiveView: (view: ActiveView) => void;
- setSellerTab: (tab: SellerStudioTab) => void;
- setSelectedQuoteId: (id: string | null) => void;
- setActiveVendorId: (id: string) => void;
- setCatalogVendorFilter: (vendorId: string) => void;
- openProductPage: (productId: string) => void;
- openVendorProfile: (vendorId: string) => void;
- openCatalogForVendor: (vendorId: string) => void;
- openQuoteBagPage: () => void;
- isQuoteBagOpen: boolean;
- openQuoteBagDrawer: () => void;
- closeQuoteBagDrawer: () => void;
- openQuoteExportPage: (quoteId: string) => void;
- openProductEditor: (productId: string | null) => void;
- showToast: (msg: string) => void;
- updateEventContext: (patch: Partial<EventContext>) => void;
- addToBag: (productId: string, quantity?: number, duration?: RentalDuration) => void;
- updateBagQuantity: (productId: string, quantity: number) => void;
- updateBagDuration: (productId: string, duration: RentalDuration) => void;
- removeFromBag: (productId: string) => void;
- clearBag: () => void;
- submitQuoteRequests: (overrideContext?: Partial<EventContext>) => string[];
+  vendors: Vendor[];
+  products: RentalProduct[];
+  quoteBag: QuoteBagItem[];
+  wishlistIds: string[];
+  eventContext: EventContext;
+  quoteRequests: QuoteRequest[];
+  activeVendorId: string;
+  activeView: ActiveView;
+  sellerTab: SellerStudioTab;
+  selectedProductId: string | null;
+  selectedVendorProfileId: string | null;
+  selectedQuoteId: string | null;
+  editingProductId: string | null;
+  exportingQuoteId: string | null;
+  catalogVendorFilter: string;
+  rentalDays: number;
+  totalBagCount: number;
+  toastMessage: string | null;
+  toast: ToastPayload | null;
+  dismissToast: () => void;
+  setActiveView: (view: ActiveView) => void;
+  setSellerTab: (tab: SellerStudioTab) => void;
+  setSelectedQuoteId: (id: string | null) => void;
+  setActiveVendorId: (id: string) => void;
+  setCatalogVendorFilter: (vendorId: string) => void;
+  openProductPage: (productId: string) => void;
+  openVendorProfile: (vendorId: string) => void;
+  openCatalogForVendor: (vendorId: string) => void;
+  openCatalogSearch: (params?: {
+    query?: string;
+    city?: string;
+    category?: ProductCategory | 'All';
+    startDate?: string;
+  }) => void;
+  openQuoteBagPage: () => void;
+  isQuoteBagOpen: boolean;
+  openQuoteBagDrawer: () => void;
+  closeQuoteBagDrawer: () => void;
+  openQuoteExportPage: (quoteId: string) => void;
+  openProductEditor: (productId: string | null) => void;
+  showToast: (
+    msg: string,
+    undo?: { label?: string; onUndo: () => void }
+  ) => void;
+  toggleWishlist: (productId: string) => void;
+  clearWishlist: () => void;
+  updateEventContext: (patch: Partial<EventContext>) => void;
+  addToBag: (productId: string, quantity?: number, duration?: RentalDuration) => void;
+  updateBagQuantity: (productId: string, quantity: number) => void;
+  updateBagDuration: (productId: string, duration: RentalDuration) => void;
+  removeFromBag: (productId: string) => void;
+  clearBag: () => void;
+  submitQuoteRequests: (overrideContext?: Partial<EventContext>) => string[];
  addProduct: (product: Omit<RentalProduct, 'id'>) => void;
  updateProduct: (id: string, patch: Partial<RentalProduct>) => void;
  deleteProduct: (id: string) => void;
@@ -226,12 +250,13 @@ interface MarketplaceContextValue {
  vendorId: string,
  planId: 'growth' | 'enterprise'
  ) => void;
- completeSampleStripeSubscription: (params: {
- vendorId: string;
- planId: 'growth' | 'enterprise';
- cardBrand: string;
- cardLast4: string;
- }) => void;
+  completeSampleStripeSubscription: (params: {
+    vendorId: string;
+    planId: 'growth' | 'enterprise';
+    cardBrand: string;
+    cardLast4: string;
+    paymentMethod?: 'card' | 'mpesa';
+  }) => void;
  startStripeSubscriptionCheckout: (
  vendorId: string,
  planId: 'growth' | 'enterprise'
@@ -268,9 +293,13 @@ interface MarketplaceContextValue {
  capabilities: TeamCapability[]
  ) => boolean;
  removeTeamMember: (vendorId: string, memberId: string) => boolean;
- acceptQuote: (quoteId: string) => void;
- requestQuoteRevision: (quoteId: string, note: string) => void;
- declineQuote: (quoteId: string) => void;
+  acceptQuote: (quoteId: string) => void;
+  requestQuoteRevision: (
+    quoteId: string,
+    note: string,
+    revisionMeta?: RevisionMeta
+  ) => void;
+  declineQuote: (quoteId: string) => void;
  resetDemoData: () => void;
  theme: 'light' | 'dark';
  toggleTheme: (event?: React.MouseEvent) => void;
@@ -349,133 +378,143 @@ function parseHashRoute(
  quoteExportId: string | null;
  editingProductId: string | null;
 } {
- const hash = window.location.hash || '';
- if (hash.startsWith('#/product/')) {
- const id = decodeURIComponent(hash.slice('#/product/'.length));
- if (products.some((p) => p.id === id)) {
- return {
- view: 'product_detail',
- productId: id,
- vendorId: null,
- quoteExportId: null,
- editingProductId: null,
- };
- }
- }
- if (hash.startsWith('#/vendor/')) {
- const id = decodeURIComponent(hash.slice('#/vendor/'.length));
- if (vendors.some((v) => v.id === id)) {
- return {
- view: 'vendor_profile',
- productId: null,
- vendorId: id,
- quoteExportId: null,
- editingProductId: null,
- };
- }
- }
- if (hash === '#/quote-bag') {
- return {
- view: 'quote_bag',
- productId: null,
- vendorId: null,
- quoteExportId: null,
- editingProductId: null,
- };
- }
- if (hash.startsWith('#/quotes/') && hash.endsWith('/export')) {
- const rawId = hash.slice('#/quotes/'.length, -'/export'.length);
- const id = decodeURIComponent(rawId);
- if (quoteRequests.some((q) => q.id === id)) {
- return {
- view: 'quote_export',
- productId: null,
- vendorId: null,
- quoteExportId: id,
- editingProductId: null,
- };
- }
- return {
- view: 'my_quotes',
- productId: null,
- vendorId: null,
- quoteExportId: null,
- editingProductId: null,
- };
- }
- if (hash === '#/seller/product/new') {
- return {
- view: 'product_editor',
- productId: null,
- vendorId: null,
- quoteExportId: null,
- editingProductId: null,
- };
- }
- if (hash.startsWith('#/seller/product/') && hash.endsWith('/edit')) {
- const rawId = hash.slice('#/seller/product/'.length, -'/edit'.length);
- const id = decodeURIComponent(rawId);
- return {
- view: 'product_editor',
- productId: null,
- vendorId: null,
- quoteExportId: null,
- editingProductId: products.some((p) => p.id === id) ? id : null,
- };
- }
- if (hash === '#/create-shop') {
- return {
- view: 'create_shop',
- productId: null,
- vendorId: null,
- quoteExportId: null,
- editingProductId: null,
- };
- }
- if (hash === '#/quotes') {
- return {
- view: 'my_quotes',
- productId: null,
- vendorId: null,
- quoteExportId: null,
- editingProductId: null,
- };
- }
- if (hash === '#/seller/stripe-checkout') {
- return {
- view: 'stripe_checkout',
- productId: null,
- vendorId: null,
- quoteExportId: null,
- editingProductId: null,
- };
- }
- if (hash === '#/seller' || hash === '#/seller/dashboard') {
- return {
- view: 'seller_studio',
- productId: null,
- vendorId: null,
- quoteExportId: null,
- editingProductId: null,
- };
- }
- // Unknown hash → not_found (unless empty hash → catalog)
- if (hash === '' || hash === '#/' || hash === '#' || hash === '#/catalog') {
- return {
- view: 'catalog',
- productId: null,
- vendorId: null,
- quoteExportId: null,
- editingProductId: null,
- };
- }
- return {
- view: 'not_found',
- productId: null,
- vendorId: null,
- quoteExportId: null,
- editingProductId: null,
- };
+  const rawHash = window.location.hash || '';
+  const hash = rawHash.split('?')[0];
+  if (hash.startsWith('#/product/')) {
+    const id = decodeURIComponent(hash.slice('#/product/'.length));
+    if (products.some((p) => p.id === id)) {
+      return {
+        view: 'product_detail',
+        productId: id,
+        vendorId: null,
+        quoteExportId: null,
+        editingProductId: null,
+      };
+    }
+  }
+  if (hash.startsWith('#/vendor/')) {
+    const id = decodeURIComponent(hash.slice('#/vendor/'.length));
+    if (vendors.some((v) => v.id === id)) {
+      return {
+        view: 'vendor_profile',
+        productId: null,
+        vendorId: id,
+        quoteExportId: null,
+        editingProductId: null,
+      };
+    }
+  }
+  if (hash === '#/quote-bag') {
+    return {
+      view: 'quote_bag',
+      productId: null,
+      vendorId: null,
+      quoteExportId: null,
+      editingProductId: null,
+    };
+  }
+  if (hash.startsWith('#/quotes/') && hash.endsWith('/export')) {
+    const rawId = hash.slice('#/quotes/'.length, -'/export'.length);
+    const id = decodeURIComponent(rawId);
+    if (quoteRequests.some((q) => q.id === id)) {
+      return {
+        view: 'quote_export',
+        productId: null,
+        vendorId: null,
+        quoteExportId: id,
+        editingProductId: null,
+      };
+    }
+    return {
+      view: 'my_quotes',
+      productId: null,
+      vendorId: null,
+      quoteExportId: null,
+      editingProductId: null,
+    };
+  }
+  if (hash === '#/seller/product/new') {
+    return {
+      view: 'product_editor',
+      productId: null,
+      vendorId: null,
+      quoteExportId: null,
+      editingProductId: null,
+    };
+  }
+  if (hash.startsWith('#/seller/product/') && hash.endsWith('/edit')) {
+    const rawId = hash.slice('#/seller/product/'.length, -'/edit'.length);
+    const id = decodeURIComponent(rawId);
+    return {
+      view: 'product_editor',
+      productId: null,
+      vendorId: null,
+      quoteExportId: null,
+      editingProductId: products.some((p) => p.id === id) ? id : null,
+    };
+  }
+  if (hash === '#/create-shop') {
+    return {
+      view: 'create_shop',
+      productId: null,
+      vendorId: null,
+      quoteExportId: null,
+      editingProductId: null,
+    };
+  }
+  if (hash === '#/quotes') {
+    return {
+      view: 'my_quotes',
+      productId: null,
+      vendorId: null,
+      quoteExportId: null,
+      editingProductId: null,
+    };
+  }
+  if (hash === '#/seller/stripe-checkout') {
+    return {
+      view: 'stripe_checkout',
+      productId: null,
+      vendorId: null,
+      quoteExportId: null,
+      editingProductId: null,
+    };
+  }
+  if (hash === '#/seller' || hash === '#/seller/dashboard') {
+    return {
+      view: 'seller_studio',
+      productId: null,
+      vendorId: null,
+      quoteExportId: null,
+      editingProductId: null,
+    };
+  }
+  // Empty or root hash → dedicated Home landing view
+  if (hash === '' || hash === '#/' || hash === '#') {
+    return {
+      view: 'home',
+      productId: null,
+      vendorId: null,
+      quoteExportId: null,
+      editingProductId: null,
+    };
+  }
+  if (hash === '#/catalog') {
+    return {
+      view: 'catalog',
+      productId: null,
+      vendorId: null,
+      quoteExportId: null,
+      editingProductId: null,
+    };
+  }
+  return {
+    view: 'not_found',
+    productId: null,
+    vendorId: null,
+    quoteExportId: null,
+    editingProductId: null,
+  };
 }
 
 export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
@@ -505,10 +544,19 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  SEED_QUOTE_REQUESTS[0]?.id ?? null
  );
  const [catalogVendorFilter, setCatalogVendorFilter] = useState<string>('all');
- const [preselectedDispatchProductId, setPreselectedDispatchProductId] = useState<
- string | null
- >(null);
- const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [preselectedDispatchProductId, setPreselectedDispatchProductId] = useState<
+    string | null
+  >(null);
+  const [toast, setToast] = useState<ToastPayload | null>(null);
+  const toastMessage = toast?.message ?? null;
+  const [wishlistIds, setWishlistIds] = useState<string[]>(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem('atelier_wishlist') || '[]');
+      return Array.isArray(stored) ? stored.filter((x) => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
  const [stripeStatus, setStripeStatus] = useState<StripeStatusResponse>({
  configured: false,
  mode: 'unconfigured',
@@ -637,7 +685,9 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
 
  const setActiveView = useCallback((view: ActiveView) => {
  setActiveViewState(view);
- if (view === 'catalog') {
+ if (view === 'home') {
+ window.location.hash = '#/';
+ } else if (view === 'catalog') {
  window.location.hash = '#/catalog';
  } else if (view === 'create_shop') {
  window.location.hash = '#/create-shop';
@@ -683,6 +733,54 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  [setActiveView]
  );
 
+  const openCatalogSearch = useCallback(
+    (params?: {
+      query?: string;
+      city?: string;
+      category?: ProductCategory | 'All';
+      startDate?: string;
+    }) => {
+      if (params?.startDate) {
+        setState((prev) => {
+          const nextStart = params.startDate!;
+          const prevSpan = Math.max(
+            0,
+            calculateRentalDays(prev.eventContext.startDate, prev.eventContext.endDate) - 1
+          );
+          const nextEnd =
+            prev.eventContext.endDate < nextStart
+              ? addDaysIso(nextStart, prevSpan)
+              : prev.eventContext.endDate;
+          return {
+            ...prev,
+            eventContext: {
+              ...prev.eventContext,
+              startDate: nextStart,
+              endDate: nextEnd,
+            },
+          };
+        });
+      }
+
+      const sp = new URLSearchParams();
+      if (params?.category && params.category !== 'All') {
+        sp.set('cat', params.category);
+      }
+      if (params?.query?.trim()) {
+        sp.set('q', params.query.trim());
+      }
+      if (params?.city?.trim()) {
+        sp.set('city', params.city.trim());
+      }
+      const qs = sp.toString();
+      setCatalogVendorFilter('all');
+      window.location.hash = `#/catalog${qs ? `?${qs}` : ''}`;
+      setActiveViewState('catalog');
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    },
+    []
+  );
+
  const openQuoteBagPage = useCallback(() => {
  setIsQuoteBagOpen(false);
  setActiveViewState('quote_bag');
@@ -710,9 +808,67 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  window.scrollTo({ top: 0, behavior: 'auto' });
  }, []);
 
- const showToast = useCallback((msg: string) => {
- setToastMessage(msg);
- }, []);
+  const dismissToast = useCallback(() => setToast(null), []);
+
+  const showToast = useCallback(
+    (msg: string, undo?: { label?: string; onUndo: () => void }) => {
+      setToast({
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        message: msg,
+        undoLabel: undo ? undo.label ?? 'Undo' : undefined,
+        onUndo: undo?.onUndo,
+      });
+    },
+    []
+  );
+
+  const toggleWishlist = useCallback(
+    (productId: string) => {
+      const product = state.products.find((p) => p.id === productId);
+      setWishlistIds((prev) => {
+        const exists = prev.includes(productId);
+        const next = exists
+          ? prev.filter((id) => id !== productId)
+          : [productId, ...prev];
+        try {
+          localStorage.setItem('atelier_wishlist', JSON.stringify(next));
+        } catch {
+          /* ignore */
+        }
+        if (product) {
+          showToast(
+            exists
+              ? `Removed ${product.name} from Saved Shortlist`
+              : `Saved ${product.name} to Shortlist`
+          );
+        }
+        return next;
+      });
+    },
+    [state.products, showToast]
+  );
+
+  const clearWishlist = useCallback(() => {
+    const previous = [...wishlistIds];
+    setWishlistIds([]);
+    try {
+      localStorage.setItem('atelier_wishlist', '[]');
+    } catch {
+      /* ignore */
+    }
+    if (previous.length > 0) {
+      showToast(`Cleared ${previous.length} saved items`, {
+        onUndo: () => {
+          setWishlistIds(previous);
+          try {
+            localStorage.setItem('atelier_wishlist', JSON.stringify(previous));
+          } catch {
+            /* ignore */
+          }
+        },
+      });
+    }
+  }, [wishlistIds, showToast]);
 
  const canActiveMember = useCallback(
  (vendorId: string, capability: TeamCapability): boolean => {
@@ -763,11 +919,12 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  window.scrollTo({ top: 0, behavior: 'auto' });
  }, []);
 
- useEffect(() => {
- if (!toastMessage) return;
- const timer = window.setTimeout(() => setToastMessage(null), 3400);
- return () => window.clearTimeout(timer);
- }, [toastMessage]);
+  useEffect(() => {
+    if (!toast) return;
+    const duration = toast.onUndo ? 5500 : 3400;
+    const timer = window.setTimeout(() => setToast(null), duration);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
  const rentalDays = useMemo(
  () => calculateRentalDays(state.eventContext.startDate, state.eventContext.endDate),
@@ -846,16 +1003,49 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  []
  );
 
- const removeFromBag = useCallback((productId: string) => {
- setState((prev) => ({
- ...prev,
- quoteBag: prev.quoteBag.filter((item) => item.productId !== productId),
- }));
- }, []);
+  const removeFromBag = useCallback(
+    (productId: string) => {
+      const removedItem = state.quoteBag.find((item) => item.productId === productId);
+      const removedIndex = state.quoteBag.findIndex((item) => item.productId === productId);
+      const product = state.products.find((p) => p.id === productId);
 
- const clearBag = useCallback(() => {
- setState((prev) => ({ ...prev, quoteBag: [] }));
- }, []);
+      setState((prev) => ({
+        ...prev,
+        quoteBag: prev.quoteBag.filter((item) => item.productId !== productId),
+      }));
+
+      if (removedItem) {
+        showToast(`Removed ${product?.name ?? 'item'} from Quote Bag`, {
+          onUndo: () => {
+            setState((prev) => {
+              if (prev.quoteBag.some((i) => i.productId === removedItem.productId)) {
+                return prev;
+              }
+              const next = [...prev.quoteBag];
+              next.splice(Math.min(removedIndex, next.length), 0, removedItem);
+              return { ...prev, quoteBag: next };
+            });
+          },
+        });
+      }
+    },
+    [state.quoteBag, state.products, showToast]
+  );
+
+  const clearBag = useCallback(() => {
+    const previousBag = [...state.quoteBag];
+    setState((prev) => ({ ...prev, quoteBag: [] }));
+    if (previousBag.length > 0) {
+      showToast(`Cleared ${previousBag.length} items from Quote Bag`, {
+        onUndo: () => {
+          setState((prev) => ({
+            ...prev,
+            quoteBag: prev.quoteBag.length === 0 ? previousBag : prev.quoteBag,
+          }));
+        },
+      });
+    }
+  }, [state.quoteBag, showToast]);
 
  const submitQuoteRequests = useCallback(
  (overrideContext?: Partial<EventContext>): string[] => {
@@ -1640,58 +1830,67 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  [requireCapability]
  );
 
- const completeSampleStripeSubscription = useCallback(
- (params: {
- vendorId: string;
- planId: 'growth' | 'enterprise';
- cardBrand: string;
- cardLast4: string;
- }) => {
- const nextPlan = getListingPlan(params.planId);
- const todayIso = new Date().toISOString().slice(0, 10);
- const randSuffix = Math.floor(1000 + Math.random() * 9000);
- const txnId = `STR-${params.cardLast4}${randSuffix}`;
- const sampleSubId = `sub_sample_${params.planId}_${randSuffix}`;
- const sampleCusId = `cus_sample_${params.vendorId.slice(-6)}_${randSuffix}`;
+  const completeSampleStripeSubscription = useCallback(
+    (params: {
+      vendorId: string;
+      planId: 'growth' | 'enterprise';
+      cardBrand: string;
+      cardLast4: string;
+      paymentMethod?: 'card' | 'mpesa';
+    }) => {
+      const nextPlan = getListingPlan(params.planId);
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const randSuffix = Math.floor(1000 + Math.random() * 9000);
+      const isMpesa = params.paymentMethod === 'mpesa';
+      const txnId = isMpesa
+        ? `MPS-${params.cardLast4}${randSuffix}`
+        : `STR-${params.cardLast4}${randSuffix}`;
+      const sampleSubId = `sub_sample_${params.planId}_${randSuffix}`;
+      const sampleCusId = `cus_sample_${params.vendorId.slice(-6)}_${randSuffix}`;
+      const desc = isMpesa
+        ? `M-Pesa STK Sample Subscription (•••• ${params.cardLast4}) · ${nextPlan.name}`
+        : `Stripe Sample Subscription (${params.cardBrand} •••• ${params.cardLast4}) · ${nextPlan.name}`;
 
- setState((prev) => ({
- ...prev,
- activeVendorId: params.vendorId,
- vendors: prev.vendors.map((v) =>
- v.id === params.vendorId
- ? {
- ...v,
- planId: params.planId,
- stripeCustomerId: sampleCusId,
- stripeSubscriptionId: sampleSubId,
- stripeSubscriptionStatus: 'active',
- stripeCardBrand: params.cardBrand,
- stripeCardLast4: params.cardLast4,
- billingTransactions: [
- {
- id: txnId,
- date: todayIso,
- type: 'stripe_subscription',
- description: `Stripe Sample Subscription (${params.cardBrand} •••• ${params.cardLast4}) · ${nextPlan.name}`,
- amountKes: -nextPlan.monthlyPriceKes,
- },
- ...v.billingTransactions,
- ],
- }
- : v
- ),
- }));
+      setState((prev) => ({
+        ...prev,
+        activeVendorId: params.vendorId,
+        vendors: prev.vendors.map((v) =>
+          v.id === params.vendorId
+            ? {
+                ...v,
+                planId: params.planId,
+                stripeCustomerId: sampleCusId,
+                stripeSubscriptionId: sampleSubId,
+                stripeSubscriptionStatus: 'active',
+                stripeCardBrand: params.cardBrand,
+                stripeCardLast4: params.cardLast4,
+                billingTransactions: [
+                  {
+                    id: txnId,
+                    date: todayIso,
+                    type: 'stripe_subscription',
+                    description: desc,
+                    amountKes: -nextPlan.monthlyPriceKes,
+                  },
+                  ...v.billingTransactions,
+                ],
+              }
+            : v
+        ),
+      }));
 
- setActiveViewState('seller_studio');
- setSellerTab('plans');
- window.location.hash = '#/seller';
- window.scrollTo({ top: 0, behavior: 'auto' });
- showToast(
- `Sample ${params.cardBrand} •••• ${params.cardLast4} approved. ${nextPlan.name} & all 7 premium quotation formats unlocked`
- );
- },
- [showToast]
- );
+      setActiveViewState('seller_studio');
+      setSellerTab('plans');
+      window.location.hash = '#/seller';
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      showToast(
+        isMpesa
+          ? `Sample M-Pesa STK (•••• ${params.cardLast4}) confirmed. ${nextPlan.name} & all 7 premium quotation formats unlocked`
+          : `Sample ${params.cardBrand} •••• ${params.cardLast4} approved. ${nextPlan.name} & all 7 premium quotation formats unlocked`
+      );
+    },
+    [showToast]
+  );
 
  const startStripeSubscriptionCheckout = useCallback(
  async (vendorId: string, planId: 'growth' | 'enterprise') => {
@@ -1971,34 +2170,54 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  [requireCapability, state.reminders, showToast]
  );
 
- const snoozeOperationalAlert = useCallback(
- (alertId: string, days = 1) => {
- const snoozedUntil = addDaysIso(getLocalTodayIso(), Math.max(1, days));
- setState((prev) => ({
- ...prev,
- alertStates: {
- ...prev.alertStates,
- [alertId]: { ...prev.alertStates[alertId], snoozedUntil },
- },
- }));
- showToast(`Snoozed alert until ${snoozedUntil}`);
- },
- [showToast]
- );
+  const snoozeOperationalAlert = useCallback(
+    (alertId: string, days = 1) => {
+      const prevEntry = state.alertStates[alertId];
+      const snoozedUntil = addDaysIso(getLocalTodayIso(), Math.max(1, days));
+      setState((prev) => ({
+        ...prev,
+        alertStates: {
+          ...prev.alertStates,
+          [alertId]: { ...prev.alertStates[alertId], snoozedUntil },
+        },
+      }));
+      showToast(`Snoozed alert until ${snoozedUntil}`, {
+        onUndo: () => {
+          setState((prev) => {
+            const nextStates = { ...prev.alertStates };
+            if (prevEntry) nextStates[alertId] = prevEntry;
+            else delete nextStates[alertId];
+            return { ...prev, alertStates: nextStates };
+          });
+        },
+      });
+    },
+    [state.alertStates, showToast]
+  );
 
- const dismissOperationalAlert = useCallback(
- (alertId: string) => {
- setState((prev) => ({
- ...prev,
- alertStates: {
- ...prev.alertStates,
- [alertId]: { ...prev.alertStates[alertId], dismissed: true },
- },
- }));
- showToast('Alert dismissed');
- },
- [showToast]
- );
+  const dismissOperationalAlert = useCallback(
+    (alertId: string) => {
+      const prevEntry = state.alertStates[alertId];
+      setState((prev) => ({
+        ...prev,
+        alertStates: {
+          ...prev.alertStates,
+          [alertId]: { ...prev.alertStates[alertId], dismissed: true },
+        },
+      }));
+      showToast('Alert dismissed', {
+        onUndo: () => {
+          setState((prev) => {
+            const nextStates = { ...prev.alertStates };
+            if (prevEntry) nextStates[alertId] = prevEntry;
+            else delete nextStates[alertId];
+            return { ...prev, alertStates: nextStates };
+          });
+        },
+      });
+    },
+    [state.alertStates, showToast]
+  );
 
  const setActiveTeamMember = useCallback(
  (vendorId: string, memberId: string) => {
@@ -2212,26 +2431,33 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  [state.quoteRequests, showToast]
  );
 
- const requestQuoteRevision = useCallback(
- (quoteId: string, note: string) => {
- const nowIso = new Date().toISOString();
- setState((prev) => ({
- ...prev,
- quoteRequests: prev.quoteRequests.map((req) =>
- req.id === quoteId
- ? {
- ...req,
- status: 'revision_requested',
- revisionNote: note,
- updatedAt: nowIso,
- }
- : req
- ),
- }));
- showToast(`Revision note sent for ${quoteId}`);
- },
- [showToast]
- );
+  const requestQuoteRevision = useCallback(
+    (quoteId: string, note: string, revisionMeta?: RevisionMeta) => {
+      const nowIso = new Date().toISOString();
+      setState((prev) => ({
+        ...prev,
+        quoteRequests: prev.quoteRequests.map((req) =>
+          req.id === quoteId
+            ? {
+                ...req,
+                status: 'revision_requested',
+                revisionNote: note,
+                revisionMeta:
+                  revisionMeta &&
+                  (revisionMeta.requestedChanges ||
+                    revisionMeta.targetBudgetKes ||
+                    revisionMeta.referenceUrl)
+                    ? revisionMeta
+                    : req.revisionMeta,
+                updatedAt: nowIso,
+              }
+            : req
+        ),
+      }));
+      showToast(`Revision note sent for ${quoteId}`);
+    },
+    [showToast]
+  );
 
  const declineQuote = useCallback(
  (quoteId: string) => {
@@ -2272,47 +2498,53 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({
  showToast('Nairobi demo catalog, dispatches, team roles, and sample quotes restored');
  }, [showToast]);
 
- const value: MarketplaceContextValue = {
- vendors: state.vendors,
- products: state.products,
- quoteBag: state.quoteBag,
- eventContext: state.eventContext,
- quoteRequests: state.quoteRequests,
- dispatches: state.dispatches,
- reminders: state.reminders,
- alertStates: state.alertStates,
- activeVendorAlertCount,
- preselectedDispatchProductId,
- setPreselectedDispatchProductId,
- openLogRentalForProduct,
- activeVendorId: state.activeVendorId,
- activeView,
- sellerTab,
- selectedProductId,
- selectedVendorProfileId,
- selectedQuoteId,
- editingProductId,
- exportingQuoteId,
- catalogVendorFilter,
- rentalDays,
- totalBagCount,
- toastMessage,
- setActiveView,
- setSellerTab,
- setSelectedQuoteId,
- setActiveVendorId,
- setCatalogVendorFilter,
- openProductPage,
- openVendorProfile,
- openCatalogForVendor,
- openQuoteBagPage,
- isQuoteBagOpen,
- openQuoteBagDrawer,
- closeQuoteBagDrawer,
- openQuoteExportPage,
- openProductEditor,
- showToast,
- canActiveMember,
+  const value: MarketplaceContextValue = {
+    vendors: state.vendors,
+    products: state.products,
+    quoteBag: state.quoteBag,
+    wishlistIds,
+    eventContext: state.eventContext,
+    quoteRequests: state.quoteRequests,
+    dispatches: state.dispatches,
+    reminders: state.reminders,
+    alertStates: state.alertStates,
+    activeVendorAlertCount,
+    preselectedDispatchProductId,
+    setPreselectedDispatchProductId,
+    openLogRentalForProduct,
+    activeVendorId: state.activeVendorId,
+    activeView,
+    sellerTab,
+    selectedProductId,
+    selectedVendorProfileId,
+    selectedQuoteId,
+    editingProductId,
+    exportingQuoteId,
+    catalogVendorFilter,
+    rentalDays,
+    totalBagCount,
+    toastMessage,
+    toast,
+    dismissToast,
+    setActiveView,
+    setSellerTab,
+    setSelectedQuoteId,
+    setActiveVendorId,
+    setCatalogVendorFilter,
+    openProductPage,
+    openVendorProfile,
+    openCatalogForVendor,
+    openCatalogSearch,
+    openQuoteBagPage,
+    isQuoteBagOpen,
+    openQuoteBagDrawer,
+    closeQuoteBagDrawer,
+    openQuoteExportPage,
+    openProductEditor,
+    showToast,
+    toggleWishlist,
+    clearWishlist,
+    canActiveMember,
  updateEventContext,
  addToBag,
  updateBagQuantity,

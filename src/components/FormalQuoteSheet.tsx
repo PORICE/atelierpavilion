@@ -7,29 +7,31 @@ import {
  Vendor,
 } from '../types/rental';
 import {
- calculateSellerQuoteTotals,
- canRevealSupplierContacts,
- formatCurrency,
- formatDateShort,
+  calculateSellerQuoteTotals,
+  canRevealSupplierContacts,
+  formatCurrency,
+  formatDateShort,
+  getValidityCountdownLabel,
 } from '../utils/pricing';
 import {
- getQuoteTemplate,
- resolveQuoteTemplateId,
+  getQuoteTemplate,
+  resolveQuoteTemplateId,
 } from '../utils/quoteTemplates';
 import { ShopBrandMark } from './ShopBrandMark';
 
 interface FormalQuoteSheetProps {
- quote: QuoteRequest;
- vendor?: Vendor;
- overrideLineItems?: QuoteLineItem[];
- overrideSellerQuote?: SellerQuoteDetails;
- overrideTemplateId?: QuoteTemplateId;
- compact?: boolean;
- clientRecipientName?: string;
- clientCoverNote?: string;
- showSignatureBlock?: boolean;
- showVendorNotes?: boolean;
- showCatalogDiscounts?: boolean;
+  quote: QuoteRequest;
+  vendor?: Vendor;
+  overrideLineItems?: QuoteLineItem[];
+  overrideSellerQuote?: SellerQuoteDetails;
+  overrideTemplateId?: QuoteTemplateId;
+  compact?: boolean;
+  clientRecipientName?: string;
+  clientCoverNote?: string;
+  paymentInstructions?: string;
+  showSignatureBlock?: boolean;
+  showVendorNotes?: boolean;
+  showCatalogDiscounts?: boolean;
 }
 
 const STATUS_DISPLAY: Record<QuoteRequest['status'], string> = {
@@ -41,39 +43,43 @@ const STATUS_DISPLAY: Record<QuoteRequest['status'], string> = {
 };
 
 export const FormalQuoteSheet: React.FC<FormalQuoteSheetProps> = ({
- quote,
- vendor,
- overrideLineItems,
- overrideSellerQuote,
- overrideTemplateId,
- compact = false,
- clientRecipientName,
- clientCoverNote,
- showSignatureBlock = false,
- showVendorNotes = true,
- showCatalogDiscounts = true,
+  quote,
+  vendor,
+  overrideLineItems,
+  overrideSellerQuote,
+  overrideTemplateId,
+  compact = false,
+  clientRecipientName,
+  clientCoverNote,
+  paymentInstructions,
+  showSignatureBlock = false,
+  showVendorNotes = true,
+  showCatalogDiscounts = true,
 }) => {
- const lineItems = overrideLineItems ?? quote.lineItems;
- const sellerQuote = overrideSellerQuote ?? quote.sellerQuote;
- const effectiveTemplateId = resolveQuoteTemplateId(
- vendor,
- { ...quote, sellerQuote },
- overrideTemplateId
- );
- const template = getQuoteTemplate(effectiveTemplateId);
- const { palette, layoutVariant, displayFont, bodyFont } = template;
+  const lineItems = overrideLineItems ?? quote.lineItems;
+  const sellerQuote = overrideSellerQuote ?? quote.sellerQuote;
+  const effectiveTemplateId = resolveQuoteTemplateId(
+    vendor,
+    { ...quote, sellerQuote },
+    overrideTemplateId
+  );
+  const template = getQuoteTemplate(effectiveTemplateId);
+  const { palette, layoutVariant, displayFont, bodyFont } = template;
 
- const totals = calculateSellerQuoteTotals(lineItems, sellerQuote);
- const statusLabel = STATUS_DISPLAY[quote.status];
- const displayRecipient = clientRecipientName?.trim() || quote.renterName;
- const revealVendorContacts = canRevealSupplierContacts(quote.status);
- const revealRenterContacts = quote.isUnlockedBySeller !== false;
+  const totals = calculateSellerQuoteTotals(lineItems, sellerQuote);
+  const statusLabel = STATUS_DISPLAY[quote.status];
+  const displayRecipient = clientRecipientName?.trim() || quote.renterName;
+  const effectivePaymentInstructions =
+    paymentInstructions?.trim() || sellerQuote.paymentInstructions?.trim() || '';
+  const validityInfo = getValidityCountdownLabel(sellerQuote.validUntil);
+  const revealVendorContacts = canRevealSupplierContacts(quote.status);
+  const revealRenterContacts = quote.isUnlockedBySeller !== false;
 
- const vendorContactLine = vendor
- ? revealVendorContacts
- ? `${vendor.city} · ${vendor.contactEmail} · ${vendor.phone}`
- : `${vendor.city} · Contacts shared via Ata upon booking confirmation`
- : 'Atelier Pavilion Event Marketplace';
+  const vendorContactLine = vendor
+    ? revealVendorContacts
+      ? `${vendor.city} · ${vendor.contactEmail} · ${vendor.phone}`
+      : `${vendor.city} · Contacts shared via Ata upon booking confirmation`
+    : 'Atelier Pavilion Event Marketplace';
 
  const padClass = compact ? 'p-5 md:p-6' : 'p-7 md:p-10';
 
@@ -138,7 +144,7 @@ export const FormalQuoteSheet: React.FC<FormalQuoteSheetProps> = ({
  className="mt-1 text-xs tabular-nums"
  style={{ color: palette.headerSubtext }}
  >
- Valid until {formatDateShort(sellerQuote.validUntil)}
+ Valid until {formatDateShort(sellerQuote.validUntil)} · {validityInfo.text}
  </p>
  </div>
  </div>
@@ -197,7 +203,7 @@ export const FormalQuoteSheet: React.FC<FormalQuoteSheetProps> = ({
  {statusLabel}
  </span>
  <span aria-hidden="true">·</span>
- <span>Valid until {formatDateShort(sellerQuote.validUntil)}</span>
+ <span>Valid until {formatDateShort(sellerQuote.validUntil)} ({validityInfo.text})</span>
  </div>
  </div>
  </header>
@@ -332,7 +338,7 @@ export const FormalQuoteSheet: React.FC<FormalQuoteSheetProps> = ({
  className="mt-1 text-xs tabular-nums"
  style={{ color: palette.muted }}
  >
- Valid until {formatDateShort(sellerQuote.validUntil)}
+ Valid until {formatDateShort(sellerQuote.validUntil)} · {validityInfo.text}
  </p>
  </div>
  </div>
@@ -542,6 +548,14 @@ export const FormalQuoteSheet: React.FC<FormalQuoteSheetProps> = ({
  </p>
  <p className="mt-1 leading-relaxed">{sellerQuote.termsText}</p>
  </div>
+ {effectivePaymentInstructions && (
+ <div>
+ <p className="font-semibold" style={{ color: palette.ink }}>
+ Payment Instructions
+ </p>
+ <p className="mt-1 leading-relaxed">{effectivePaymentInstructions}</p>
+ </div>
+ )}
  </div>
 
  <div className="w-full max-w-xs space-y-2 text-xs">
